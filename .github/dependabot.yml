@@ -24,3 +24,8 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    # A new Node major (often a short-lived odd release) is moved to by hand, to the
+    # next LTS, together with .nvmrc and CI; only minor and patch images come here.
+    ignore:
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
