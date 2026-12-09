@@ -29,3 +29,8 @@ updates:
     ignore:
       - dependency-name: node
         update-types: ["version-update:semver-major"]
+  # The MongoDB image named in docker-compose.yml (the Dockerfile has only Node).
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: monthly

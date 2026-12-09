@@ -1,7 +1,6 @@
 {
   "name": "kanban-flow",
   "version": "1.0.0",
-  "main": "index.js",
   "scripts": {
     "dev": "concurrently -n backend,frontend -c cyan,magenta \"npm --prefix backend run dev\" \"npm --prefix frontend run dev\"",
     "backend": "npm --prefix backend run dev",
@@ -21,5 +20,6 @@
   "keywords": [],
   "author": "Danylo Syloats <mr.siloacd@gmail.com>",
   "license": "MIT",
-  "description": ""
+  "description": "KanbanHub: a calm, open-source kanban board for small teams (server, web app and end-to-end flows)",
+  "private": true
 }

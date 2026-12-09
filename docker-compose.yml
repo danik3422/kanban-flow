@@ -11,6 +11,12 @@ services:
     restart: unless-stopped
     volumes:
       - mongo-data:/data/db
+    # Docker keeps container logs forever by default; three files of 10 MB are plenty.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     healthcheck:
       # Also starts the replica set on the very first run.
       test: ["CMD", "mongosh", "--quiet", "--eval", "try { rs.status().ok } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }).ok }"]
@@ -31,6 +37,12 @@ services:
     restart: unless-stopped
     # A tiny init process passes stop signals on, so the server shuts down cleanly.
     init: true
+    # Docker keeps container logs forever by default; three files of 10 MB are plenty.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     depends_on:
       mongo:
         condition: service_healthy

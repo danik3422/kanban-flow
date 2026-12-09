@@ -192,13 +192,18 @@ docker compose exec -T mongo mongodump --archive --gzip > kanbanhub-db.gz
 docker compose run --rm --no-deps --user root -v "$PWD":/backup --entrypoint tar app czf /backup/kanbanhub-files.tgz -C /data .
 ```
 
-Restore on a fresh install (after `docker compose up -d`):
+Restore on a fresh install (after `docker compose up -d`). Stop the app first, so
+nothing writes to the database while it is being replaced:
 
 ```sh
+docker compose stop app
 docker compose exec -T mongo mongorestore --archive --gzip --drop < kanbanhub-db.gz
 docker compose run --rm --no-deps --user root -v "$PWD":/backup --entrypoint tar app xzf /backup/kanbanhub-files.tgz -C /data
-docker compose restart app
+docker compose start app
 ```
+
+The database dump and the files are taken a moment apart; a picture uploaded in
+between may be missing from one of them, which does no harm.
 
 ## All settings
 
