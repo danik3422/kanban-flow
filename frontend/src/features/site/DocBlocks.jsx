@@ -36,7 +36,8 @@ export const CodeBlock = ({ code, label, kind = 'shell', className }) => {
 					<span className='doc-code__copy-text'>{copied ? t('selfHosting.copied') : t('selfHosting.copy')}</span>
 				</button>
 			</figcaption>
-			<pre className={`doc-code__body doc-code__body--${kind}`} data-i18n-ignore>
+			{/* Long commands scroll sideways; the block takes focus so the keyboard can scroll it too. */}
+			<pre className={`doc-code__body doc-code__body--${kind}`} tabIndex={0} aria-label={label || t('selfHosting.terminal')} data-i18n-ignore>
 				<code>
 					{code.split('\n').map((line, index) => (
 						<span key={index} className={cx('doc-code__line', kind === 'shell' && (line.startsWith('#') ? 'is-comment' : 'is-command'))}>{line}{'\n'}</span>

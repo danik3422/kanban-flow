@@ -34,9 +34,15 @@ const AnchoredPanel = ({ anchor, label, onClose, onEscape, children }) => {
 		}
 	}, [anchor])
 
+	// Focus moves in once the panel is placed: while it is still hidden from the first
+	// render, focusing it would silently fail and leave focus on the list behind.
+	const placed = style.visibility !== 'hidden'
+	useEffect(() => {
+		if (placed) panelRef.current?.querySelector('button, input, select')?.focus({ preventScroll: true })
+	}, [placed])
+
 	useEffect(() => {
 		const previous = document.activeElement
-		panelRef.current?.querySelector('button, input, select')?.focus({ preventScroll: true })
 		const onDown = (event) => {
 			if (!panelRef.current?.contains(event.target) && !anchor?.contains(event.target)) onClose()
 		}
@@ -56,7 +62,17 @@ const AnchoredPanel = ({ anchor, label, onClose, onEscape, children }) => {
 	}, [anchor, onClose, onEscape])
 
 	return createPortal(
-		<div ref={panelRef} className='bc-panel' role='dialog' aria-label={label} style={style}>
+		<div
+			ref={panelRef}
+			className='bc-panel'
+			role='dialog'
+			aria-label={label}
+			style={style}
+			// Tabbing out of the panel closes it, so it never stays open behind the focus.
+			onBlur={(event) => {
+				if (event.relatedTarget && !panelRef.current?.contains(event.relatedTarget)) onClose()
+			}}
+		>
 			{children}
 		</div>,
 		document.body,

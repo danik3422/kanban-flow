@@ -1538,6 +1538,8 @@ const Workspace = () => {
 	return (
 		<div className='workspace-shell'>
 			<p className='ui-visually-hidden' aria-live='polite' data-i18n-ignore>{announcement}</p>
+			{/* The page's heading for screen readers; the visible board name is a button to rename it. */}
+			{selectedBoard && <h1 className='ui-visually-hidden' data-i18n-ignore>{selectedBoard.name}</h1>}
 			<AppSidebar
 				isOpen={isSidebarOpen}
 				onClose={() => setIsSidebarOpen(false)}

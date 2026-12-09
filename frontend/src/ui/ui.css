@@ -599,3 +599,9 @@ html[data-theme='dark'] .ui-label { background: color-mix(in srgb, var(--label) 
 	.ui-modal.ui-modal--panel { animation: none; }
 }
 .ui-segmented__label { min-width: 0; }
+
+/* Windows high contrast drops box-shadow, which most focus rings here are made of:
+   draw a real outline in the system's text colour instead. */
+@media (forced-colors: active) {
+	:focus-visible { outline: 2px solid CanvasText; outline-offset: 2px; }
+}

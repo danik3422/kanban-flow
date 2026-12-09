@@ -1,5 +1,5 @@
-import { AlignLeft, CheckSquare, Circle, CircleCheck, Clock3, CloudUpload, Eye, Flag, MessageSquare, Paperclip, Repeat, Timer } from 'lucide-react'
-import { memo, useEffect, useState } from 'react'
+import { AlertCircle, AlignLeft, CheckSquare, Circle, CircleCheck, Clock3, CloudUpload, Eye, Flag, MessageSquare, Paperclip, Repeat, Timer } from 'lucide-react'
+import { memo, useEffect, useId, useState } from 'react'
 import { useI18n } from '../../../i18n'
 import { intlLocale } from '../../../i18n/translate'
 import { AvatarGroup } from '../../../ui'
@@ -39,37 +39,51 @@ const CardTile = ({ task, boardLabels, done, meId, canEdit, isDragSource, isFilt
 	const cover = task.cover
 	const fullCover = cover?.size === 'full'
 	const coverStyle = cover ? (cover.type === 'color' ? { background: CARD_COLORS[cover.key] } : { backgroundImage: cssUrl(cover.thumb || cover.url), backgroundColor: cover.color || '#5b6470' }) : null
+	const titleId = useId()
+	const detailsId = useId()
 	const dateText = [task.startDate && formatDueDate(task.startDate, undefined, intlLocale(language)), task.dueDate && formatDueDate(task.dueDate, undefined, intlLocale(language))].filter(Boolean).join(' – ')
 
 	const badges = (
-		<div className='ct-badges'>
+		// The spaces between badges are not shown (flex) but keep their words apart for screen readers.
+		<div className='ct-badges' id={detailsId}>
 			{task.priority && task.priority !== 'none' && (
 				<span className={`ct-badge ct-priority ct-priority--${task.priority}`}><Flag size={12} aria-hidden='true' />{t(`myTasks.priority.${task.priority}`)}</span>
 			)}
+			{' '}
 			{tone && (
 				<span className={`ct-badge ct-due ct-due--${tone}`} title={t(`card.due.${tone}`)}>
-					{tone === 'done' ? <CircleCheck size={13} aria-hidden='true' /> : <Clock3 size={13} aria-hidden='true' />}
+					{/* Overdue has its own icon and words, not only its colour. */}
+					{tone === 'done' ? <CircleCheck size={13} aria-hidden='true' /> : tone === 'overdue' ? <AlertCircle size={13} aria-hidden='true' /> : <Clock3 size={13} aria-hidden='true' />}
+					<span className='ui-visually-hidden'>{t(`card.due.${tone}`)}:</span>
 					<span>{dateText}</span>
 					{task.repeat?.frequency && <Repeat size={12} className='ct-repeat' aria-label={t('repeat.title')} />}
 				</span>
 			)}
+			{' '}
 			{!tone && task.startDate && <span className='ct-badge'><Clock3 size={13} aria-hidden='true' /><span>{dateText}</span></span>}
+			{' '}
 			{task.pending && <span className='ct-badge ct-icon-badge ct-pending' title={t('offline.pendingCard')}><CloudUpload size={13} aria-label={t('offline.pendingCard')} /></span>}
+			{' '}
 			{watching && <span className='ct-badge ct-icon-badge' title={t('card.badges.watching')}><Eye size={13} aria-label={t('card.badges.watching')} /></span>}
+			{' '}
 			{task.description && task.description.replace(/<[^>]*>/g, '').trim() && (
 				<span className='ct-badge ct-icon-badge' title={t('card.badges.description')}><AlignLeft size={13} aria-label={t('card.badges.description')} /></span>
 			)}
+			{' '}
 			{task.commentCount > 0 && (
 				<span className='ct-badge' title={t('card.badges.comments', { count: task.commentCount })}><MessageSquare size={13} aria-hidden='true' /><span>{task.commentCount}</span></span>
 			)}
+			{' '}
 			{task.attachments?.length > 0 && (
 				<span className='ct-badge' title={t('card.badges.attachments', { count: task.attachments.length })}><Paperclip size={13} aria-hidden='true' /><span>{task.attachments.length}</span></span>
 			)}
+			{' '}
 			{checklist.length > 0 && (
 				<span className={cx('ct-badge', checked === checklist.length && 'ct-badge--done')} title={t('card.badges.checklist', { done: checked, total: checklist.length })}>
 					<CheckSquare size={13} aria-hidden='true' /><span>{checked}/{checklist.length}</span>
 				</span>
 			)}
+			{' '}
 			{firstRun ? (
 				<span className='ct-badge ct-timer is-running' title={t('card.running')}>
 					<Timer size={13} aria-hidden='true' /><LiveClock since={firstRun.startedAt} base={myRun ? task.trackedSeconds || 0 : 0} />
@@ -79,6 +93,7 @@ const CardTile = ({ task, boardLabels, done, meId, canEdit, isDragSource, isFilt
 					<Timer size={13} aria-hidden='true' /><span>{formatDuration(task.trackedSeconds, units)}</span>
 				</span>
 			)}
+			{' '}
 			{people.length > 0 && <span className='ct-people'><AvatarGroup people={people} max={3} size={24} /></span>}
 		</div>
 	)
@@ -89,7 +104,10 @@ const CardTile = ({ task, boardLabels, done, meId, canEdit, isDragSource, isFilt
 			data-task-id={task._id}
 			tabIndex={0}
 			role='button'
-			aria-label={t('card.open', { title: task.title })}
+			// Named by its title and described by its labels, dates, people and progress, so a
+			// screen reader hears what the card shows, not only "open card".
+			aria-labelledby={titleId}
+			aria-describedby={detailsId}
 			onClick={() => onOpen(task)}
 			onKeyDown={(event) => {
 				if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
@@ -103,7 +121,7 @@ const CardTile = ({ task, boardLabels, done, meId, canEdit, isDragSource, isFilt
 			{cover && !fullCover && <div className='ct-cover' style={coverStyle} aria-hidden='true' />}
 			<div className='ct-body'>
 				{task.labels?.length > 0 && (
-					<div className='ct-labels'>
+					<div className='ct-labels' aria-label={t('card.labels')}>
 						{task.labels.map((name) => (
 							<span key={name} className='ct-label' style={{ '--label': CARD_COLORS[labelColorKey(name, boardLabels)] }} data-i18n-ignore>{name}</span>
 						))}
@@ -124,7 +142,7 @@ const CardTile = ({ task, boardLabels, done, meId, canEdit, isDragSource, isFilt
 							{complete ? <CircleCheck size={17} aria-hidden='true' /> : <Circle size={17} aria-hidden='true' />}
 						</button>
 					)}
-					<span className='ct-title' data-i18n-ignore>{task.title}</span>
+					<span className='ct-title' id={titleId} data-i18n-ignore>{task.title}</span>
 				</div>
 				{badges}
 			</div>

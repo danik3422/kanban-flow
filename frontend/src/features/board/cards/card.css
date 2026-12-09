@@ -39,13 +39,13 @@ html[data-theme='dark'] .ct-label { background: color-mix(in srgb, var(--label) 
 .ct-title-row { display: flex; align-items: flex-start; gap: 4px; }
 .ct-title { flex: 1; min-width: 0; font-size: var(--ui-text-md); font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; }
 /* The round "complete" button appears on hover, and stays once the card is done. */
-.ct-check { display: inline-grid; flex: 0 0 auto; place-items: center; width: 0; height: 20px; margin: 0; padding: 0; overflow: hidden; border: 0; border-radius: 50%; background: none; color: var(--ui-text-muted); cursor: pointer; opacity: 0; transition: width var(--ui-duration-fast) var(--ui-ease), opacity var(--ui-duration-fast) var(--ui-ease), margin var(--ui-duration-fast) var(--ui-ease); }
-.task-card.ct:hover .ct-check, .task-card.ct:focus-within .ct-check, .ct-check[aria-pressed='true'] { width: 20px; margin-right: 2px; opacity: 1; }
+.ct-check { display: inline-grid; flex: 0 0 auto; place-items: center; width: 0; height: 24px; margin: -2px 0 0; padding: 0; overflow: hidden; border: 0; border-radius: 50%; background: none; color: var(--ui-text-muted); cursor: pointer; opacity: 0; transition: width var(--ui-duration-fast) var(--ui-ease), opacity var(--ui-duration-fast) var(--ui-ease), margin var(--ui-duration-fast) var(--ui-ease); }
+.task-card.ct:hover .ct-check, .task-card.ct:focus-within .ct-check, .ct-check[aria-pressed='true'] { width: 24px; margin-right: 2px; opacity: 1; }
 .ct-check:hover { color: var(--ui-link); }
 .ct-check[aria-pressed='true'] { color: var(--ui-success, #1f9d55); }
-.ct-check:focus-visible { width: 20px; opacity: 1; outline: none; box-shadow: var(--ui-focus-ring); }
+.ct-check:focus-visible { width: 24px; opacity: 1; outline: none; box-shadow: var(--ui-focus-ring); }
 @media (hover: none) {
-	.ct-check { width: 20px; margin-right: 2px; opacity: 0.55; }
+	.ct-check { width: 24px; margin-right: 2px; opacity: 0.55; }
 	.ct-check[aria-pressed='true'] { opacity: 1; }
 }
 

@@ -46,7 +46,7 @@
 .pl-card:focus-visible { outline: none; border-color: var(--ui-accent); box-shadow: var(--ui-focus-ring); }
 .pl-card.is-drag-source { opacity: 0.4; }
 .pl-card.is-done .pl-card__title { color: var(--ui-text-muted); text-decoration: line-through; }
-.pl-card__check { display: grid; flex: 0 0 auto; place-items: center; width: 18px; height: 18px; margin-top: 1px; padding: 0; border: 2px solid var(--ui-border-strong); border-radius: 50%; background: transparent; color: var(--ui-accent-text); cursor: pointer; }
+.pl-card__check { display: grid; flex: 0 0 auto; place-items: center; width: 24px; height: 24px; margin-top: -2px; padding: 0; border: 2px solid var(--ui-border-strong); border-radius: 50%; background: transparent; color: var(--ui-accent-text); cursor: pointer; }
 .pl-card__check:hover { border-color: var(--ui-accent); }
 .pl-card__check.is-on { border-color: var(--ui-accent); background: var(--ui-accent); }
 .pl-card__check:focus-visible { outline: none; box-shadow: var(--ui-focus-ring); }
