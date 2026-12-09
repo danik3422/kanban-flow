@@ -7,7 +7,7 @@ import { sendAccountExistsEmail, sendAccountVerificationEmail } from '../../emai
 import { deleteImage, saveImage } from '../../services/fileStorage.service.js'
 import User from '../../models/user.model.js'
 import { publicUserFields } from '../../models/userFields.js'
-import { deleteAccountData } from '../../services/accountDeletion.service.js'
+import { deleteAccountData, sharedOwnedBoardList } from '../../services/accountDeletion.service.js'
 import { assertReauthenticated, getDuplicateAuthErrorMessage } from '../../services/authChecks.service.js'
 import { clearAuthCookie } from '../../services/authCookie.service.js'
 import { endSession, startSession } from '../../services/sessions.service.js'
@@ -208,6 +208,16 @@ export const logout = async (req, res) => {
 		res.status(500).json({
 			message: 'Internal server error',
 		})
+	}
+}
+
+/** What deleting the account would run into, shown before anyone types a password. */
+export const getAccountDeletionCheck = async (req, res) => {
+	try {
+		return res.status(200).json({ sharedBoards: await sharedOwnedBoardList(req.user._id) })
+	} catch (error) {
+		console.error('Account deletion check failed:', error)
+		return res.status(500).json({ message: 'Could not check the account' })
 	}
 }
 

@@ -42,13 +42,15 @@ const forgetInBoardHistory = async ({ _id: userId, email, name }) => {
 	await BoardInvite.deleteMany({ email: email.toLowerCase(), usedAt: null })
 }
 
-/** Names of boards this person owns that other people also use. */
-export const sharedOwnedBoards = async (userId) => {
+/** Boards this person owns that other people also use: `{ _id, name }`. */
+export const sharedOwnedBoardList = async (userId) => {
 	const owned = await Board.find({ createdBy: userId }).select('_id name').lean()
 	const shared = await BoardMember.find({ board: { $in: owned.map((board) => board._id) }, user: { $ne: userId } }).distinct('board')
 	const sharedIds = new Set(shared.map((id) => id.toString()))
-	return owned.filter((board) => sharedIds.has(board._id.toString())).map((board) => board.name)
+	return owned.filter((board) => sharedIds.has(board._id.toString())).map(({ _id, name }) => ({ _id, name }))
 }
+
+const sharedOwnedBoards = async (userId) => (await sharedOwnedBoardList(userId)).map((board) => board.name)
 
 export const deleteAccountData = async (user) => {
 	const userId = user._id

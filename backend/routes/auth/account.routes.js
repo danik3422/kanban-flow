@@ -2,6 +2,7 @@ import express from 'express'
 
 import {
 	deleteAccount,
+	getAccountDeletionCheck,
 	getAuthUser,
 	login,
 	logout,
@@ -25,6 +26,7 @@ router.patch('/setup-profile', verifiedAuthMiddleware, validateBody(setupProfile
 // because the verification screen itself follows them.
 router.patch('/settings', authMiddleware, validateBody(settingsSchema), updateSettings)
 // Works before the email is verified too: anyone can leave.
+router.get('/account/deletion-check', authMiddleware, getAccountDeletionCheck)
 router.delete('/account', authMiddleware, passwordChangeLimiter, validateBody(deleteAccountSchema), deleteAccount)
 
 export default router

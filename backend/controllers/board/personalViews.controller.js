@@ -55,7 +55,9 @@ export const getMyTasks = async (req, res) => {
 			]
 		}
 
+		// Only what the list shows: descriptions and attachments can be most of a card's size.
 		const tasks = await Task.find(query)
+			.select('title dueDate startDate priority labels checklist assignees column position completed updatedAt')
 			.populate({
 				path: 'column',
 				select: 'title board',

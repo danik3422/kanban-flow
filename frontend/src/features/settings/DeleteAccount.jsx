@@ -1,9 +1,10 @@
 import { Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { useI18n } from '../../i18n'
 import { translateServerMessageCurrent } from '../../i18n/translate'
+import { axiosInstance } from '../../lib/axios'
 import { useAuthStore } from '../../store/useAuthStore'
 import { Button, ConfirmDialog, Field, PasswordInput } from '../../ui'
 
@@ -29,6 +30,10 @@ const DeleteAccount = () => {
 		setPassword('')
 		setError('')
 		setSharedBoards([])
+		// Boards that would block the deletion are named before any password is typed.
+		axiosInstance.get('/auth/account/deletion-check')
+			.then(({ data }) => setSharedBoards(data.sharedBoards || []))
+			.catch(() => {})
 		setOpen(true)
 	}
 
@@ -48,7 +53,7 @@ const DeleteAccount = () => {
 			navigate('/', { replace: true })
 		} catch (failure) {
 			const data = failure.response?.data || {}
-			if (data.code === 'owns_shared_boards') setSharedBoards(data.boards || [])
+			if (data.code === 'owns_shared_boards') setSharedBoards((data.boards || []).map((name) => ({ name })))
 			else if (WRONG_PASSWORD.includes(data.message)) setError(translateServerMessageCurrent('Re-authentication failed.'))
 			else toast.error(translateServerMessageCurrent(data.message, 'settings.deleteAccount.error'))
 		} finally {
@@ -91,7 +96,11 @@ const DeleteAccount = () => {
 						<div className='st-delete__shared' role='alert'>
 							<p>{t('settings.deleteAccount.sharedBoards')}</p>
 							<ul>
-								{sharedBoards.map((name, index) => <li key={`${index}-${name}`} data-i18n-ignore>{name}</li>)}
+								{sharedBoards.map((board, index) => (
+									<li key={board._id || `${index}-${board.name}`} data-i18n-ignore>
+										{board._id ? <Link to={`/workspaces/${board._id}`}>{board.name}</Link> : board.name}
+									</li>
+								))}
 							</ul>
 						</div>
 					)}

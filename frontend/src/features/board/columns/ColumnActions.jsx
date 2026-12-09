@@ -51,6 +51,13 @@ const AnchoredPanel = ({ anchor, label, onClose, onEscape, children }) => {
 				event.stopPropagation()
 				onEscape()
 			}
+			// Tabbing out of the panel closes it, so it never stays open behind the focus.
+			// Checked after the key, not on blur: switching views inside moves focus briefly.
+			if (event.key === 'Tab') {
+				window.setTimeout(() => {
+					if (panelRef.current && !panelRef.current.contains(document.activeElement)) onClose()
+				}, 0)
+			}
 		}
 		document.addEventListener('mousedown', onDown)
 		document.addEventListener('keydown', onKey, true)
@@ -68,10 +75,6 @@ const AnchoredPanel = ({ anchor, label, onClose, onEscape, children }) => {
 			role='dialog'
 			aria-label={label}
 			style={style}
-			// Tabbing out of the panel closes it, so it never stays open behind the focus.
-			onBlur={(event) => {
-				if (event.relatedTarget && !panelRef.current?.contains(event.relatedTarget)) onClose()
-			}}
 		>
 			{children}
 		</div>,

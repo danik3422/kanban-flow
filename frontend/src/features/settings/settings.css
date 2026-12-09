@@ -138,3 +138,4 @@
 	.st-desktop .st-row__lead { align-items: flex-start; }
 	.st-desktop .st-row__icon { margin-top: 2px; }
 }
+.st-delete__shared a { color: inherit; font-weight: 600; text-decoration: underline; }
