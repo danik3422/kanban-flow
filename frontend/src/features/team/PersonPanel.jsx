@@ -2,7 +2,7 @@ import { ChevronRight, Copy, Mail, Send, UserMinus } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useI18n } from '../../i18n'
-import { translateServerMessageCurrent } from '../../i18n/translate'
+import { errorText } from '../../i18n/translate'
 import { axiosInstance } from '../../lib/axios'
 import { Avatar, Badge, Button, ConfirmDialog, IconButton, Modal, Select } from '../../ui'
 import { boardToneFor } from '../boards/boardTone'
@@ -31,7 +31,7 @@ const PersonPanel = ({ person, isMe, managedBoards, onClose, onCopyEmail, onChan
 			onChanged({ message: t('team.roleChanged') })
 		} catch (error) {
 			setRoles((current) => ({ ...current, [membership.memberId]: membership.role }))
-			onChanged({ error: translateServerMessageCurrent(error.response?.data?.message, 'team.roleError') })
+			onChanged({ error: errorText(error, 'team.roleError') })
 		}
 	}
 
@@ -43,7 +43,7 @@ const PersonPanel = ({ person, isMe, managedBoards, onClose, onCopyEmail, onChan
 			onChanged({ message: t('team.removed'), reload: true })
 			setRemoveTarget(null)
 		} catch (error) {
-			onChanged({ error: translateServerMessageCurrent(error.response?.data?.message, 'team.removeError') })
+			onChanged({ error: errorText(error, 'team.removeError') })
 		} finally {
 			setIsRemoving(false)
 		}

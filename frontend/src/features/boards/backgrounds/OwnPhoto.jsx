@@ -2,7 +2,7 @@ import { ImagePlus, Loader2, SlidersHorizontal } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useI18n } from '../../../i18n'
-import { translateServerMessageCurrent } from '../../../i18n/translate'
+import { errorText } from '../../../i18n/translate'
 import { Button } from '../../../ui'
 import { cx } from '../../../ui/utils'
 import { BackgroundSwatch } from './BackgroundPicker'
@@ -29,7 +29,7 @@ const usePhotoFile = (onPick, onPicked) => {
 			if (await onPick(prepared)) onPicked?.()
 		} catch (error) {
 			if (error.code) toast.error(t(`backgrounds.own.errors.${error.code}`))
-			else toast.error(translateServerMessageCurrent(error.response?.data?.message, 'backgrounds.own.errors.upload'))
+			else toast.error(errorText(error, 'backgrounds.own.errors.upload'))
 		} finally {
 			setIsBusy(false)
 		}

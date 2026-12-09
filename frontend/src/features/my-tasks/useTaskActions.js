@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { useI18n } from '../../i18n'
-import { translateServerMessageCurrent } from '../../i18n/translate'
+import { errorText } from '../../i18n/translate'
 import { axiosInstance } from '../../lib/axios'
 import { useBoardStats } from '../../store/useBoardStats'
 
@@ -30,7 +30,7 @@ const useTaskActions = ({ setTasks, onChanged }) => {
 			return true
 		} catch (error) {
 			setTasks((current) => current.map((item) => (item._id === task._id ? task : item)))
-			toast.error(translateServerMessageCurrent(error.response?.data?.message, 'myTasks.updateError'))
+			toast.error(errorText(error, 'myTasks.updateError'))
 			return false
 		} finally {
 			afterChange()

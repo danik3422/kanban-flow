@@ -2,7 +2,7 @@ import { Activity, Archive, CalendarDays, Zap, ChevronsLeftRight, ChevronsRightL
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { useI18n } from '../../../i18n'
-import { translateServerMessageCurrent } from '../../../i18n/translate'
+import { errorText } from '../../../i18n/translate'
 import { downloadFromApi } from '../../../lib/download'
 import { Avatar, Button, Checkbox, EmptyState, Field, Input, Modal, RadioCards, Textarea } from '../../../ui'
 import { cx } from '../../../ui/utils'
@@ -99,7 +99,7 @@ const BoardMenu = ({
 			await downloadFromApi(`/board/boards/${board._id}/export${format === 'csv' ? '?format=csv' : ''}`, `board.${format}`)
 			toast.success(t('boardHeader.exported'))
 		} catch (error) {
-			toast.error(translateServerMessageCurrent(error.response?.data?.message, 'boardHeader.exportError'))
+			toast.error(errorText(error, 'boardHeader.exportError'))
 		} finally {
 			setBusy(false)
 		}

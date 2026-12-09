@@ -13,7 +13,4 @@ cloudinary.config({
 // services/fileStorage.service.js keeps them on this server.
 export const cloudinaryEnabled = () => Boolean(process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET)
 
-// Uploads always work now: in the cloud or on this server's disk.
-export const uploadsEnabled = () => true
-
 export default cloudinary

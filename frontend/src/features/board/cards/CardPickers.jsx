@@ -11,7 +11,7 @@ import { BackgroundSwatch } from '../../boards/backgrounds/BackgroundPicker'
 import { usePhotoSearch } from '../../boards/backgrounds/usePhotoSearch'
 import { cssUrl } from '../../../lib/runtimeConfig'
 import { useServerConfig } from '../../../lib/serverConfig'
-import { intlLocale, translateServerMessageCurrent } from '../../../i18n/translate'
+import { errorText, intlLocale } from '../../../i18n/translate'
 import { prepareBackgroundImage } from '../../boards/backgrounds/prepareBackgroundImage'
 
 const ColorSwatches = ({ value, onChange, label }) => {
@@ -303,7 +303,7 @@ export const CoverPicker = ({ cover, images, onChange, onUpload }) => {
 			await onUpload(image, file.name, size)
 		} catch (error) {
 			if (error.code) toast.error(t(`backgrounds.own.errors.${error.code}`))
-			else toast.error(translateServerMessageCurrent(error.response?.data?.message, 'card.coverUploadError'))
+			else toast.error(errorText(error, 'card.coverUploadError'))
 		} finally {
 			setIsUploading(false)
 		}

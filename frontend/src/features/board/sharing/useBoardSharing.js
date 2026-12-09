@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { useI18n } from '../../../i18n'
-import { translateCurrent, translateServerMessageCurrent } from '../../../i18n/translate'
+import { errorText, translateCurrent } from '../../../i18n/translate'
 import { axiosInstance } from '../../../lib/axios'
 import { copyToClipboard } from '../../../lib/clipboard'
 import { isDevAuthBypass } from '../../../lib/devMode'
 
-const failToast = (error, key) => toast.error(translateServerMessageCurrent(error.response?.data?.message, key))
+const failToast = (error, key) => toast.error(errorText(error, key))
 
 /**
  * Who is on the open board and how others get in: members and their roles, invites by
@@ -110,7 +110,7 @@ const useBoardSharing = ({ board, authUserId, canManage, isShareOpen, setBoards,
 				if (!data.emailSent) notEmailed += 1
 			} catch (error) {
 				failed.push(email)
-				toast.error(`${email}: ${translateServerMessageCurrent(error.response?.data?.message, 'boardHeader.inviteError')}`)
+				toast.error(`${email}: ${errorText(error, 'boardHeader.inviteError')}`)
 			}
 		}
 		if (invited) {

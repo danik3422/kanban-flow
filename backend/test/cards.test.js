@@ -251,3 +251,31 @@ describe('removing a member', () => {
 		assert.deepEqual([live.assignees, live.watchers, old.assignees, old.watchers, list.watchers].map((ids) => ids.length), [0, 0, 0, 0, 0])
 	})
 })
+
+describe('other people\'s time and notifications', () => {
+	it('lets people change only their own time, while board admins can tidy anyone\'s', async () => {
+		const { owner, member, stranger, card, board } = await setup()
+		const entry = await TimeEntry.create({ task: card._id, board: board._id, user: owner._id, startedAt: new Date(Date.now() - 3600000), endedAt: new Date(Date.now() - 1800000), seconds: 1800, manual: true })
+		assert.equal((await api('patch', `/time/${entry._id}`, member).send({ minutes: 5 })).status, 403, 'a member cannot change the owner\'s time')
+		assert.equal((await api('delete', `/time/${entry._id}`, member)).status, 403)
+		assert.equal((await api('patch', `/time/${entry._id}`, stranger).send({ minutes: 5 })).status, 404, 'someone off the board does not even see it')
+		assert.equal((await api('delete', `/time/${entry._id}`, stranger)).status, 404)
+		assert.equal((await TimeEntry.findById(entry._id)).seconds, 1800, 'nothing changed')
+		const mine = await TimeEntry.create({ task: card._id, board: board._id, user: member._id, startedAt: new Date(Date.now() - 600000), endedAt: new Date(), seconds: 600, manual: true })
+		assert.equal((await api('delete', `/time/${mine._id}`, owner)).status, 200, 'the admin can remove a member\'s entry')
+	})
+
+	it('deletes and marks read only the person\'s own notifications', async () => {
+		const { owner, member, board } = await setup()
+		const theirs = await Notification.create({ user: owner._id, board: board._id, type: 'task_assigned', title: 'For the owner', message: 'x' })
+		const mine = await Notification.create({ user: member._id, board: board._id, type: 'task_assigned', title: 'For the member', message: 'x' })
+		const notifications = (method, path, user) => request(app)[method](`/api/notifications${path}`).set('Cookie', cookie(user))
+		assert.equal((await notifications('delete', `/${theirs._id}`, member)).status, 404)
+		assert.ok(await Notification.exists({ _id: theirs._id }), 'someone else\'s notification stays')
+		assert.equal((await notifications('patch', '/read-all', member)).status, 200)
+		assert.ok((await Notification.findById(mine._id)).readAt, 'mine are read')
+		assert.equal((await Notification.findById(theirs._id)).readAt, null, 'theirs are not')
+		assert.equal((await notifications('delete', `/${mine._id}`, member)).status, 204)
+		assert.equal(await Notification.exists({ _id: mine._id }), null)
+	})
+})

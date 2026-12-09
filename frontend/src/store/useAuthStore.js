@@ -9,7 +9,7 @@ import { resetSocket } from '../lib/socketRegistry'
 import { devUser, isDevAuthBypass } from '../lib/devMode'
 import { firebaseEnabled, isFirebaseLoaded, loadFirebase } from '../lib/firebase'
 import { detectLanguage } from '../i18n/detect'
-import { translateCurrent, translateServerMessageCurrent } from '../i18n/translate'
+import { errorText, translateCurrent, translateServerMessageCurrent } from '../i18n/translate'
 
 const providerName = (provider) => ({ google: 'Google', microsoft: 'Microsoft', apple: 'Apple' })[provider] || provider
 
@@ -79,7 +79,7 @@ export const useAuthStore = create((set, get) => ({
 			signIn(set, responseData)
 			return { success: true, requiresVerification: false }
 		} catch (error) {
-			toast.error(translateServerMessageCurrent(error.response?.data?.message))
+			toast.error(errorText(error))
 			return { success: false, requiresVerification: false }
 		} finally {
 			set({ isSigningUp: false })
@@ -105,7 +105,7 @@ export const useAuthStore = create((set, get) => ({
 			signIn(set, res.data)
 			return { success: true, requiresVerification: false }
 		} catch (error) {
-			toast.error(translateServerMessageCurrent(error.response?.data?.message))
+			toast.error(errorText(error))
 			return { success: false }
 		} finally {
 			set({ isLoggingIn: false })
@@ -145,7 +145,7 @@ export const useAuthStore = create((set, get) => ({
 			set({ authUser: null })
 			toast.success(translateCurrent('auth.toast.signedOut'))
 		} catch (error) {
-			toast.error(translateServerMessageCurrent(error.response?.data?.message))
+			toast.error(errorText(error))
 		}
 	},
 
@@ -188,7 +188,7 @@ export const useAuthStore = create((set, get) => ({
 			toast.success(translateCurrent('auth.toast.socialSignedIn', { provider: providerName(provider) }))
 			return { success: true, user: response.data }
 		} catch (error) {
-			toast.error(translateServerMessageCurrent(error.response?.data?.message, 'auth.toast.socialFailed').replace('{provider}', providerName(provider)))
+			toast.error(errorText(error, 'auth.toast.socialFailed').replace('{provider}', providerName(provider)))
 			return { success: false, error }
 		}
 	},
@@ -213,7 +213,7 @@ export const useAuthStore = create((set, get) => ({
 			toast.success(translateCurrent('auth.toast.socialAccountCreated'))
 			return { success: true, user: response.data }
 		} catch (error) {
-			toast.error(translateServerMessageCurrent(error.response?.data?.message, 'auth.toast.socialFailed').replace('{provider}', providerName(provider)))
+			toast.error(errorText(error, 'auth.toast.socialFailed').replace('{provider}', providerName(provider)))
 			return { success: false, error }
 		}
 	},
@@ -276,7 +276,7 @@ export const useAuthStore = create((set, get) => ({
 			return { success: true, user: response.data }
 		} catch (error) {
 			sessionStorage.removeItem('pending-social-provider')
-			toast.error(translateServerMessageCurrent(error.response?.data?.message, 'auth.errors.generic'))
+			toast.error(errorText(error, 'auth.errors.generic'))
 			return { success: false, error }
 		}
 	},
@@ -298,7 +298,7 @@ export const useAuthStore = create((set, get) => ({
 			return true
 		} catch (error) {
 			if (error.code !== 'auth/popup-closed-by-user' && error.code !== 'auth/cancelled-popup-request') {
-				toast.error(translateServerMessageCurrent(error.response?.data?.message, 'auth.errors.generic'))
+				toast.error(errorText(error, 'auth.errors.generic'))
 			}
 			return false
 		}
@@ -326,7 +326,7 @@ export const useAuthStore = create((set, get) => ({
 			toast.success(translateCurrent('auth.toast.passwordAdded'))
 			return { success: true, user: response.data }
 		} catch (error) {
-			toast.error(translateServerMessageCurrent(error.response?.data?.message, 'auth.toast.passwordAddFailed'))
+			toast.error(errorText(error, 'auth.toast.passwordAddFailed'))
 			return { success: false, error }
 		}
 	},

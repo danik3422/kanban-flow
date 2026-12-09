@@ -2,7 +2,7 @@ import { Archive, ArchiveRestore, Columns3, Search, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { useI18n } from '../../../i18n'
-import { translateServerMessageCurrent } from '../../../i18n/translate'
+import { errorText } from '../../../i18n/translate'
 import { axiosInstance } from '../../../lib/axios'
 import { relativeTime } from '../../../lib/relativeTime'
 import { Button, ConfirmDialog, EmptyState, IconButton, Input, Modal, SegmentedControl, Skeleton } from '../../../ui'
@@ -25,7 +25,7 @@ const ArchiveDialog = ({ open, onClose, boardId, canManage, onRestored }) => {
 			setArchive(data)
 		} catch (error) {
 			setArchive({ tasks: [], columns: [] })
-			toast.error(translateServerMessageCurrent(error.response?.data?.message, 'archive.loadError'))
+			toast.error(errorText(error, 'archive.loadError'))
 		}
 	}, [boardId])
 
@@ -49,7 +49,7 @@ const ArchiveDialog = ({ open, onClose, boardId, canManage, onRestored }) => {
 			await load()
 			onRestored?.()
 		} catch (error) {
-			toast.error(translateServerMessageCurrent(error.response?.data?.message, 'archive.actionError'))
+			toast.error(errorText(error, 'archive.actionError'))
 		} finally {
 			setBusyId(null)
 		}

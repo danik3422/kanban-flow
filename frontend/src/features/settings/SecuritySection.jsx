@@ -7,7 +7,7 @@ import DeleteAccount from './DeleteAccount'
 import DevicesList from './DevicesList'
 import PasswordDialog from './PasswordDialog'
 import { useI18n } from '../../i18n'
-import { intlLocale, translateServerMessageCurrent } from '../../i18n/translate'
+import { errorText, intlLocale, translateServerMessageCurrent } from '../../i18n/translate'
 import { axiosInstance } from '../../lib/axios'
 import { firebaseEnabled, loadFirebase } from '../../lib/firebase'
 import { useAuthStore } from '../../store/useAuthStore'
@@ -136,7 +136,7 @@ const SecuritySection = () => {
 				try {
 					await registerPasskey(passkeyName)
 				} catch (error) {
-					toast.error(error.name === 'NotAllowedError' ? t('settings.passkeys.cancelled') : error.name === 'InvalidStateError' ? t('settings.passkeys.exists') : translateServerMessageCurrent(error.response?.data?.message, 'settings.passkeys.addError'))
+					toast.error(error.name === 'NotAllowedError' ? t('settings.passkeys.cancelled') : error.name === 'InvalidStateError' ? t('settings.passkeys.exists') : errorText(error, 'settings.passkeys.addError'))
 				}
 			} else if (dialog.kind === 'removePasskey') {
 				if (!(await confirmIdentity())) return

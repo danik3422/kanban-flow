@@ -2,7 +2,7 @@ import { CheckSquare, ExternalLink, Image as ImageIcon, Link2, Paperclip, Pause,
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { useI18n } from '../../../i18n'
-import { intlLocale, translateServerMessageCurrent } from '../../../i18n/translate'
+import { errorText, intlLocale } from '../../../i18n/translate'
 import { axiosInstance } from '../../../lib/axios'
 import { Avatar, Button, IconButton, Input } from '../../../ui'
 import { cx } from '../../../ui/utils'
@@ -171,7 +171,7 @@ export const TimeSection = ({ task, meId, canManage, onTaskChange, taskTitleOf }
 		return () => window.clearInterval(timer)
 	}, [mine])
 
-	const fail = (error, key) => toast.error(translateServerMessageCurrent(error.response?.data?.message, key))
+	const fail = (error, key) => toast.error(errorText(error, key))
 	const toggleTimer = async () => {
 		setBusy(true)
 		try {

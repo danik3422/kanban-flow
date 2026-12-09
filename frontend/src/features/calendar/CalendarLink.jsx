@@ -2,7 +2,7 @@ import { CalendarPlus, Check, Copy, Info, Link2Off, RefreshCw } from 'lucide-rea
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { useI18n } from '../../i18n'
-import { translateServerMessageCurrent } from '../../i18n/translate'
+import { errorText } from '../../i18n/translate'
 import { axiosInstance } from '../../lib/axios'
 import { isDevAuthBypass } from '../../lib/devMode'
 import { Alert, Button, Checkbox, ConfirmDialog, Input, Modal, SegmentedControl, Skeleton } from '../../ui'
@@ -43,7 +43,7 @@ export const CalendarLink = ({ board = null }) => {
 			await action()
 			return true
 		} catch (error) {
-			toast.error(translateServerMessageCurrent(error.response?.data?.message, fallback))
+			toast.error(errorText(error, fallback))
 			return false
 		} finally {
 			setBusy(false)

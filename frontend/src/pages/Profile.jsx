@@ -10,7 +10,7 @@ import TimezonePicker from '../features/profile/timezone/TimezonePicker'
 import { normalizeTimezone } from '../features/profile/timezone/timezones'
 import useWorkspaceNavigation from '../app/shell/useWorkspaceNavigation'
 import { useI18n } from '../i18n'
-import { intlLocale, translateServerMessageCurrent } from '../i18n/translate'
+import { errorText, intlLocale } from '../i18n/translate'
 import { axiosInstance } from '../lib/axios'
 import { fetchBoardsWithCache } from '../lib/boardsCache'
 import { useAuthStore } from '../store/useAuthStore'
@@ -97,7 +97,7 @@ const Profile = () => {
 			await checkAuth()
 			toast.success(t('profile.saved'))
 		} catch (error) {
-			toast.error(translateServerMessageCurrent(error.response?.data?.message, 'profile.saveError'))
+			toast.error(errorText(error, 'profile.saveError'))
 		} finally {
 			setIsSaving(false)
 		}
@@ -112,7 +112,7 @@ const Profile = () => {
 			toast.success(t('profile.photo.saved'))
 			return true
 		} catch (error) {
-			toast.error(translateServerMessageCurrent(error.response?.data?.message, 'profile.photo.saveError'))
+			toast.error(errorText(error, 'profile.photo.saveError'))
 			return false
 		}
 	}
@@ -125,7 +125,7 @@ const Profile = () => {
 			toast.success(t('profile.photo.removed'))
 			setConfirmRemove(false)
 		} catch (error) {
-			toast.error(translateServerMessageCurrent(error.response?.data?.message, 'profile.saveError'))
+			toast.error(errorText(error, 'profile.saveError'))
 		} finally {
 			setIsRemoving(false)
 		}

@@ -2,7 +2,7 @@ import { Laptop, LogOut, MonitorSmartphone, Smartphone, Tablet } from 'lucide-re
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { useI18n } from '../../i18n'
-import { intlLocale, translateServerMessageCurrent } from '../../i18n/translate'
+import { errorText, intlLocale } from '../../i18n/translate'
 import { axiosInstance } from '../../lib/axios'
 import { Badge, Button, ConfirmDialog, Skeleton } from '../../ui'
 
@@ -85,7 +85,7 @@ const DevicesList = () => {
 			setTarget(null)
 			await load()
 		} catch (error) {
-			toast.error(translateServerMessageCurrent(error.response?.data?.message, 'auth.errors.generic'))
+			toast.error(errorText(error, 'auth.errors.generic'))
 		} finally {
 			setIsBusy(false)
 		}

@@ -9,7 +9,7 @@ import AppSidebar from '../app/shell/AppSidebar'
 import AppTopbar from '../app/shell/AppTopbar'
 import useWorkspaceNavigation from '../app/shell/useWorkspaceNavigation'
 import { useI18n } from '../i18n'
-import { translateServerMessageCurrent } from '../i18n/translate'
+import { errorText } from '../i18n/translate'
 import { axiosInstance } from '../lib/axios'
 import { useAuthStore } from '../store/useAuthStore'
 import { Avatar, Badge, Button, EmptyState, IconButton, Input, Menu, PageHeader, SegmentedControl, Select, Skeleton } from '../ui'
@@ -77,7 +77,7 @@ const Team = () => {
 				setLoadError('')
 			})
 			.catch((error) => {
-				if (!ignore) setLoadError(translateServerMessageCurrent(error.response?.data?.message, 'team.loadError'))
+				if (!ignore) setLoadError(errorText(error, 'team.loadError'))
 			})
 			.finally(() => {
 				if (!ignore) setIsLoading(false)
@@ -134,7 +134,7 @@ const Team = () => {
 			await axiosInstance.post(`/board/boards/${boardId}/invites`, { email, role: 'member' })
 			toast.success(t('team.inviteSent', { email }))
 		} catch (error) {
-			toast.error(error.response?.status === 409 ? t('team.inviteExists', { email }) : translateServerMessageCurrent(error.response?.data?.message, 'team.inviteError'))
+			toast.error(error.response?.status === 409 ? t('team.inviteExists', { email }) : errorText(error, 'team.inviteError'))
 		}
 	}
 

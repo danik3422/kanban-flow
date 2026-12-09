@@ -2,7 +2,7 @@ import { Bell, BellRing, Clock3, Info, MailX, Monitor, Zap } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useI18n } from '../../i18n'
-import { translateServerMessageCurrent } from '../../i18n/translate'
+import { errorText } from '../../i18n/translate'
 import { axiosInstance } from '../../lib/axios'
 import { isDevAuthBypass } from '../../lib/devMode'
 import { useAuthStore } from '../../store/useAuthStore'
@@ -50,7 +50,7 @@ const NotificationSettings = () => {
 			toast.success(t('settings.notify.saved'), { id: 'notify-saved' })
 		} catch (error) {
 			useAuthStore.setState({ authUser: previous })
-			toast.error(translateServerMessageCurrent(error.response?.data?.message, 'settings.notify.saveError'))
+			toast.error(errorText(error, 'settings.notify.saveError'))
 		} finally {
 			setSaving(false)
 		}

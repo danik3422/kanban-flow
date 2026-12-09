@@ -1,7 +1,7 @@
 import { Archive, Columns3, FileJson, MessageSquare, SquareKanban, Tag, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useI18n } from '../../../i18n'
-import { translateServerMessageCurrent } from '../../../i18n/translate'
+import { errorText } from '../../../i18n/translate'
 import { axiosInstance } from '../../../lib/axios'
 import { Button, Field, Input, Modal } from '../../../ui'
 import { cx } from '../../../ui/utils'
@@ -66,7 +66,7 @@ const ImportBoardDialog = ({ open, onClose, onImported }) => {
 			const { data } = await axiosInstance.post('/board/boards/import', body, { timeout: 120_000 })
 			onImported(data)
 		} catch (failure) {
-			setError(translateServerMessageCurrent(failure.response?.data?.message, 'import.errors.failed'))
+			setError(errorText(failure, 'import.errors.failed'))
 			setBusy(false)
 		}
 	}

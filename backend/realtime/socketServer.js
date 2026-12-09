@@ -4,11 +4,10 @@ import { Server } from 'socket.io'
 
 import { env } from '../config/env.js'
 import { setRealtimeServer } from '../lib/realtime.js'
-import Board from '../models/board.model.js'
-import BoardMember from '../models/boardMember.model.js'
 import Session from '../models/session.model.js'
 import User from '../models/user.model.js'
 import { isAllowedOrigin } from '../middlewares/csrf.middleware.js'
+import { ensureBoardAccess } from '../services/boardAccess.service.js'
 
 // Live updates over Socket.IO: who may connect, the rooms each socket joins
 // (user, session and the open board), and who is looking at which board.
@@ -106,9 +105,9 @@ export const createSocketServer = (httpServer) => {
 				}
 				if (socket.boardId === boardId) return
 				leaveBoard()
-				const board = await Board.findById(boardId).select('createdBy')
-				const membership = await BoardMember.findOne({ board: boardId, user: socket.userId })
-				if (board && (board.createdBy.toString() === socket.userId || membership)) {
+				// The same rule as every board request (services/boardAccess.service.js).
+				const { allowed } = await ensureBoardAccess(socket.userId, boardId)
+				if (allowed) {
 					socket.join(`board:${boardId}`)
 					socket.boardId = boardId
 					const users = boardPresence.get(boardId) || new Map()

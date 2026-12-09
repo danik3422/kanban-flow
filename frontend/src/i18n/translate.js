@@ -70,3 +70,6 @@ export const activeLanguage = () => normalizeLanguage(typeof document === 'undef
 export const translateCurrent = (key, vars) => translate(activeLanguage(), key, vars)
 export const translateServerMessageCurrent = (message, fallbackKey) =>
 	translateServerMessage(activeLanguage(), message, fallbackKey)
+
+/** The message for a failed request: the server's reason in the active language, else the fallback. */
+export const errorText = (error, fallbackKey) => translateServerMessageCurrent(error?.response?.data?.message, fallbackKey)

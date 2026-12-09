@@ -2,7 +2,7 @@ import { CloudUpload, MessageSquare, Zap } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { useI18n } from '../../../i18n'
-import { intlLocale, translateServerMessageCurrent } from '../../../i18n/translate'
+import { errorText, intlLocale } from '../../../i18n/translate'
 import { axiosInstance } from '../../../lib/axios'
 import { cacheKey, writeCache } from '../../../lib/apiCache'
 import { makeTempId } from '../../../lib/outbox'
@@ -74,7 +74,7 @@ const CardComments = ({ task, meId, canManage, version, people = [] }) => {
 		queueMicrotask(load)
 	}, [load, version])
 
-	const fail = (error) => toast.error(translateServerMessageCurrent(error.response?.data?.message, 'card.saveError'))
+	const fail = (error) => toast.error(errorText(error, 'card.saveError'))
 	const post = async (event) => {
 		event?.preventDefault()
 		const message = draft.trim()

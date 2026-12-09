@@ -4,7 +4,7 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
-import { intlLocale, translateCurrent, translateServerMessageCurrent } from '../i18n/translate'
+import { errorText, intlLocale, translateCurrent } from '../i18n/translate'
 import { useI18n } from '../i18n'
 import { templateStarter } from '../features/boards/boardTemplates'
 import CreateBoardModal from '../features/boards/CreateBoardModal'
@@ -257,7 +257,7 @@ const Workspace = () => {
 		} catch (error) {
 			// Only the order goes back: cards and lists teammates added meanwhile stay.
 			setColumns((current) => restoreColumnOrder(current, previousColumns))
-			toast.error(translateServerMessageCurrent(error.response?.data?.message, 'workspace.reorderColumnError'))
+			toast.error(errorText(error, 'workspace.reorderColumnError'))
 		}
 	}, [columns])
 
@@ -323,7 +323,7 @@ const Workspace = () => {
 				}
 			} catch (error) {
 				if (isCurrent && error.response?.status !== 404) {
-					toast.error(translateServerMessageCurrent(error.response?.data?.message, 'workspace.loadBoardsError'))
+					toast.error(errorText(error, 'workspace.loadBoardsError'))
 				}
 			} finally {
 				if (isCurrent) setIsLoading(false)
@@ -405,7 +405,7 @@ const Workspace = () => {
 				if (isCurrent) applyLoadedColumns(nextColumns)
 			} catch (error) {
 				if (isCurrent) {
-					toast.error(translateServerMessageCurrent(error.response?.data?.message, 'workspace.loadBoardError'))
+					toast.error(errorText(error, 'workspace.loadBoardError'))
 				}
 			} finally {
 				if (isCurrent) {
@@ -706,7 +706,7 @@ const Workspace = () => {
 					const uploaded = await axiosInstance.post(`/board/boards/${data._id}/background/upload`, { image, thumb, color, ...(adjust ? { adjust } : {}) }, { timeout: 90_000 })
 					data = { ...data, background: uploaded.data.background || null }
 				} catch (error) {
-					toast.error(translateServerMessageCurrent(error.response?.data?.message, 'backgrounds.own.errors.upload'))
+					toast.error(errorText(error, 'backgrounds.own.errors.upload'))
 				}
 			}
 			setBoards((current) => [data, ...current])
@@ -721,7 +721,7 @@ const Workspace = () => {
 			useBoardStats.getState().load({ force: true })
 			toast.success(tr('boards.create.created'))
 		} catch (error) {
-			setCreateBoardError(translateServerMessageCurrent(error.response?.data?.message, 'boards.create.error'))
+			setCreateBoardError(errorText(error, 'boards.create.error'))
 		} finally {
 			setIsSubmittingBoard(false)
 		}
@@ -742,7 +742,7 @@ const Workspace = () => {
 			apply(data.background || null)
 		} catch (error) {
 			apply(previous)
-			toast.error(translateServerMessageCurrent(error.response?.data?.message, 'backgrounds.saveError'))
+			toast.error(errorText(error, 'backgrounds.saveError'))
 		}
 	}
 
@@ -815,7 +815,7 @@ const Workspace = () => {
 			setDeleteColumnTarget(null)
 			toast.success(translateCurrent('workspace.columnDeleted'))
 		} catch (error) {
-			toast.error(translateServerMessageCurrent(error.response?.data?.message, 'workspace.deleteColumnError'))
+			toast.error(errorText(error, 'workspace.deleteColumnError'))
 		}
 	}
 
@@ -856,7 +856,7 @@ const Workspace = () => {
 			reloadColumns()
 			toast.success(tr(message))
 		} catch (error) {
-			toast.error(translateServerMessageCurrent(error.response?.data?.message, 'archive.actionError'))
+			toast.error(errorText(error, 'archive.actionError'))
 		}
 	}
 	const archiveTask = async (task) => {
@@ -868,7 +868,7 @@ const Workspace = () => {
 				action: { label: tr('archive.undo'), onClick: () => restoreArchived(`/board/tasks/${task._id}/restore`, 'archive.cardRestored') },
 			})
 		} catch (error) {
-			toast.error(translateServerMessageCurrent(error.response?.data?.message, 'archive.actionError'))
+			toast.error(errorText(error, 'archive.actionError'))
 		}
 	}
 	const archiveColumn = async (column) => {
@@ -879,7 +879,7 @@ const Workspace = () => {
 				action: { label: tr('archive.undo'), onClick: () => restoreArchived(`/board/columns/${column._id}/restore`, 'archive.listRestored') },
 			})
 		} catch (error) {
-			toast.error(translateServerMessageCurrent(error.response?.data?.message, 'archive.actionError'))
+			toast.error(errorText(error, 'archive.actionError'))
 		}
 	}
 
@@ -929,7 +929,7 @@ const Workspace = () => {
 				drop()
 				return
 			}
-			toast.error(translateServerMessageCurrent(error.response?.data?.message, 'card.saveError'))
+			toast.error(errorText(error, 'card.saveError'))
 		}
 	}
 
@@ -970,7 +970,7 @@ const Workspace = () => {
 						: column,
 				),
 			)
-			toast.error(translateServerMessageCurrent(error.response?.data?.message, 'workspace.sortSaveError'))
+			toast.error(errorText(error, 'workspace.sortSaveError'))
 			return
 		}
 		toast.success(translateCurrent('workspace.tasksSorted'))
@@ -1011,7 +1011,7 @@ const Workspace = () => {
 		}
 	}
 
-	const columnError = (error, fallbackKey) => toast.error(translateServerMessageCurrent(error.response?.data?.message, fallbackKey))
+	const columnError = (error, fallbackKey) => toast.error(errorText(error, fallbackKey))
 
 	const renameColumn = async (columnId, title) => {
 		const previous = columns.find((column) => column._id === columnId)?.title
@@ -1217,7 +1217,7 @@ const Workspace = () => {
 		setSelectedBoard((current) => (current ? { ...current, ...data } : current))
 		setBoards((current) => current.map((board) => (board._id === selectedBoard?._id ? { ...board, ...data } : board)))
 	}
-	const failToast = (error, key) => toast.error(translateServerMessageCurrent(error.response?.data?.message, key))
+	const failToast = (error, key) => toast.error(errorText(error, key))
 
 	const renameBoardTo = async (name) => {
 		if (!selectedBoard) return false
@@ -1324,7 +1324,7 @@ const Workspace = () => {
 		if (isDevAuthBypass) return
 		axiosInstance.get('/board/features').then(({ data }) => setFeatures(data)).catch(() => {})
 	}, [])
-	const cardError = (error) => toast.error(translateServerMessageCurrent(error.response?.data?.message, 'card.saveError'))
+	const cardError = (error) => toast.error(errorText(error, 'card.saveError'))
 
 	/** Move a card (drag, list menu, Move panel) and save the new order of both lists. */
 	const moveCard = async (taskId, columnId, index) => {

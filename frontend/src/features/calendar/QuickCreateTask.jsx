@@ -1,7 +1,7 @@
 import { Plus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../../i18n'
-import { translateServerMessageCurrent } from '../../i18n/translate'
+import { errorText } from '../../i18n/translate'
 import { axiosInstance } from '../../lib/axios'
 import { Button, Checkbox, Field, Input, Modal, Select } from '../../ui'
 
@@ -89,7 +89,7 @@ const QuickCreateTask = ({ open, onClose, date, boards, userId, assignMeByDefaul
 			onCreated?.()
 			onClose()
 		} catch (requestError) {
-			setError(translateServerMessageCurrent(requestError.response?.data?.message, 'calendar.create.error'))
+			setError(errorText(requestError, 'calendar.create.error'))
 		} finally {
 			setIsSaving(false)
 		}

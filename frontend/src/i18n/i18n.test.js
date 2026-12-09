@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { LOCALES, loadLanguage, SUPPORTED_LANGUAGES, translate, translateServerMessage } from './translate.js'
+import { isLanguageLoaded, LOCALES, loadLanguage, SUPPORTED_LANGUAGES, translate, translateServerMessage } from './translate.js'
 
 await Promise.all(SUPPORTED_LANGUAGES.map(loadLanguage))
 
@@ -66,5 +66,20 @@ describe('translations', () => {
 		assert.equal(translateServerMessage('ru', 'Credentials are not valid'), 'Неверная почта или пароль.')
 		assert.equal(translateServerMessage('uk', 'Some new server error'), translate('uk', 'auth.errors.generic'))
 		assert.equal(translateServerMessage('en', 'Some new server error'), 'Some new server error')
+	})
+})
+
+describe('loading languages', () => {
+	it('loads a language once however many ask at the same time, and treats unknown ones as English', async () => {
+		const [first, second] = await Promise.all([loadLanguage('uk'), loadLanguage('uk')])
+		assert.equal(first, second)
+		assert.ok(isLanguageLoaded('uk'))
+		await loadLanguage('de')
+		assert.ok(isLanguageLoaded('de'), 'unknown codes fall back to English, which is always there')
+	})
+
+	it('answers server messages in English while a language has not arrived', () => {
+		const english = translateServerMessage('en', 'Comment is too long')
+		assert.equal(translateServerMessage('xx', 'Comment is too long'), english)
 	})
 })

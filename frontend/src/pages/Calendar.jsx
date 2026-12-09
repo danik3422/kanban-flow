@@ -13,7 +13,7 @@ import AppTopbar from '../app/shell/AppTopbar'
 import useTaskActions from '../features/my-tasks/useTaskActions'
 import useWorkspaceNavigation from '../app/shell/useWorkspaceNavigation'
 import { useI18n } from '../i18n'
-import { translateServerMessageCurrent } from '../i18n/translate'
+import { errorText } from '../i18n/translate'
 import { axiosInstance } from '../lib/axios'
 import { fetchBoardsWithCache } from '../lib/boardsCache'
 import { useAuthStore } from '../store/useAuthStore'
@@ -123,7 +123,7 @@ const Calendar = () => {
 				}
 			})
 			.catch((error) => {
-				if (!ignore) setLoadError(translateServerMessageCurrent(error.response?.data?.message, 'calendar.loadError'))
+				if (!ignore) setLoadError(errorText(error, 'calendar.loadError'))
 			})
 			.finally(() => {
 				if (!ignore) setIsLoading(false)

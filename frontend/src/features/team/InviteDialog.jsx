@@ -1,7 +1,7 @@
 import { Send } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useI18n } from '../../i18n'
-import { translateServerMessageCurrent } from '../../i18n/translate'
+import { errorText } from '../../i18n/translate'
 import { axiosInstance } from '../../lib/axios'
 import { Button, Field, Input, Modal, Select } from '../../ui'
 
@@ -36,7 +36,7 @@ const InviteDialog = ({ open, onClose, boards, email: presetEmail = '', onSent }
 		} catch (requestError) {
 			setError(requestError.response?.status === 409
 				? t('team.inviteExists', { email: email.trim() })
-				: translateServerMessageCurrent(requestError.response?.data?.message, 'team.inviteError'))
+				: errorText(requestError, 'team.inviteError'))
 		} finally {
 			setIsSending(false)
 		}

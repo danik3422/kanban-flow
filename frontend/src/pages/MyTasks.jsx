@@ -8,7 +8,7 @@ import AppTopbar from '../app/shell/AppTopbar'
 import useTaskActions from '../features/my-tasks/useTaskActions'
 import useWorkspaceNavigation from '../app/shell/useWorkspaceNavigation'
 import { useI18n } from '../i18n'
-import { translateServerMessageCurrent } from '../i18n/translate'
+import { errorText } from '../i18n/translate'
 import { axiosInstance } from '../lib/axios'
 import { fetchBoardsWithCache } from '../lib/boardsCache'
 import { useAuthStore } from '../store/useAuthStore'
@@ -108,7 +108,7 @@ const MyTasks = () => {
 				.catch((error) => {
 					if (!isCurrent) return
 					if ([404, 204].includes(error.response?.status)) setTasks([])
-					else setLoadError(translateServerMessageCurrent(error.response?.data?.message, 'myTasks.loadError'))
+					else setLoadError(errorText(error, 'myTasks.loadError'))
 				})
 				.finally(() => {
 					if (isCurrent) setIsLoading(false)
