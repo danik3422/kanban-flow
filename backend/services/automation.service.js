@@ -1,3 +1,4 @@
+import mongoose from 'mongoose'
 import { emitBoardEvent } from '../lib/realtime.js'
 import Board from '../models/board.model.js'
 import BoardMember from '../models/boardMember.model.js'
@@ -8,6 +9,7 @@ import TaskActivity from '../models/taskActivity.model.js'
 import User from '../models/user.model.js'
 import { getBoardRole, validateBoardAssignees } from './boardAccess.service.js'
 import { boardCardLimitMessage, exceedsBoardCardLimit, MAX_TASKS_PER_COLUMN } from './limits.service.js'
+import { lockColumns } from './columnLock.service.js'
 import { startNextInSeries, takeBackNextInSeries } from './repeatingCards.service.js'
 import { dayKeyIn, nextRunAfter } from './schedule.service.js'
 import { emitCommentCount, notifyTaskAssignees, populatedTask, recordTaskActivity } from './taskEvents.service.js'
@@ -53,19 +55,20 @@ export const triggerMatches = (trigger, event) => {
 	}
 }
 
-/** Puts a card at the top or bottom of a list, closing the gap it leaves. */
-const placeCard = async (task, target, position) => {
+/** Puts a card at the top or bottom of a list, closing the gap it leaves (both lists locked). */
+const placeCard = async (task, target, position, session) => {
 	const fromColumn = task.column
 	const fromPosition = task.position
 	const moving = !same(fromColumn, target._id)
-	if (moving && await Task.countDocuments({ column: target._id }) >= MAX_TASKS_PER_COLUMN) return false
+	await lockColumns([fromColumn, target._id], session)
+	if (moving && await Task.countDocuments({ column: target._id }).session(session) >= MAX_TASKS_PER_COLUMN) return false
 	// Updates are not filtered by the archive (models/archivable.js): leave archived cards be.
-	await Task.updateMany({ column: fromColumn, _id: { $ne: task._id }, position: { $gt: fromPosition }, archivedAt: null }, { $inc: { position: -1 } })
+	await Task.updateMany({ column: fromColumn, _id: { $ne: task._id }, position: { $gt: fromPosition }, archivedAt: null }, { $inc: { position: -1 } }, { session })
 	if (position === 'top') {
-		await Task.updateMany({ column: target._id, _id: { $ne: task._id }, archivedAt: null }, { $inc: { position: 1 } })
+		await Task.updateMany({ column: target._id, _id: { $ne: task._id }, archivedAt: null }, { $inc: { position: 1 } }, { session })
 		task.position = 0
 	} else {
-		task.position = await Task.countDocuments({ column: target._id, _id: { $ne: task._id } })
+		task.position = await Task.countDocuments({ column: target._id, _id: { $ne: task._id } }).session(session)
 	}
 	task.column = target._id
 	return true
@@ -75,7 +78,7 @@ const placeCard = async (task, target, position) => {
  * Carries out a card rule's actions on the card. Returns what changed (for the card's
  * history), the events that may set off further rules, and what to tell the board.
  */
-const applyCardActions = async ({ rule, task, board, actor, columns }) => {
+const applyCardActions = async ({ rule, task, board, actor, columns, session }) => {
 	const done = []
 	const events = []
 	const skipped = []
@@ -89,7 +92,7 @@ const applyCardActions = async ({ rule, task, board, actor, columns }) => {
 					break
 				}
 				const before = task.column.toString()
-				if (!(await placeCard(task, target, action.position))) {
+				if (!(await placeCard(task, target, action.position, session))) {
 					skipped.push('full')
 					break
 				}
@@ -186,12 +189,13 @@ const applyCardActions = async ({ rule, task, board, actor, columns }) => {
 				}
 				break
 			case 'comment':
-				await TaskActivity.create({ task: task._id, board: board._id, user: rule.createdBy, type: 'comment', message: action.text, rule: rule._id })
+				await TaskActivity.create([{ task: task._id, board: board._id, user: rule.createdBy, type: 'comment', message: action.text, rule: rule._id }], { session })
 				effects.comment = true
 				done.push('comment')
 				break
 			case 'archive':
-				await Task.updateMany({ column: task.column, _id: { $ne: task._id }, position: { $gt: task.position }, archivedAt: null }, { $inc: { position: -1 } })
+				await lockColumns([task.column], session)
+				await Task.updateMany({ column: task.column, _id: { $ne: task._id }, position: { $gt: task.position }, archivedAt: null }, { $inc: { position: -1 } }, { session })
 				task.archivedAt = new Date()
 				task.archivedBy = rule.createdBy
 				task.archivedWithColumn = false
@@ -239,14 +243,23 @@ const runCardRules = async ({ boardId, taskId, events, actor }) => {
 		for (const event of pending) {
 			for (const rule of rules) {
 				if (fired.has(rule._id.toString()) || !triggerMatches(rule.trigger, event)) continue
-				const task = await Task.findById(taskId)
+				// One transaction per rule: the card is read, moved and saved with its lists locked,
+				// so a rule running while someone drags cards never shares a position with them.
+				let task = null
+				let fromTitle = ''
+				let result = null
+				await mongoose.connection.transaction(async (session) => {
+					task = await Task.findById(taskId).session(session)
+					if (!task) return
+					fromTitle = columns.find((column) => same(column._id, task.column))?.title || ''
+					result = await applyCardActions({ rule, task, board, actor, columns, session })
+					if (result.done.length) await task.save({ session })
+				})
 				if (!task) return finish()
 				fired.add(rule._id.toString())
-				const fromTitle = columns.find((column) => same(column._id, task.column))?.title || ''
-				const { done, events: caused, skipped, effects } = await applyCardActions({ rule, task, board, actor, columns })
+				const { done, events: caused, skipped, effects } = result
 				await recordRun(rule, skipped)
 				if (!done.length) continue
-				await task.save()
 				changed = true
 				reload ||= effects.moved || effects.archived
 				const toTitle = columns.find((column) => same(column._id, task.column))?.title || ''

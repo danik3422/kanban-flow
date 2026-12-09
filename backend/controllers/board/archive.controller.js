@@ -5,8 +5,9 @@ import Column from '../../models/column.model.js'
 import Task from '../../models/task.model.js'
 import { canManageBoard, getBoardWithRole, getCardAccess } from '../../services/boardAccess.service.js'
 import { recordBoardActivity } from '../../services/boardActivity.service.js'
-import { boardListLimitMessage, columnCardLimitMessage, MAX_COLUMNS_PER_BOARD, MAX_TASKS_PER_COLUMN } from '../../services/limits.service.js'
+import { boardListLimitMessage, MAX_COLUMNS_PER_BOARD } from '../../services/limits.service.js'
 import { recordTaskActivity } from '../../services/taskEvents.service.js'
+import { closeSlot, freshCard, openSlot } from '../../services/cardPlacement.service.js'
 
 // The archive: cards and lists put away instead of deleted, and brought back later.
 // Archived items keep their content, comments and time; reads skip them (models/archivable.js).
@@ -57,19 +58,20 @@ export const getBoardArchive = async (req, res) => {
 
 /** POST /tasks/:id/archive: the card leaves its list; the cards below move up. */
 export const archiveTask = async (req, res) => {
-	const session = await mongoose.startSession()
 	try {
 		const access = await getCardAccess(req.params.id, req.user._id)
 		if (!access) return res.status(404).json({ message: 'Task not found' })
 		const { task, column, board } = access
-		await session.withTransaction(async () => {
+		await mongoose.connection.transaction(async (session) => {
+			// Where the card is now: it may have moved since it was read.
+			const current = await freshCard(task._id, session)
 			const { modifiedCount } = await Task.updateOne(
 				{ _id: task._id, archivedAt: null },
 				{ $set: { archivedAt: new Date(), archivedBy: req.user._id, archivedWithColumn: false } },
 				{ session },
 			)
 			if (!modifiedCount) throw fail(404, 'Task not found')
-			await Task.updateMany({ column: column._id, position: { $gt: task.position }, archivedAt: null }, { $inc: { position: -1 } }, { session })
+			await closeSlot(current.column, current.position, session)
 		})
 		await recordTaskActivity({ taskId: task._id, boardId: board._id, userId: req.user._id, type: 'archived', message: `archived this card from ${column.title}` })
 		await recordBoardActivity({ boardId: board._id, userId: req.user._id, action: 'archived', entityType: 'task', entityId: task._id, entityName: task.title, details: `archived ${task.title}` })
@@ -77,8 +79,6 @@ export const archiveTask = async (req, res) => {
 		return res.status(200).json({ taskId: task._id })
 	} catch (error) {
 		return respondError(res, error, 'Could not archive the card')
-	} finally {
-		await session.endSession()
 	}
 }
 
@@ -94,12 +94,16 @@ export const restoreTask = async (req, res) => {
 			? await Column.findOne({ board: access.board._id }).sort({ position: 1 })
 			: ownColumn
 		if (!target) return res.status(400).json({ message: 'Add a list to the board first' })
-		const position = await Task.countDocuments({ column: target._id })
-		if (position >= MAX_TASKS_PER_COLUMN) return res.status(400).json({ message: columnCardLimitMessage })
-		await Task.updateOne(
-			{ _id: task._id },
-			{ $set: { column: target._id, position, archivedAt: null, archivedBy: null, archivedWithColumn: false } },
-		)
+		// The end of the locked list; restoring twice at once brings the card back once.
+		await mongoose.connection.transaction(async (session) => {
+			const position = await openSlot(target._id, null, session)
+			const { modifiedCount } = await Task.updateOne(
+				{ _id: task._id, archivedAt: { $ne: null } },
+				{ $set: { column: target._id, position, archivedAt: null, archivedBy: null, archivedWithColumn: false } },
+				{ session },
+			)
+			if (!modifiedCount) throw fail(404, 'Task not found')
+		})
 		await recordTaskActivity({ taskId: task._id, boardId: access.board._id, userId: req.user._id, type: 'restored', message: `restored this card to ${target.title}`, toColumn: target.title })
 		await recordBoardActivity({ boardId: access.board._id, userId: req.user._id, action: 'restored', entityType: 'task', entityId: task._id, entityName: task.title, details: `restored ${task.title}` })
 		emitBoardEvent(access.board._id.toString(), 'board:content-changed', { reason: 'card-restored' })

@@ -14,6 +14,7 @@ import { startNextInSeries, takeBackNextInSeries } from '../../services/repeatin
 import { runCardAutomations } from '../../services/automation.service.js'
 import { boardCardLimitMessage, columnCardLimitMessage, exceedsBoardCardLimit, MAX_TASKS_PER_COLUMN } from '../../services/limits.service.js'
 import { cardImageUrls, releaseCardImages } from '../../services/cardFiles.service.js'
+import { closeSlot, freshCard, openSlot } from '../../services/cardPlacement.service.js'
 import { lockColumns } from '../../services/columnLock.service.js'
 import {
 	describeTaskContent,
@@ -97,8 +98,15 @@ export const reorderTasks = async (req, res) => {
 				error.statusCode = 400
 				throw error
 			}
-			const tasks = await Task.find({ column: { $in: columnIds } }).select('_id column').session(session)
-			for (const task of tasks) columnBefore.set(task._id.toString(), task.column.toString())
+			// Locked, so a card created or moved into these lists meanwhile makes the order
+			// below not match (400, the web app reloads) instead of sharing a position.
+			await lockColumns(columnIds, session)
+			const tasks = await Task.find({ column: { $in: columnIds } }).select('_id column position').session(session)
+			const positionBefore = new Map()
+			for (const task of tasks) {
+				columnBefore.set(task._id.toString(), task.column.toString())
+				positionBefore.set(task._id.toString(), task.position)
+			}
 			const orderedIds = new Set(taskIds)
 			if (tasks.length !== taskIds.length || !tasks.every((task) => orderedIds.has(task._id.toString()))) {
 				const error = new Error('Task order does not match the board')
@@ -106,9 +114,11 @@ export const reorderTasks = async (req, res) => {
 				throw error
 			}
 
+			// Only cards whose list or place changed are written.
 			const operations = []
 			for (const column of columns) {
 				column.taskIds.forEach((taskId, position) => {
+					if (columnBefore.get(taskId.toString()) === column.columnId.toString() && positionBefore.get(taskId.toString()) === position) return
 					operations.push({
 						updateOne: {
 							filter: { _id: taskId },
@@ -148,6 +158,7 @@ export const reorderTasks = async (req, res) => {
 		return undefined
 	} catch (error) {
 		if (session) await session.endSession().catch(() => {})
+		if (res.headersSent) return console.error('Error after reordering tasks:', error)
 		console.error('Error reordering tasks:', error)
 		return res.status(error.statusCode || 500).json({
 			message: error.statusCode ? error.message : 'Could not reorder tasks',
@@ -567,16 +578,15 @@ export const deleteTask = async (req, res) => {
 			return res.status(403).json({ message: 'Access denied' })
 		}
 
-		const columnId = column._id
-		const position = task.position
 		const columnTitle = column.title
 		const images = await cardImageUrls({ _id: task._id })
 		const session = await mongoose.startSession()
 		let activity
 		try {
 			await session.withTransaction(async () => {
-				// Only the request that actually removes the card may shift its neighbours,
-				// otherwise a double delete moves the rest of the column up twice.
+				// Where the card is now (it may have moved since it was read). Only the request
+				// that actually removes it shifts its neighbours, so a double delete shifts once.
+				const current = await freshCard(taskId, session)
 				const { deletedCount } = await Task.deleteOne({ _id: taskId }, { session })
 				if (!deletedCount) {
 					const error = new Error('Task not found')
@@ -584,13 +594,7 @@ export const deleteTask = async (req, res) => {
 					throw error
 				}
 				// An archived card already left the order when it was archived.
-				if (!task.archivedAt) {
-					await Task.updateMany(
-						{ column: columnId, position: { $gt: position }, archivedAt: null },
-						{ $inc: { position: -1 } },
-						{ session },
-					)
-				}
+				if (!current.archivedAt) await closeSlot(current.column, current.position, session)
 				await TaskActivity.deleteMany({ task: taskId }, { session })
 				await TimeEntry.deleteMany({ task: taskId }, { session })
 				await Notification.deleteMany({ task: taskId }, { session })
@@ -631,7 +635,6 @@ export const deleteTask = async (req, res) => {
 
 /** Copy a card into any list of the same board, right after the original by default. */
 export const copyTask = async (req, res) => {
-	const session = await mongoose.startSession()
 	try {
 		const access = await getCardAccess(req.params.id, req.user._id)
 		if (!access) return res.status(404).json({ message: 'Task not found' })
@@ -639,12 +642,13 @@ export const copyTask = async (req, res) => {
 		const targetColumn = req.body.column ? await Column.findById(req.body.column).select('board title') : access.column
 		if (!targetColumn || targetColumn.board.toString() !== board._id.toString()) return res.status(400).json({ message: 'Invalid target column' })
 		if (await exceedsBoardCardLimit(board._id)) return res.status(400).json({ message: boardCardLimitMessage })
-		const sameColumn = targetColumn._id.toString() === task.column.toString()
 		const keep = req.body.keep || {}
 		let copy
-		await session.withTransaction(async () => {
-			const position = sameColumn ? task.position + 1 : await Task.countDocuments({ column: targetColumn._id }).session(session)
-			await Task.updateMany({ column: targetColumn._id, position: { $gte: position } }, { $inc: { position: 1 } }, { session })
+		await mongoose.connection.transaction(async (session) => {
+			// Right after the original as it is now (it may have moved meanwhile), else at the end.
+			const original = await freshCard(task._id, session)
+			const sameColumn = original.column.toString() === targetColumn._id.toString()
+			const position = await openSlot(targetColumn._id, sameColumn ? original.position + 1 : null, session)
 			;[copy] = await Task.create([{
 				title: req.body.title.trim(),
 				description: task.description,
@@ -667,10 +671,10 @@ export const copyTask = async (req, res) => {
 		await runCardAutomations({ boardId: board._id, taskId: copy._id, events: [{ type: 'created', column: targetColumn._id }], actor: req.user })
 		return undefined
 	} catch (error) {
+		if (res.headersSent) return console.error('Error after copying a card:', error)
+		if (error.statusCode) return res.status(error.statusCode).json({ message: error.message })
 		console.error('Card copy failed:', error)
 		return res.status(500).json({ message: 'Could not copy the card' })
-	} finally {
-		await session.endSession()
 	}
 }
 

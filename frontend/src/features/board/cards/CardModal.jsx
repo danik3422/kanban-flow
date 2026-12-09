@@ -71,6 +71,7 @@ const DescriptionSection = ({ value, canEdit, onSave }) => {
 	const { t } = useI18n()
 	const [editing, setEditing] = useState(false)
 	const [draft, setDraft] = useState(value || '')
+	const [saving, setSaving] = useState(false)
 	const empty = !value || !value.replace(/<[^>]*>/g, '').trim()
 	const open = () => {
 		if (!canEdit) return
@@ -86,7 +87,19 @@ const DescriptionSection = ({ value, canEdit, onSave }) => {
 				<div className='cm-description-editor'>
 					<RichTextEditor value={draft} onChange={setDraft} />
 					<div className='cm-row'>
-						<Button size='sm' onClick={async () => { await onSave(draft); setEditing(false) }}>{t('card.save')}</Button>
+						<Button
+							size='sm'
+							loading={saving}
+							onClick={async () => {
+								// A refused save keeps the editor open with the text, so nothing typed is lost.
+								setSaving(true)
+								const saved = await onSave(draft)
+								setSaving(false)
+								if (saved) setEditing(false)
+							}}
+						>
+							{t('card.save')}
+						</Button>
 						<Button variant='ghost' size='sm' onClick={() => setEditing(false)}>{t('card.cancel')}</Button>
 					</div>
 				</div>

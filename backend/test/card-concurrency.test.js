@@ -11,6 +11,7 @@ import Column from '../models/column.model.js'
 import Task from '../models/task.model.js'
 import TaskActivity from '../models/taskActivity.model.js'
 import User from '../models/user.model.js'
+import { lockColumns } from '../services/columnLock.service.js'
 import { sessionCookie } from './helpers.js'
 
 // Requests that arrive at the same moment: double clicks, two people dragging at once,
@@ -91,5 +92,43 @@ describe('cards changed at the same time', () => {
 		assert.equal(await Task.countDocuments({ title: 'Weekly review' }), 2)
 		assert.deepEqual(await positionsOf(todo), inOrder(2))
 		assert.equal(await TaskActivity.countDocuments({ task: card._id, type: 'completed' }), 1)
+	})
+	it('copies a card twice at once into different places', async () => {
+		const { owner, todo } = await setup()
+		const cards = await Task.create(inOrder(3).map((index) => ({ column: todo._id, title: `Card ${index}`, position: index })))
+		const responses = await Promise.all([1, 2].map(() => api('post', `/tasks/${cards[0]._id}/copy`, owner).send({ title: 'Copy' })))
+		responses.forEach((response) => assert.equal(response.status, 201))
+		assert.deepEqual(await positionsOf(todo), inOrder(5))
+	})
+
+	it('restores an archived card twice at once only once', async () => {
+		const { owner, todo } = await setup()
+		await Task.create(inOrder(2).map((index) => ({ column: todo._id, title: `Card ${index}`, position: index })))
+		const archived = await Task.create({ column: todo._id, title: 'Old', position: 0, archivedAt: new Date() })
+		const responses = await Promise.all([1, 2].map(() => api('post', `/tasks/${archived._id}/restore`, owner)))
+		assert.deepEqual(responses.map((response) => response.status).sort(), [200, 404])
+		assert.deepEqual(await positionsOf(todo), inOrder(3))
+	})
+
+	it('keeps the target in order when all cards move in while a card is created there', async () => {
+		const { owner, todo, doing } = await setup()
+		await Task.create(inOrder(4).map((index) => ({ column: todo._id, title: `Todo ${index}`, position: index })))
+		await Task.create(inOrder(2).map((index) => ({ column: doing._id, title: `Doing ${index}`, position: index })))
+		const responses = await Promise.all([
+			api('post', `/columns/${todo._id}/move-tasks`, owner).send({ targetColumnId: doing._id.toString() }),
+			api('post', `/columns/${doing._id}/task`, owner).send({ title: 'New' }),
+		])
+		assert.deepEqual(responses.map((response) => response.status), [200, 201])
+		assert.deepEqual(await positionsOf(doing), inOrder(7))
+		assert.deepEqual(await positionsOf(todo), [])
+	})
+
+	it('refuses to put a card into a list that was deleted meanwhile', async () => {
+		const { todo } = await setup()
+		await Column.deleteOne({ _id: todo._id })
+		await assert.rejects(
+			mongoose.connection.transaction((session) => lockColumns([todo._id], session)),
+			(error) => error.statusCode === 404,
+		)
 	})
 })

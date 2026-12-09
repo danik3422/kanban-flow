@@ -40,36 +40,42 @@ export const startNextInSeries = async (task, boardId, user) => {
 	let next = null
 	// One transaction claims the series (only while it still has a rule and no next card, so a
 	// double "complete" creates one card) and takes the next slot in the locked list.
-	await mongoose.connection.transaction(async (session) => {
-		next = null
-		await lockColumns([column._id], session)
-		const claimed = await Task.updateOne({ _id: task._id, repeatedTo: null, repeat: { $ne: null } }, { $set: { repeat: null } }, { session })
-		if (!claimed.modifiedCount) return
-		const count = await Task.countDocuments({ column: column._id }).session(session)
-		// A full list keeps the rule on this card instead of overfilling.
-		if (count >= MAX_TASKS_PER_COLUMN) {
-			await Task.updateOne({ _id: task._id }, { $set: { repeat } }, { session })
-			return
-		}
-		;[next] = await Task.create([{
-			column: column._id,
-			position: count,
-			title: task.title,
-			description: task.description,
-			labels: task.labels,
-			checklist: (task.checklist || []).map(({ text }) => ({ text, completed: false })),
-			assignees: task.assignees,
-			watchers: task.watchers,
-			priority: task.priority,
-			estimateMinutes: task.estimateMinutes,
-			// A cover from the card's own attachments stays with that card.
-			cover: task.cover && !/^attachment-/.test(task.cover.id || '') ? task.cover : null,
-			dueDate: new Date(`${nextKey}T00:00:00Z`),
-			startDate: task.startDate && dueKey ? new Date(new Date(task.startDate).getTime() + Math.round(shift / DAY) * DAY) : null,
-			repeat,
-		}], { session })
-		await Task.updateOne({ _id: task._id }, { $set: { repeatedTo: next._id } }, { session })
-	})
+	// A list deleted meanwhile (404 from the lock) leaves the series where it is.
+	try {
+		await mongoose.connection.transaction(async (session) => {
+			next = null
+			await lockColumns([column._id], session)
+			const claimed = await Task.updateOne({ _id: task._id, repeatedTo: null, repeat: { $ne: null } }, { $set: { repeat: null } }, { session })
+			if (!claimed.modifiedCount) return
+			const count = await Task.countDocuments({ column: column._id }).session(session)
+			// A full list keeps the rule on this card instead of overfilling.
+			if (count >= MAX_TASKS_PER_COLUMN) {
+				await Task.updateOne({ _id: task._id }, { $set: { repeat } }, { session })
+				return
+			}
+			;[next] = await Task.create([{
+				column: column._id,
+				position: count,
+				title: task.title,
+				description: task.description,
+				labels: task.labels,
+				checklist: (task.checklist || []).map(({ text }) => ({ text, completed: false })),
+				assignees: task.assignees,
+				watchers: task.watchers,
+				priority: task.priority,
+				estimateMinutes: task.estimateMinutes,
+				// A cover from the card's own attachments stays with that card.
+				cover: task.cover && !/^attachment-/.test(task.cover.id || '') ? task.cover : null,
+				dueDate: new Date(`${nextKey}T00:00:00Z`),
+				startDate: task.startDate && dueKey ? new Date(new Date(task.startDate).getTime() + Math.round(shift / DAY) * DAY) : null,
+				repeat,
+			}], { session })
+			await Task.updateOne({ _id: task._id }, { $set: { repeatedTo: next._id } }, { session })
+		})
+	} catch (error) {
+		if (error.statusCode !== 404) throw error
+		return null
+	}
 	if (!next) return null
 	task.repeat = null
 	task.repeatedTo = next._id
@@ -84,22 +90,33 @@ export const startNextInSeries = async (task, boardId, user) => {
  * worked on that one yet (no comments, no time, not completed); the rule comes back too.
  */
 export const takeBackNextInSeries = async (task, boardId) => {
-	const next = await Task.findById(task.repeatedTo)
-	const untouched = next && !next.completed && !next.trackedSeconds
-		&& !(await TaskActivity.exists({ task: next._id, type: 'comment' }))
-		&& !(await TimeEntry.exists({ task: next._id }))
+	let removed = null
+	// One transaction with the list locked: the next card goes only while it is still
+	// untouched, and its neighbours close the gap exactly once.
+	await mongoose.connection.transaction(async (session) => {
+		removed = null
+		const next = await Task.findById(task.repeatedTo).setOptions({ withArchived: true }).session(session)
+		const untouched = next && !next.completed && !next.trackedSeconds
+			&& !(await TaskActivity.exists({ task: next._id, type: 'comment' }).session(session))
+			&& !(await TimeEntry.exists({ task: next._id }).session(session))
+		if (untouched) {
+			await lockColumns([next.column], session)
+			const { deletedCount } = await Task.deleteOne({ _id: next._id, completed: false, trackedSeconds: next.trackedSeconds || 0 }, { session })
+			if (deletedCount) {
+				if (!next.archivedAt) {
+					await Task.updateMany({ column: next.column, position: { $gt: next.position }, archivedAt: null }, { $inc: { position: -1 } }, { session })
+				}
+				await TaskActivity.deleteMany({ task: next._id }, { session })
+				await Notification.deleteMany({ task: next._id }, { session })
+				await Task.updateOne({ _id: task._id }, { $set: { repeatedTo: null, repeat: next.repeat } }, { session })
+				removed = next
+				return
+			}
+		}
+		await Task.updateOne({ _id: task._id }, { $set: { repeatedTo: null } }, { session })
+	})
 	task.repeatedTo = null
-	if (!untouched) {
-		await Task.updateOne({ _id: task._id }, { $set: { repeatedTo: null } })
-		return
-	}
-	task.repeat = next.repeat
-	await Task.updateOne({ _id: task._id }, { $set: { repeatedTo: null, repeat: next.repeat } })
-	await Task.deleteOne({ _id: next._id })
-	await Task.updateMany({ column: next.column, position: { $gt: next.position }, archivedAt: null }, { $inc: { position: -1 } })
-	await Promise.all([
-		TaskActivity.deleteMany({ task: next._id }),
-		Notification.deleteMany({ task: next._id }),
-	])
-	emitBoardEvent(boardId.toString(), 'task:deleted', { taskId: next._id.toString() })
+	if (!removed) return
+	task.repeat = removed.repeat
+	emitBoardEvent(boardId.toString(), 'task:deleted', { taskId: removed._id.toString() })
 }

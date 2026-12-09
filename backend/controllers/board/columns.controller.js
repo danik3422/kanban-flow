@@ -12,6 +12,7 @@ import { canManageBoard, ensureBoardAccess } from '../../services/boardAccess.se
 import { runCardAutomations } from '../../services/automation.service.js'
 import { recordBoardActivity } from '../../services/boardActivity.service.js'
 import { forgetListInRules } from '../../services/boardCleanup.service.js'
+import { lockColumns } from '../../services/columnLock.service.js'
 import { cardImageUrls, releaseCardImages } from '../../services/cardFiles.service.js'
 import { boardCardLimitMessage, boardListLimitMessage, columnCardLimitMessage, exceedsBoardCardLimit, MAX_COLUMNS_PER_BOARD, MAX_TASKS_PER_COLUMN } from '../../services/limits.service.js'
 
@@ -520,16 +521,21 @@ export const moveColumnTasks = async (req, res) => {
 		const target = await Column.findOne({ _id: req.body.targetColumnId, board: board._id })
 		if (!target) return res.status(400).json({ message: 'Choose a list on this board.' })
 		if (target._id.equals(column._id)) return res.status(200).json({ moved: 0 })
-		const tasks = await Task.find({ column: column._id }).select('_id').sort({ position: 1, createdAt: 1 }).lean()
+		// Both lists locked, all in one transaction: the cards arrive together after the
+		// target's current cards, or not at all.
+		let tasks = []
+		await mongoose.connection.transaction(async (session) => {
+			await lockColumns([column._id, target._id], session)
+			tasks = await Task.find({ column: column._id }).select('_id').sort({ position: 1, createdAt: 1 }).session(session).lean()
+			if (!tasks.length) return
+			const offset = await Task.countDocuments({ column: target._id }).session(session)
+			if (offset + tasks.length > MAX_TASKS_PER_COLUMN) throw Object.assign(new Error(columnCardLimitMessage), { statusCode: 400 })
+			await Task.bulkWrite(tasks.map((task, index) => ({
+				updateOne: { filter: { _id: task._id }, update: { $set: { column: target._id, position: offset + index } } },
+			})), { session })
+			await Column.updateOne({ _id: target._id }, { $set: { sortBy: 'custom' } }, { session })
+		})
 		if (!tasks.length) return res.status(200).json({ moved: 0 })
-		const offset = await Task.countDocuments({ column: target._id })
-		if (offset + tasks.length > MAX_TASKS_PER_COLUMN) {
-			return res.status(400).json({ message: columnCardLimitMessage })
-		}
-		await Task.bulkWrite(tasks.map((task, index) => ({
-			updateOne: { filter: { _id: task._id }, update: { $set: { column: target._id, position: offset + index } } },
-		})))
-		await Column.updateOne({ _id: target._id }, { $set: { sortBy: 'custom' } })
 		await recordBoardActivity({
 			boardId: board._id,
 			userId: req.user._id,
@@ -544,6 +550,8 @@ export const moveColumnTasks = async (req, res) => {
 		await runCardAutomations(tasks.map((task) => ({ boardId: board._id, taskId: task._id, events: [{ type: 'moved', column: target._id }], actor: req.user })))
 		return undefined
 	} catch (error) {
+		if (res.headersSent) return console.error('Error after moving column cards:', error)
+		if (error.statusCode) return res.status(error.statusCode).json({ message: error.message })
 		console.error('Error moving column cards:', error)
 		return res.status(500).json({ message: 'Could not move the cards' })
 	}
