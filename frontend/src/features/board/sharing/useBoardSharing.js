@@ -153,9 +153,10 @@ const useBoardSharing = ({ board, authUserId, canManage, isShareOpen, setBoards,
 	const createInviteLink = async () => {
 		try {
 			const { data } = await axiosInstance.post(`/board/boards/${boardId}/invites`, { email: '', role: 'member' })
-			await copyToClipboard(data.inviteUrl)
+			// The link exists now: show it first; a browser that refuses the clipboard then
+			// only means copying it by hand, not that creating it failed.
 			await loadInviteLink()
-			toast.success(tr('boardHeader.linkCreated'))
+			await copyText(data.inviteUrl, tr('boardHeader.linkCreated'))
 		} catch (error) {
 			failToast(error, 'boardHeader.inviteError')
 		}

@@ -1834,6 +1834,7 @@ const en = {
 			text: 'Pick one or follow your device.',
 		},
 		language: {
+			loadError: 'Could not download this language. It will be used as soon as the connection allows; you can also choose it again.',
 			title: 'Language',
 			text: 'Used everywhere you sign in.',
 		},

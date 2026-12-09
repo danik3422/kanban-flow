@@ -10,6 +10,7 @@ import {
 	removeColumn,
 	removeTask,
 	replaceTask,
+	restoreColumnOrder,
 	setTaskCommentCount,
 	setColumnTasks,
 } from './boardColumns.js'
@@ -40,7 +41,15 @@ describe('board column transitions', () => {
 		assert.deepEqual(ids(moved), ['todo:b', 'done:ac'])
 	})
 
-	it('leaves lists a change does not touch as they were', () => {
+	it('puts lists back in their old order but keeps what they hold now', () => {
+		const before = [{ _id: 'a', tasks: [] }, { _id: 'b', tasks: [] }]
+		const now = [{ _id: 'b', tasks: [{ _id: 'new' }] }, { _id: 'a', tasks: [] }, { _id: 'c', tasks: [] }]
+		const restored = restoreColumnOrder(now, before)
+		assert.deepEqual(restored.map((column) => column._id), ['a', 'b', 'c'])
+		assert.equal(restored[1].tasks[0]._id, 'new')
+	})
+
+		it('leaves lists a change does not touch as they were', () => {
 		const before = [...board(), { _id: 'later', sortBy: 'custom', tasks: [{ _id: 'z', title: 'Z', column: 'later' }] }]
 		const after = replaceTask(before, { _id: 'a', column: 'todo', title: 'Alpha 2' })
 		assert.equal(after[2], before[2], 'an untouched list keeps its identity, so it does not re-render')

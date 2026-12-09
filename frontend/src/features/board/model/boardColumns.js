@@ -103,3 +103,13 @@ export const applyColumnOrder = (columns, reorderedColumns) =>
 		...column,
 		tasks: columns.find((item) => item._id === column._id)?.tasks || [],
 	}))
+
+/**
+ * Puts the lists back in the order they had before a move the server refused, keeping
+ * what each list holds now (cards a teammate added meanwhile stay); lists that appeared
+ * meanwhile go last.
+ */
+export const restoreColumnOrder = (columns, previousColumns) => {
+	const place = new Map(previousColumns.map((column, index) => [column._id, index]))
+	return [...columns].sort((a, b) => (place.get(a._id) ?? Infinity) - (place.get(b._id) ?? Infinity))
+}

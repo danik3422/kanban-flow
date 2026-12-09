@@ -56,7 +56,9 @@ export const intlLocale = (language) => INTL_LOCALE[normalizeLanguage(language) 
 // The API answers in English; show known messages in the user's language and fall
 // back to a translated generic message for unknown ones.
 export const translateServerMessage = (language, message, fallbackKey = 'auth.errors.generic') => {
-	const lang = normalizeLanguage(language) || 'en'
+	// A language whose file has not arrived yet answers in English, so the real reason shows.
+	const wanted = normalizeLanguage(language) || 'en'
+	const lang = LOCALES[wanted] ? wanted : 'en'
 	if (message && LOCALES[lang]?.server?.[message]) return LOCALES[lang].server[message]
 	if (message && lang === 'en') return message
 	return translate(lang, fallbackKey)

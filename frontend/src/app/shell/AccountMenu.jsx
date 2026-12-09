@@ -12,7 +12,8 @@ const THEME_ICONS = { light: Sun, dark: Moon, system: Monitor }
 const AccountMenu = () => {
 	const { t, language, setLanguage } = useI18n()
 	const navigate = useNavigate()
-	const { authUser, logout } = useAuthStore()
+	const authUser = useAuthStore((state) => state.authUser)
+	const logout = useAuthStore((state) => state.logout)
 	const theme = useThemeStore((state) => state.theme)
 	const name = authUser?.name || authUser?.email || ''
 	// Phones have no room for the light bulb in the top bar; the tips live here instead.

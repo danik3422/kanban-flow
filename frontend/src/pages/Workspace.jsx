@@ -67,6 +67,7 @@ import {
 	removeColumn,
 	removeTask,
 	replaceTask,
+	restoreColumnOrder,
 	setTaskCommentCount,
 	setColumnTasks,
 } from '../features/board/model/boardColumns'
@@ -94,7 +95,8 @@ const sortByOf = (columns) => Object.fromEntries(columns.map((column) => [column
 const NO_LABELS = []
 
 const Workspace = () => {
-	const { authUser } = useAuthStore()
+	// Only the user: other auth flags changing must not re-render the whole board.
+	const authUser = useAuthStore((state) => state.authUser)
 	const { t: tr, language } = useI18n()
 	const markBoardOpened = useBoardPrefs((state) => state.markOpened)
 	const loadBoardPrefs = useBoardPrefs((state) => state.load)
@@ -253,7 +255,8 @@ const Workspace = () => {
 				})),
 			)
 		} catch (error) {
-			setColumns(previousColumns)
+			// Only the order goes back: cards and lists teammates added meanwhile stay.
+			setColumns((current) => restoreColumnOrder(current, previousColumns))
 			toast.error(translateServerMessageCurrent(error.response?.data?.message, 'workspace.reorderColumnError'))
 		}
 	}, [columns])
@@ -423,6 +426,12 @@ const Workspace = () => {
 	}, [columns, selectedBoardId, loadedBoardId, authUser?._id])
 
 
+	// Registered once: a teammate's change or the drop itself must not tear the drag down
+	// (and remove the preview mid-animation); the lists and the move are read through this ref.
+	const columnDragLatest = useRef(null)
+	useLayoutEffect(() => {
+		columnDragLatest.current = { columns, moveColumn }
+	})
 	useEffect(() => {
 		const handlePointerMove = (event) => {
 			const session = columnDragSessionRef.current
@@ -437,13 +446,13 @@ const Workspace = () => {
 				// Measure once: the other lists slide while dragging, so live positions would jitter.
 				session.scroller = session.element.closest('.bc-scroll')
 				session.scrollStart = session.scroller?.scrollLeft || 0
-				session.centers = Object.fromEntries(columns.map((column) => {
+				session.centers = Object.fromEntries(columnDragLatest.current.columns.map((column) => {
 					const rect = document.querySelector(`.bc-board > .bc-column[data-column-id="${column._id}"]`)?.getBoundingClientRect()
 					return [column._id, rect ? rect.left + rect.width / 2 : Number.POSITIVE_INFINITY]
 				}))
 				// Until the pointer says otherwise, the list stays where it was.
-				session.targetIndex = columns.findIndex((column) => column._id === session.column._id)
-				session.targetId = columns[session.targetIndex + 1]?._id || null
+				session.targetIndex = columnDragLatest.current.columns.findIndex((column) => column._id === session.column._id)
+				session.targetId = columnDragLatest.current.columns[session.targetIndex + 1]?._id || null
 				setColumnPreviewIndex(session.targetIndex)
 				setDraggedColumn(session.column)
 				document.body.classList.add('is-dragging-list')
@@ -482,8 +491,8 @@ const Workspace = () => {
 				const pointerX = event.clientX + ((scroller?.scrollLeft || 0) - session.scrollStart)
 				// The dragged list's own centre decides, so where it was grabbed does not matter.
 				const draggedCenter = pointerX - session.grabOffsetX + session.width / 2
-				const rawIndex = getColumnDropIndex(columns, session.column._id, centers, draggedCenter)
-				const targetId = columns.filter((column) => column._id !== session.column._id)[rawIndex]?._id || null
+				const rawIndex = getColumnDropIndex(columnDragLatest.current.columns, session.column._id, centers, draggedCenter)
+				const targetId = columnDragLatest.current.columns.filter((column) => column._id !== session.column._id)[rawIndex]?._id || null
 				if (session.targetIndex !== rawIndex) {
 					session.targetIndex = rawIndex
 					session.targetId = targetId
@@ -507,7 +516,7 @@ const Workspace = () => {
 				!session.pinned &&
 				Number.isInteger(session.targetIndex)
 			) {
-				void moveColumn(session.column, session.targetId, session.targetIndex)
+				void columnDragLatest.current.moveColumn(session.column, session.targetId, session.targetIndex)
 			}
 			document.body.classList.remove('is-dragging-list')
 			const ghost = columnDragOverlayRef.current
@@ -553,7 +562,7 @@ const Workspace = () => {
 			document.querySelectorAll('.column-drag-dom-preview').forEach((node) => node.remove())
 			document.body.classList.remove('is-dragging-list')
 		}
-	}, [columns, moveColumn])
+	}, [])
 
 	const { status: realtimeStatus, presence: presenceByUserId } = useBoardRealtime(selectedBoardId, {
 		onResync: () => {
@@ -1333,8 +1342,10 @@ const Workspace = () => {
 			}, { offline: { response: {} } })
 			return true
 		} catch (error) {
-			setColumns(previous)
+			// The board as the server has it now, so teammates' changes during the request
+			// survive; the snapshot only when the server cannot be reached either.
 			setColumnSortBy(previousSorts)
+			loadColumnsFor(selectedBoard._id).catch(() => setColumns(previous))
 			cardError(error)
 			return false
 		}
@@ -1779,6 +1790,9 @@ const Workspace = () => {
 					/>
 					<ShortcutsDialog open={isShortcutsOpen} onClose={() => setIsShortcutsOpen(false)} />
 					<AutomationDialog
+						// A new board gets a fresh dialog: no rules of the previous board, and a late
+						// answer for it lands in the old instance, which is gone.
+						key={selectedBoard?._id || 'none'}
 						open={isAutomationOpen}
 						onClose={() => setIsAutomationOpen(false)}
 						boardId={selectedBoard?._id}

@@ -14,6 +14,9 @@ export const sanitizeDescription = (value = '') =>
 		ALLOWED_ATTR: ['href', 'target', 'rel'],
 		FORBID_ATTR: ['style', 'class', 'id'],
 		ALLOW_DATA_ATTR: false,
+		// Links go to web pages or email only (no tel:, sms:, intent: or app schemes);
+		// relative links and anchors stay.
+		ALLOWED_URI_REGEXP: /^(?:https?:|mailto:|[^a-z]|[a-z+.-]+(?:[^a-z+.\-:]|$))/i,
 	})
 
 // DOMParser builds an inert document, so this never runs markup from the description.
