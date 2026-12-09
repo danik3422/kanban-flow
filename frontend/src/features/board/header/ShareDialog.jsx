@@ -5,6 +5,7 @@ import { intlLocale } from '../../../i18n/translate'
 import { Avatar, Badge, Button, ConfirmDialog, IconButton, Input, Menu, Modal, SegmentedControl } from '../../../ui'
 import { relativeTime } from '../../../lib/relativeTime'
 import EmailChips, { EMAIL } from './EmailChips'
+import { compareText } from '../../../lib/compareText.js'
 
 const ROLE_ICONS = { member: UserRound, admin: ShieldCheck, owner: Crown }
 
@@ -93,7 +94,7 @@ const ShareDialog = ({
 	const needle = query.trim().toLowerCase()
 	const people = [...(members || [])]
 		.filter((member) => !needle || [member.user?.name, member.user?.email].some((value) => value?.toLowerCase().includes(needle)))
-		.sort((a, b) => rank[roleOf(a)] - rank[roleOf(b)] || nameOf(a).localeCompare(nameOf(b)))
+		.sort((a, b) => rank[roleOf(a)] - rank[roleOf(b)] || compareText(nameOf(a), nameOf(b)))
 	const taken = [...(members || []).map((member) => member.user?.email), ...pending.map((invite) => invite.email)].filter(Boolean).map((email) => email.toLowerCase())
 	const formatDate = (value) => new Intl.DateTimeFormat(intlLocale(language), { day: 'numeric', month: 'short' }).format(new Date(value))
 	const invalid = emails.filter((email) => !EMAIL.test(email))

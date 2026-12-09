@@ -1,3 +1,4 @@
+import { compareText } from '../../../lib/compareText.js'
 // @name mentions in comments: finding the one being typed, who a comment calls on and
 // splitting a comment into text and mentions for display.
 
@@ -23,7 +24,7 @@ export const matchPeople = (people, query, limit = 6) => {
 	return people
 		.map((person) => ({ person, rank: score(person) }))
 		.filter((item) => item.rank > 0 && item.person.name)
-		.sort((a, b) => b.rank - a.rank || a.person.name.localeCompare(b.person.name))
+		.sort((a, b) => b.rank - a.rank || compareText(a.person.name, b.person.name))
 		.slice(0, limit)
 		.map((item) => item.person)
 }

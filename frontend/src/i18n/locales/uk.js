@@ -2425,6 +2425,13 @@ const uk = {
 		notSent: 'не відправлено',
 	},
 	server: {
+		'This email is already registered with another sign-in method.': 'Ця пошта вже зареєстрована з іншим способом входу. Увійдіть через нього.',
+		'This email is linked to a different account at this provider.': 'Ця пошта пов’язана з іншим акаунтом у цього провайдера.',
+		'An import can bring up to 5000 comments': 'Імпорт може містити до 5000 коментарів.',
+		'The request body is not valid JSON': 'Під час надсилання запиту сталася помилка. Спробуйте ще раз.',
+		'The request is too large': 'Це завелике для надсилання.',
+		'Not found': 'Не знайдено.',
+		'Internal server error': 'На сервері сталася помилка. Спробуйте ще раз.',
 		'A column can hold up to 2000 tasks': 'Список може містити до 2000 карток.',
 		'A board can hold up to 100 lists': 'На дошці може бути до 100 списків.',
 		'A board can have up to 60 labels': 'На дошці може бути до 60 міток.',

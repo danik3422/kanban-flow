@@ -2425,6 +2425,13 @@ const ru = {
 		notSent: 'не отправлено',
 	},
 	server: {
+		'This email is already registered with another sign-in method.': 'Эта почта уже зарегистрирована с другим способом входа. Войдите через него.',
+		'This email is linked to a different account at this provider.': 'Эта почта связана с другим аккаунтом у этого провайдера.',
+		'An import can bring up to 5000 comments': 'Импорт может содержать до 5000 комментариев.',
+		'The request body is not valid JSON': 'При отправке запроса произошла ошибка. Попробуйте ещё раз.',
+		'The request is too large': 'Это слишком большое для отправки.',
+		'Not found': 'Не найдено.',
+		'Internal server error': 'На сервере произошла ошибка. Попробуйте ещё раз.',
 		'A column can hold up to 2000 tasks': 'В списке может быть до 2000 карточек.',
 		'A board can hold up to 100 lists': 'На доске может быть до 100 списков.',
 		'A board can have up to 60 labels': 'На доске может быть до 60 меток.',

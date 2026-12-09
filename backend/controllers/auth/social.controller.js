@@ -56,12 +56,12 @@ export const socialSignin = async (req, res) => {
 			}
 			if (user.provider !== provider) {
 				return res.status(409).json({
-					message: `This email is already registered with ${user.provider}.`,
+					message: 'This email is already registered with another sign-in method.',
 				})
 			}
 			if (user.providerUid) {
 				return res.status(409).json({
-					message: `This email is linked to a different ${provider} account.`,
+					message: 'This email is linked to a different account at this provider.',
 				})
 			}
 			// Accounts created before provider UIDs were stored adopt the first verified identity.

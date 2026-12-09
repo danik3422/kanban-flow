@@ -1,4 +1,5 @@
 import { addDaysToKey, getDueDateKey, getLocalDateKey } from '../../../lib/dueDate.js'
+import { compareText } from '../../../lib/compareText.js'
 
 // Trello-style card filter: words, people, due dates, priority and labels. Within a
 // group any choice matches (members A or B); across groups all must match.
@@ -50,7 +51,7 @@ export const matchesCardFilter = (task, filter, { done = false, now = new Date()
 export const boardLabels = (columns) => {
 	const counts = new Map()
 	for (const column of columns) for (const task of column.tasks || []) for (const label of task.labels || []) counts.set(label, (counts.get(label) || 0) + 1)
-	return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([label]) => label)
+	return [...counts.entries()].sort((a, b) => b[1] - a[1] || compareText(a[0], b[0])).map(([label]) => label)
 }
 
 export const toggleIn = (list, value) => (list.includes(value) ? list.filter((item) => item !== value) : [...list, value])

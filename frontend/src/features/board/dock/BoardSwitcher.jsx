@@ -6,6 +6,7 @@ import { EmptyState, IconButton, Input, Modal, SegmentedControl } from '../../..
 import { cx } from '../../../ui/utils'
 import { backgroundCss } from '../../boards/backgrounds/boardBackground'
 import { boardToneFor } from '../../boards/boardTone'
+import { compareText } from '../../../lib/compareText.js'
 import './board-dock.css'
 
 const VIEW_KEY = 'kh:switcher-view'
@@ -97,7 +98,7 @@ const BoardSwitcher = ({ open, onClose, boards, currentBoardId, onOpenBoard, onC
 	const byId = useMemo(() => new Map(boards.map((board) => [board._id, board])), [boards])
 	const starredBoards = starred.map((id) => byId.get(id)).filter((board) => board && matches.includes(board))
 	const recentBoards = recent.map((entry) => byId.get(entry.id)).filter((board) => board && matches.includes(board) && !starred.includes(board._id)).slice(0, MAX_RECENT)
-	const allBoards = [...matches].sort((a, b) => a.name.localeCompare(b.name))
+	const allBoards = [...matches].sort((a, b) => compareText(a.name, b.name))
 
 	const open_ = (board) => {
 		onClose()

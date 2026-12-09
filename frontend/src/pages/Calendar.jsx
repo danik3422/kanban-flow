@@ -23,6 +23,7 @@ import { dayTitle, monthGrid, monthTitle, shiftMonth, weekdayNames, dateFromKey 
 import { resolveWeekStart } from '../lib/preferences'
 import { getDueDateKey, getLocalDateKey } from '../lib/dueDate'
 import { peekCache } from '../lib/apiCache'
+import { compareText } from '../lib/compareText.js'
 
 const SCOPE_KEY = 'kh:calendar-scope'
 const PRIORITY_WEIGHT = { urgent: 4, high: 3, medium: 2, low: 1, none: 0 }
@@ -38,7 +39,7 @@ const readScope = () => {
 // Open work first, then by priority, then by name.
 const byImportance = (left, right) => Number(Boolean(left.isDone)) - Number(Boolean(right.isDone))
 	|| (PRIORITY_WEIGHT[right.priority] || 0) - (PRIORITY_WEIGHT[left.priority] || 0)
-	|| left.title.localeCompare(right.title)
+	|| compareText(left.title, right.title)
 
 /** Due dates across boards: a month at a glance, the chosen day's tasks beside it. */
 const Calendar = () => {

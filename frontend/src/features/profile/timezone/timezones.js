@@ -1,3 +1,4 @@
+import { compareText } from '../../../lib/compareText.js'
 const fallbackTimezones = [
 	'UTC',
 	'Europe/London',
@@ -248,5 +249,5 @@ export const searchTimezones = (query, locale) => {
 		else if (entry.search.includes(needle) || entry.search.replace(/\s+/g, '').includes(compact)) score = 3
 		if (score >= 0) scored.push([score, entry])
 	}
-	return scored.sort((a, b) => a[0] - b[0] || a[1].popularity - b[1].popularity || a[1].offsetMinutes - b[1].offsetMinutes || a[1].city.localeCompare(b[1].city)).map(([, entry]) => entry)
+	return scored.sort((a, b) => a[0] - b[0] || a[1].popularity - b[1].popularity || a[1].offsetMinutes - b[1].offsetMinutes || compareText(a[1].city, b[1].city)).map(([, entry]) => entry)
 }

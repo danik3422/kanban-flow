@@ -5,6 +5,7 @@ import { useI18n } from '../../../i18n'
 import { intlLocale } from '../../../i18n/translate'
 import { EmptyState, Input, Modal } from '../../../ui'
 import { cx } from '../../../ui/utils'
+import { compareText } from '../../../lib/compareText.js'
 import './timezone-picker.css'
 
 const timeIn = (timeZone, locale) => {
@@ -60,7 +61,7 @@ const TimezonePicker = ({ id, value, onChange, 'aria-describedby': describedBy, 
 	const groups = useMemo(() => {
 		if (query.trim()) return [{ key: 'results', items: searchTimezones(query, locale) }]
 		const popular = popularTimezoneIds.map((zone) => entries.find((entry) => entry.value === zone)).filter(Boolean)
-		const all = [...entries].sort((a, b) => a.offsetMinutes - b.offsetMinutes || a.city.localeCompare(b.city))
+		const all = [...entries].sort((a, b) => a.offsetMinutes - b.offsetMinutes || compareText(a.city, b.city))
 		return [
 			detectedEntry && { key: 'device', items: [detectedEntry] },
 			{ key: 'popular', items: popular },

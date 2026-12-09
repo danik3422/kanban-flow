@@ -2410,6 +2410,13 @@ const en = {
 		notSent: 'not sent yet',
 	},
 	server: {
+		'Not found': 'Not found.',
+		'This email is already registered with another sign-in method.': 'This email is already registered with another sign-in method. Sign in with it.',
+		'This email is linked to a different account at this provider.': 'This email is linked to a different account at this provider.',
+		'An import can bring up to 5000 comments': 'An import can bring up to 5000 comments.',
+		'The request body is not valid JSON': 'Something went wrong sending the request. Please try again.',
+		'The request is too large': 'This is too large to send.',
+		'Internal server error': 'Something went wrong on the server. Please try again.',
 		'A column can hold up to 2000 tasks': 'A list can hold up to 2000 cards.',
 		'A board can hold up to 100 lists': 'A board can hold up to 100 lists.',
 		'A board can have up to 60 labels': 'A board can have up to 60 labels.',

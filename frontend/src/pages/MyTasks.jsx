@@ -17,6 +17,7 @@ import { cx } from '../ui/utils'
 import { addDaysToKey, getDueDateKey, getLocalDateKey } from '../lib/dueDate'
 import { peekCache } from '../lib/apiCache'
 import { shortcutKey } from '../lib/shortcutKey'
+import { compareText } from '../lib/compareText.js'
 
 const PRIORITY_WEIGHT = { urgent: 4, high: 3, medium: 2, low: 1, none: 0 }
 const DATE_SECTIONS = ['overdue', 'today', 'tomorrow', 'week', 'later', 'noDate']
@@ -58,7 +59,7 @@ const byDueThenPriority = (left, right) => {
 	const rightKey = getDueDateKey(right.dueDate) || '9999'
 	return leftKey.localeCompare(rightKey)
 		|| (PRIORITY_WEIGHT[right.priority] || 0) - (PRIORITY_WEIGHT[left.priority] || 0)
-		|| left.title.localeCompare(right.title)
+		|| compareText(left.title, right.title)
 }
 
 const RowSkeleton = () => (
@@ -166,7 +167,7 @@ const MyTasks = () => {
 			.filter((section) => section.tasks.length)
 		: [...new Map(focusedOpenTasks.map((task) => [task.column?.board?._id || 'none', task.column?.board])).entries()]
 			.map(([key, boardInfo]) => ({ key, title: boardInfo?.name || '', boardId: boardInfo?._id, tasks: focusedOpenTasks.filter((task) => (task.column?.board?._id || 'none') === key).sort(byDueThenPriority) }))
-			.sort((left, right) => left.title.localeCompare(right.title))
+			.sort((left, right) => compareText(left.title, right.title))
 
 	const renderRows = (items, { showBoard = groupBy === 'date' } = {}) => (
 		<ul className='mt-list'>

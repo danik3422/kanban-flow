@@ -17,6 +17,7 @@ import { cx } from '../ui/utils'
 import { boardToneFor } from '../features/boards/boardTone'
 import { peekCache } from '../lib/apiCache'
 import { copyToClipboard } from '../lib/clipboard'
+import { compareText } from '../lib/compareText.js'
 
 const SORTS = ['name', 'open', 'overdue']
 const MANAGES = ['owner', 'admin']
@@ -101,7 +102,7 @@ const Team = () => {
 			.filter((person) => mode !== 'overdue' || person.overdue > 0)
 			.filter((person) => !needle || [person.name, person.email, ...person.memberships.map((membership) => membership.boardName)].some((value) => String(value || '').toLocaleLowerCase().includes(needle)))
 			.sort((left, right) => (sort === 'open' ? right.open - left.open : sort === 'overdue' ? right.overdue - left.overdue : 0)
-				|| (left.name || left.email).localeCompare(right.name || right.email))
+				|| compareText(left.name || left.email, right.name || right.email))
 	}, [others, query, boardFilter, mode, sort])
 
 	const selectedId = searchParams.get('person')

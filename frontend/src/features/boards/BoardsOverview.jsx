@@ -11,6 +11,7 @@ import { backgroundCss } from './backgrounds/boardBackground'
 import BoardTile from './BoardTile'
 import '../../app/shell/app-shell.css'
 import { shortcutKey } from '../../lib/shortcutKey'
+import { compareText } from '../../lib/compareText.js'
 
 const VISIBILITY_ICONS = { private: Lock, workspace: Users, public: Globe }
 const SORTS = ['active', 'opened', 'name', 'newest']
@@ -140,7 +141,7 @@ const BoardsOverview = ({ boards, isLoading = false, onOpenBoard, onCreateBoard,
 		const compare = {
 			active: (left, right) => activity(right) - activity(left),
 			opened: (left, right) => (openedAt.get(right._id) || 0) - (openedAt.get(left._id) || 0) || activity(right) - activity(left),
-			name: (left, right) => left.name.localeCompare(right.name),
+			name: (left, right) => compareText(left.name, right.name),
 			newest: (left, right) => new Date(right.createdAt || 0) - new Date(left.createdAt || 0),
 		}[sort]
 		return boards

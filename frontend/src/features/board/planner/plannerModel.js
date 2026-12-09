@@ -2,6 +2,7 @@ import { intlLocale } from '../../../i18n/translate.js'
 import { addDays, dateFromKey } from '../../../lib/calendarDates.js'
 import { getDueDateKey } from '../../../lib/dueDate.js'
 import { upcomingDates } from '../model/recurrence.js'
+import { compareText } from '../../../lib/compareText.js'
 
 // The planner: a board's cards placed on the days they are due, a week at a time.
 
@@ -18,7 +19,7 @@ export const weekOf = (key, weekStart) => {
 // Open cards first, then by priority, then by title.
 const byImportance = (left, right) => Number(Boolean(left.task.completed)) - Number(Boolean(right.task.completed))
 	|| (PRIORITY_WEIGHT[right.task.priority] || 0) - (PRIORITY_WEIGHT[left.task.priority] || 0)
-	|| left.task.title.localeCompare(right.task.title)
+	|| compareText(left.task.title, right.task.title)
 
 /**
  * The board's cards for a week: `days` (key → cards due that day), `overdue` (open cards
