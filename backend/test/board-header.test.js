@@ -30,7 +30,7 @@ after(async () => {
 const setup = async () => {
 	const owner = await User.create({ email: 'owner@example.com', name: 'Owner', emailVerified: true, profileSetup: true })
 	const member = await User.create({ email: 'member@example.com', name: 'Member', emailVerified: true, profileSetup: true })
-	const board = await Board.create({ name: 'Launch', createdBy: owner._id, visibility: 'workspace', background: { type: 'gradient', key: 'ocean' } })
+	const board = await Board.create({ name: 'Launch', createdBy: owner._id, visibility: 'workspace', background: { type: 'gradient', key: 'ocean' }, labels: [{ name: 'Design', color: 'purple' }] })
 	await BoardMember.create({ board: board._id, user: owner._id, role: 'admin' })
 	await BoardMember.create({ board: board._id, user: member._id, role: 'member' })
 	const todo = await Column.create({ board: board._id, title: 'To do', position: 0, color: 'blue' })
@@ -51,6 +51,17 @@ describe('board description', () => {
 	})
 })
 
+describe('compressed answers', () => {
+	it('sends a large board compressed when the browser accepts it', async () => {
+		const { member, board } = await setup()
+		const column = await Column.findOne({ board: board._id })
+		await Task.create(Array.from({ length: 20 }, (_, index) => ({ column: column._id, title: `Card ${index}`, position: 10 + index, description: '<p>Plans and notes for the launch. </p>'.repeat(20) })))
+		const response = await request(app).get(`/api/board/boards/${board._id}/content`).set('Cookie', cookie(member)).set('Accept-Encoding', 'gzip')
+		assert.equal(response.status, 200)
+		assert.equal(response.headers['content-encoding'], 'gzip')
+	})
+})
+
 describe('copy board', () => {
 	it('copies lists and cards (without people) into a private board of the copier', async () => {
 		const { member, board } = await setup()
@@ -68,6 +79,8 @@ describe('copy board', () => {
 		assert.equal(cards.length, 2)
 		const plan = cards.find((card) => card.title === 'Plan')
 		assert.deepEqual([...plan.labels], ['Design'])
+		const copiedBoard = await Board.findById(copy._id).lean()
+		assert.deepEqual(copiedBoard.labels.map(({ name, color }) => [name, color]), [['Design', 'purple']], 'the board labels come along')
 		assert.equal(plan.priority, 'high')
 		assert.equal(plan.assignees.length, 0, 'people are not copied')
 		assert.equal(plan.checklist[0].completed, true)

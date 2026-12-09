@@ -123,6 +123,8 @@ export const copyBoard = async (req, res) => {
 				createdBy: req.user._id,
 				visibility: 'private',
 				background: source.background || null,
+				// Copied cards keep their label names, so the labels themselves come along.
+				labels: (source.labels || []).map(({ name, color }) => ({ name, color })),
 			}], { session })
 			await BoardMember.create([{ board: copy._id, user: req.user._id, role: 'admin' }], { session })
 			const newColumns = await Column.insertMany(columns.map((column) => ({

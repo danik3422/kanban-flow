@@ -1,3 +1,4 @@
+import compression from 'compression'
 import cookieParser from 'cookie-parser'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -8,6 +9,7 @@ import mongoose from 'mongoose'
 
 import { env } from './config/env.js'
 import { csrfProtection } from './middlewares/csrf.middleware.js'
+import { apiNotFound, errorHandler } from './middlewares/error.middleware.js'
 import { apiLimiter } from './middlewares/rateLimit.middleware.js'
 import authRoutes from './routes/auth.routes.js'
 import { isImageUploadPath } from './routes/board/attachments.routes.js'
@@ -51,6 +53,9 @@ app.use(helmet({
 	// Plain-http self-hosting must not be told to switch to HTTPS.
 	strictTransportSecurity: env.cookieSecure,
 }))
+// Compressed answers: the web app's scripts and a large board's content are text that
+// shrinks to a third or less. Self-hosted installs often have no proxy doing this.
+app.use(compression())
 app.use(cookieParser())
 app.use(
 	cors({
@@ -103,6 +108,8 @@ app.use('/api/notifications', notificationRoutes)
 
 // Email previews and a manual run of the email jobs; local only.
 if (env.isLocalEnvironment) app.use(devRoutes)
+// Any other /api address is a JSON 404, never the web app's page.
+app.use('/api', apiNotFound)
 
 // Self-hosting: this server also serves the built web app, so everything lives at one
 // address. Hashed files are cached for good; every other path gets the app's page.
@@ -119,3 +126,6 @@ if (env.frontendDist && fs.existsSync(path.join(env.frontendDist, 'index.html'))
 		res.sendFile(path.join(env.frontendDist, 'index.html'))
 	})
 }
+
+// Last: whatever went wrong above is answered in JSON without internals.
+app.use(errorHandler)

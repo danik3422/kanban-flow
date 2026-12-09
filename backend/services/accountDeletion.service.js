@@ -1,4 +1,6 @@
 import Board from '../models/board.model.js'
+import BoardActivity from '../models/boardActivity.model.js'
+import BoardInvite from '../models/boardInvite.model.js'
 import BoardMember from '../models/boardMember.model.js'
 import Notification from '../models/notification.model.js'
 import PasswordResetToken from '../models/passwordResetToken.model.js'
@@ -14,6 +16,31 @@ import { endOtherSessions } from './sessions.service.js'
 // everything personal rather than removed, so that shared history still points somewhere.
 
 export const DELETED_NAME = 'Deleted user'
+
+/**
+ * Board history keeps what happened but not who it was: entries about the person show
+ * "Deleted user", and their email disappears from every entry that wrote it out
+ * (removals, invites, resends). Invites still waiting at that address go too.
+ */
+const forgetInBoardHistory = async ({ _id: userId, email, name }) => {
+	await BoardActivity.updateMany(
+		{ entityType: 'member', entityId: userId },
+		{ $set: { entityName: DELETED_NAME } },
+	)
+	if (name) await BoardActivity.updateMany({ entityName: name, entityId: userId }, { $set: { entityName: DELETED_NAME } })
+	if (!email) return
+	const escaped = email.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+	const mentions = new RegExp(escaped, 'i')
+	await BoardActivity.updateMany(
+		{ $or: [{ entityName: mentions }, { details: mentions }] },
+		[{ $set: {
+			entityName: { $replaceAll: { input: '$entityName', find: email, replacement: DELETED_NAME } },
+			details: { $replaceAll: { input: '$details', find: email, replacement: DELETED_NAME } },
+		} }],
+		{ updatePipeline: true },
+	)
+	await BoardInvite.deleteMany({ email: email.toLowerCase(), usedAt: null })
+}
 
 /** Names of boards this person owns that other people also use. */
 export const sharedOwnedBoards = async (userId) => {
@@ -37,9 +64,12 @@ export const deleteAccountData = async (user) => {
 	}
 	for (const board of await Board.find({ createdBy: userId })) await deleteBoardForGood(board, userId)
 	const memberships = await BoardMember.find({ user: userId }).distinct('board')
+	// The "left" entry on each shared board already names no one.
+	const unnamed = { _id: userId, name: DELETED_NAME, email: '' }
 	for (const board of await Board.find({ _id: { $in: memberships } })) {
-		await removePersonFromBoard(board, user, { reason: 'account-deleted' })
+		await removePersonFromBoard(board, unnamed, { details: 'left (account deleted)', reason: 'account-deleted' })
 	}
+	await forgetInBoardHistory(user)
 
 	const record = await User.findById(userId).select('avatar')
 	await Promise.all([

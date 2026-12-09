@@ -455,19 +455,25 @@ export const acceptBoardInvite = async (req, res) => {
 			expiresAt: { $gt: new Date() },
 		}
 		if (!invite.email) claimFilter.visibilityVersion = Number(board.visibilityVersion || 0)
-		const claimedInvite = await BoardInvite.findOneAndUpdate(
-					claimFilter,
-					{ $set: { usedAt: new Date(), acceptedBy: req.user._id } },
-					{ returnDocument: 'after' },
-				)
-				if (!claimedInvite) {
-					return res.status(400).json({ message: 'Invite expired or invalid' })
-				}
-		await BoardMember.updateOne(
-			{ board: invite.board, user: req.user._id },
-			{ $setOnInsert: { role: invite.role || 'member' } },
-			{ upsert: true },
-		)
+		// Claiming the invite and joining happen together: a failure leaves the invite unused.
+		let claimedInvite = null
+		await mongoose.connection.transaction(async (session) => {
+			claimedInvite = await BoardInvite.findOneAndUpdate(
+				claimFilter,
+				{ $set: { usedAt: new Date(), acceptedBy: req.user._id } },
+				{ returnDocument: 'after', session },
+			)
+			if (!claimedInvite) return
+			await BoardMember.updateOne(
+				{ board: invite.board, user: req.user._id },
+				{ $setOnInsert: { role: invite.role || 'member' } },
+				{ upsert: true, session },
+			)
+		})
+		if (!claimedInvite) {
+			return res.status(400).json({ message: 'Invite expired or invalid' })
+		}
+		const inviter = await User.findById(invite.createdBy).select('name email').lean()
 		await recordBoardActivity({
 			boardId: invite.board,
 			userId: req.user._id,
@@ -475,7 +481,7 @@ export const acceptBoardInvite = async (req, res) => {
 			entityType: 'member',
 			entityId: req.user._id,
 			entityName: req.user.name || req.user.email,
-			details: `joined this board from an invite created by ${invite.createdBy?.name || invite.createdBy?.email || 'a board admin'}`,
+			details: `joined this board from an invite created by ${inviter?.name || inviter?.email || 'a board admin'}`,
 		})
 		return res
 			.status(200)

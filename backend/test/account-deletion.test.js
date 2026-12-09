@@ -7,6 +7,8 @@ import { after, before, beforeEach, describe, it } from 'node:test'
 
 import { app } from '../index.js'
 import Board from '../models/board.model.js'
+import BoardActivity from '../models/boardActivity.model.js'
+import BoardInvite from '../models/boardInvite.model.js'
 import BoardMember from '../models/boardMember.model.js'
 import Column from '../models/column.model.js'
 import Session from '../models/session.model.js'
@@ -22,7 +24,7 @@ before(async () => {
 	await mongoose.connect(mongoServer.getUri(), { dbName: `account-deletion-${process.pid}` })
 })
 beforeEach(async () => {
-	await Promise.all([Board, BoardMember, Column, Session, Task, TaskActivity, User].map((model) => model.deleteMany({})))
+	await Promise.all([Board, BoardActivity, BoardInvite, BoardMember, Column, Session, Task, TaskActivity, User].map((model) => model.deleteMany({})))
 })
 after(async () => {
 	await mongoose.disconnect()
@@ -82,6 +84,12 @@ describe('deleting an account', () => {
 		const team = await createBoard(bob, 'Bob team', [alice])
 		const teamCard = await Task.create({ column: team.column._id, title: 'Shared work', position: 0, assignees: [alice._id, bob._id], watchers: [alice._id] })
 		await TaskActivity.create({ task: teamCard._id, board: team.board._id, user: alice._id, type: 'comment', message: 'Done on my side' })
+		// History written earlier that names her: a role change, an invite, a resend.
+		await BoardActivity.create([
+			{ board: team.board._id, user: bob._id, action: 'updated', entityType: 'member', entityId: alice._id, entityName: 'Alice', details: 'changed member role to admin' },
+			{ board: team.board._id, user: bob._id, action: 'invited', entityType: 'invite', entityId: new mongoose.Types.ObjectId(), entityName: 'alice@example.com', details: 'invited alice@example.com' },
+		])
+		await BoardInvite.create({ board: team.board._id, email: 'alice@example.com', role: 'member', tokenHash: 'h'.repeat(64), createdBy: bob._id, expiresAt: new Date(Date.now() + 86400000) })
 
 		const cookie = sessionCookie(alice._id)
 		assert.equal((await request(app).get('/api/auth/get-user').set('Cookie', cookie)).status, 200)
@@ -97,6 +105,10 @@ describe('deleting an account', () => {
 		assert.deepEqual(card.assignees.map(String), [bob._id.toString()])
 		assert.equal(card.watchers.length, 0)
 		assert.equal(await TaskActivity.countDocuments({ task: teamCard._id, type: 'comment' }), 1, 'her comment stays for the team')
+		const history = await BoardActivity.find({ board: team.board._id }).lean()
+		assert.ok(history.length >= 3, 'the history itself stays')
+		assert.ok(history.every((entry) => !/Alice|alice@/.test(`${entry.entityName} ${entry.details}`)), JSON.stringify(history.map((entry) => [entry.entityName, entry.details])))
+		assert.equal(await BoardInvite.countDocuments({ email: 'alice@example.com' }), 0, 'invites waiting at her address are gone')
 
 		const stored = await User.findById(alice._id).select('+calendarTokenHash')
 		assert.ok(stored.deletedAt)

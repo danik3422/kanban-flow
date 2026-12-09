@@ -21,7 +21,9 @@ Copy `backend/.env.production.example` into the backend service variables.
 Set real values for `MONGO_URI`, `JWT_SECRET`, `BREVO_API_KEY`, Firebase
 Admin credentials, and the three Cloudinary credentials:
 `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`.
-Keep `ALLOW_MEMORY_DB=false` and leave `MAIL_REDIRECT_TO` empty.
+Keep `ALLOW_MEMORY_DB=false` and leave `MAIL_REDIRECT_TO` empty. Keep `TRUST_PROXY=1`:
+Render's proxy sits in front of the API, and without it every visitor looks like that
+proxy to the rate limits. Leave it out (0) on a server that is reached directly.
 
 ## Cloudinary avatars
 
