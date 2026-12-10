@@ -34,6 +34,13 @@ const columnSchema = new mongoose.Schema(
 			enum: [...COLUMN_COLORS, null],
 			default: null,
 		},
+		// How many open cards the team wants in this list at most; more is shown, never refused.
+		wipLimit: {
+			type: Number,
+			min: 1,
+			max: 999,
+			default: null,
+		},
 		// People who get a notification when a card lands in this list.
 		watchers: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
 	},

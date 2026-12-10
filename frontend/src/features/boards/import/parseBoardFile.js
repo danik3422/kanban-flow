@@ -135,6 +135,7 @@ const fromKanbanHub = (data) => finish({
 	columns: (data.columns || []).map((column) => ({
 		title: clip(column.title, LIMITS.listTitle) || 'List',
 		color: COLORS.has(column.color) ? column.color : null,
+		wipLimit: Number.isInteger(column.wipLimit) && column.wipLimit >= 1 && column.wipLimit <= 999 ? column.wipLimit : null,
 		archived: Boolean(column.archived),
 		cards: (column.cards || []).map((card) => ({
 			title: clip(card.title, LIMITS.title) || 'Card',

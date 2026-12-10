@@ -132,6 +132,7 @@ export const copyBoard = async (req, res) => {
 				title: column.title,
 				position: column.position,
 				color: column.color,
+				wipLimit: column.wipLimit,
 				sortBy: column.sortBy,
 			})), { session })
 			const columnMap = new Map(columns.map((column, index) => [column._id.toString(), newColumns[index]._id]))

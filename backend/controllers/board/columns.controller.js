@@ -145,7 +145,7 @@ export const updateColumn = async (req, res) => {
 	try {
 		const columnId = req.params.id
 		const userId = req.user._id
-		const { title, pinned, color } = req.body
+		const { title, pinned, color, wipLimit } = req.body
 
 		if (!mongoose.Types.ObjectId.isValid(columnId)) {
 			return res.status(400).json({ message: 'Invalid column ID' })
@@ -189,6 +189,7 @@ export const updateColumn = async (req, res) => {
 			column.pinned = pinned
 		}
 		if (typeof color !== 'undefined') column.color = color
+		if (typeof wipLimit !== 'undefined') column.wipLimit = wipLimit
 
 		const updatedColumn = await column.save()
 		const columnData = updatedColumn.toObject()
@@ -479,6 +480,7 @@ export const copyColumn = async (req, res) => {
 				board: board._id,
 				position: column.position + 1,
 				color: column.color,
+				wipLimit: column.wipLimit,
 				sortBy: column.sortBy,
 			}], { session })
 			copy = created

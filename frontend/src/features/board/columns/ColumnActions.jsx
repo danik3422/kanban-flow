@@ -100,12 +100,14 @@ const ColumnActions = ({ open, anchor, column, columns, canManage, isWatching, i
 	const [view, setView] = useState('main')
 	const [copyTitle, setCopyTitle] = useState('')
 	const [position, setPosition] = useState(0)
+	const [limit, setLimit] = useState('')
 	const [wasOpen, setWasOpen] = useState(open)
 	if (wasOpen !== open) {
 		setWasOpen(open)
 		if (open) {
 			setView('main')
 			setCopyTitle(column?.title || '')
+			setLimit(column?.wipLimit ? String(column.wipLimit) : '')
 			setPosition(Math.max(0, columns.findIndex((item) => item._id === column?._id)))
 		}
 	}
@@ -122,7 +124,10 @@ const ColumnActions = ({ open, anchor, column, columns, canManage, isWatching, i
 		move: t('columns.menu.move'),
 		moveCards: t('columns.menu.moveCards'),
 		sort: t('columns.menu.sort'),
+		limit: t('columns.menu.limit'),
 	}
+	const limitValue = Number(limit)
+	const isLimitValid = Number.isInteger(limitValue) && limitValue >= 1 && limitValue <= 999
 
 	let content
 	if (view === 'copy') {
@@ -155,6 +160,17 @@ const ColumnActions = ({ open, anchor, column, columns, canManage, isWatching, i
 				))}
 			</div>
 		) : <p className='bc-menu__hint'>{t('columns.menu.noOtherLists')}</p>
+	} else if (view === 'limit') {
+		content = (
+			<form className='bc-menu__form' onSubmit={(event) => { event.preventDefault(); if (isLimitValid) run('limit', limitValue) }}>
+				<Field label={t('columns.menu.limitLabel')}>
+					<Input type='number' inputMode='numeric' min={1} max={999} step={1} value={limit} onChange={(event) => setLimit(event.target.value)} autoFocus={canAutoFocusTyping()} />
+				</Field>
+				<p className='bc-menu__hint'>{t('columns.menu.limitHint')}</p>
+				<Button type='submit' block disabled={!isLimitValid}>{t('columns.menu.limitSubmit')}</Button>
+				{column.wipLimit ? <Button variant='secondary' block icon={X} onClick={() => run('limit', null)}>{t('columns.menu.limitRemove')}</Button> : null}
+			</form>
+		)
 	} else if (view === 'sort') {
 		content = (
 			<div className='bc-menu__list' role='group' aria-label={t('columns.menu.sort')}>
@@ -173,6 +189,7 @@ const ColumnActions = ({ open, anchor, column, columns, canManage, isWatching, i
 					{canManage && <Item onClick={() => setView('moveCards')}>{t('columns.menu.moveCards')}</Item>}
 					<Item onClick={() => setView('sort')}>{t('columns.menu.sort')}</Item>
 					<Item checked={isWatching} onClick={() => run('watch', !isWatching)}>{t('columns.menu.watch')}</Item>
+					{canManage && <Item onClick={() => setView('limit')}>{column.wipLimit ? t('columns.menu.limitCurrent', { limit: column.wipLimit }) : t('columns.menu.limit')}</Item>}
 					{canManage && <Item onClick={() => run('pin', !column.pinned)}>{column.pinned ? t('columns.menu.unpin') : t('columns.menu.pin')}</Item>}
 					{!isPhone && <Item onClick={() => run('collapse', !isCollapsed)}>{isCollapsed ? t('columns.menu.expand') : t('columns.menu.collapse')}</Item>}
 				</div>

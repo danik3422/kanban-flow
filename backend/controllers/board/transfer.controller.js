@@ -120,6 +120,7 @@ export const importBoard = async (req, res) => {
 				board: board._id,
 				title: column.title,
 				color: column.color || null,
+				wipLimit: column.wipLimit || null,
 				position: column.archived ? columns.length + index : openPosition++,
 				...(column.archived && { archivedAt: now, archivedBy: userId }),
 			})), { session })

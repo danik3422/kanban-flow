@@ -952,11 +952,14 @@ const Workspace = () => {
 	}
 
 	const updateColumnFields = async (column, fields, fallbackKey) => {
-		const previous = { color: column.color ?? null, pinned: Boolean(column.pinned) }
+		// Only the fields being changed are applied, confirmed or rolled back.
+		const keys = Object.keys(fields)
+		const pick = (source) => Object.fromEntries(keys.map((key) => [key, source[key] ?? null]))
+		const previous = pick(column)
 		setColumns((current) => mergeColumn(current, { _id: column._id, ...fields }))
 		try {
 			const { data } = await axiosInstance.patch(`/board/columns/${column._id}`, fields)
-			setColumns((current) => mergeColumn(current, { _id: data._id, color: data.color ?? null, pinned: data.pinned }))
+			setColumns((current) => mergeColumn(current, { _id: data._id, ...pick(data) }))
 		} catch (error) {
 			setColumns((current) => mergeColumn(current, { _id: column._id, ...previous }))
 			columnError(error, fallbackKey)
@@ -975,6 +978,8 @@ const Workspace = () => {
 			updateColumnFields(column, { color: payload }, 'columns.errors.update')
 		} else if (type === 'pin') {
 			updateColumnFields(column, { pinned: payload }, 'columns.errors.update')
+		} else if (type === 'limit') {
+			updateColumnFields(column, { wipLimit: payload }, 'columns.errors.update')
 		} else if (type === 'delete') {
 			setDeleteColumnTarget(column)
 		} else if (type === 'archive') {

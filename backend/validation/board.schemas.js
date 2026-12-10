@@ -93,6 +93,9 @@ export const memberRoleSchema = z.object({
 	role: z.enum(['owner', 'admin', 'member']),
 })
 
+// The most cards a list should hold; null clears it.
+const wipLimit = z.number().int().min(1).max(999).nullable()
+
 export const createColumnSchema = z.object({
 	title: columnTitle,
 	position: position.default(0),
@@ -102,6 +105,7 @@ export const updateColumnSchema = z.object({
 	title: columnTitle.optional(),
 	pinned: z.boolean().optional(),
 	color: z.enum(['green', 'yellow', 'orange', 'red', 'purple', 'blue', 'sky', 'lime', 'pink', 'gray']).nullable().optional(),
+	wipLimit: wipLimit.optional(),
 })
 
 export const copyColumnSchema = z.object({ title: columnTitle })
@@ -149,6 +153,7 @@ export const importBoardSchema = z.object({
 	columns: z.array(z.object({
 		title: columnTitle,
 		color: z.enum(['green', 'yellow', 'orange', 'red', 'purple', 'blue', 'sky', 'lime', 'pink', 'gray']).nullable().optional(),
+		wipLimit: wipLimit.optional(),
 		archived: z.boolean().optional(),
 		cards: z.array(importCard).max(2000).default([]),
 	})).min(1).max(100),

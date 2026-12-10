@@ -47,6 +47,7 @@ export const boardFile = (board, content, { withImages = false } = {}) => ({
 	columns: content.map(({ column, tasks }) => ({
 		title: column.title,
 		color: column.color || null,
+		wipLimit: column.wipLimit || null,
 		archived: Boolean(column.archivedAt),
 		cards: tasks.map(({ task, comments }) => ({
 			title: task.title,

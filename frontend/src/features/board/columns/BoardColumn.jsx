@@ -155,6 +155,12 @@ const BoardColumn = ({
 	const [title, setTitle] = useState(column.title)
 	const menuButtonRef = useRef(null)
 	const count = column.tasks.length
+	const limit = column.wipLimit || null
+	const isOverLimit = Boolean(limit && count > limit)
+	const countText = limit ? `${count}/${limit}` : count
+	const countLabel = limit
+		? t(isOverLimit ? 'columns.countOverLimit' : 'columns.countLimit', { count, limit })
+		: t('columns.count', { count })
 	const tint = column.color ? COLUMN_COLORS[column.color] : null
 
 	const startEditing = () => {
@@ -184,7 +190,7 @@ const BoardColumn = ({
 				<button type='button' className='bc-collapsed' onClick={onToggleCollapse} title={t('columns.expand')}>
 					<ChevronsLeftRight size={16} aria-hidden='true' />
 					<span className='bc-collapsed__title' data-i18n-ignore>{column.title}</span>
-					<span className='bc-collapsed__count'>{count}</span>
+					<span className={cx('bc-collapsed__count', isOverLimit && 'is-over')}>{countText}</span>
 					<span className='ui-visually-hidden'>{t('columns.expand')}</span>
 				</button>
 			</section>
@@ -228,7 +234,7 @@ const BoardColumn = ({
 				<span className='bc-column__meta'>
 					{column.pinned && <Pin size={13} className='bc-column__pin' aria-label={t('columns.pinned')} />}
 					{isWatching && <Eye size={14} className='bc-column__watch' aria-label={t('columns.watching')} />}
-					<span className='bc-column__count' aria-label={t('columns.count', { count })}>{count}</span>
+					<span className={cx('bc-column__count', limit && 'has-limit', limit && count === limit && 'is-full', isOverLimit && 'is-over')} aria-label={countLabel} title={limit ? countLabel : undefined}>{countText}</span>
 				</span>
 				<IconButton className='bc-column__collapse' icon={ChevronsRightLeft} size='sm' label={t('columns.collapse')} onClick={onToggleCollapse} />
 				<IconButton ref={menuButtonRef} icon={MoreHorizontal} size='sm' label={t('columns.actions', { title: column.title })} onClick={() => onOpenMenu(menuButtonRef.current)} />

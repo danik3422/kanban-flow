@@ -42,6 +42,10 @@ html[data-theme='dark'] .bc-column__title-button:hover { background: rgb(255 255
 .bc-column__title-input:focus { outline: none; }
 .bc-column__meta { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 4px; color: var(--ui-text-muted); }
 .bc-column__count { min-width: 16px; font-size: var(--ui-text-sm); font-variant-numeric: tabular-nums; text-align: center; }
+.bc-column__count.has-limit { padding: 0 var(--ui-space-1); border-radius: var(--ui-radius-sm); }
+.bc-column__count.is-full { background: var(--ui-warning-soft); color: var(--ui-warning-soft-text); }
+.bc-column__count.is-over, .bc-collapsed__count.is-over { background: var(--ui-danger-soft); color: var(--ui-danger-soft-text); font-weight: 600; }
+.bc-collapsed__count.is-over { padding: 0 var(--ui-space-1); border-radius: var(--ui-radius-sm); }
 .bc-column__pin, .bc-column__watch { flex: 0 0 auto; }
 .bc-column__header .ui-icon-btn { color: var(--ui-text-2); }
 
