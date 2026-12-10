@@ -28,7 +28,26 @@ const tagApiRequests = async (browser) => {
 	await context.close()
 	return browser
 }
-export const launch = async () => tagApiRequests(await (process.env.BROWSER === 'webkit' ? webkit.launch({ headless: true }) : chromium.launch({ executablePath: CHROME_PATH, headless: true })))
+// Every new account sees "What's new" once, over whatever a flow is clicking; flows act
+// as if it was seen already, except those that test it (launch({ whatsNew: true })).
+const hideWhatsNew = (browser) => {
+	const newContext = browser.newContext.bind(browser)
+	browser.newContext = async (...args) => {
+		const context = await newContext(...args)
+		await context.addInitScript(() => {
+			const getItem = Storage.prototype.getItem
+			Storage.prototype.getItem = function (key) {
+				return String(key).startsWith('kh:whats-new-seen:') ? '9999-12-31' : getItem.call(this, key)
+			}
+		})
+		return context
+	}
+	return browser
+}
+export const launch = async ({ whatsNew = false } = {}) => {
+	const browser = await tagApiRequests(await (process.env.BROWSER === 'webkit' ? webkit.launch({ headless: true }) : chromium.launch({ executablePath: CHROME_PATH, headless: true })))
+	return whatsNew ? browser : hideWhatsNew(browser)
+}
 export const lastMailTo = (email) => {
 	const lines = fs.readFileSync(MAIL, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((m) => m.to === email)
 	return lines.at(-1)

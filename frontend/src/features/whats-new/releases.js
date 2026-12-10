@@ -50,14 +50,13 @@ export const markReleasesSeen = (userId, releases = RELEASES, storage = globalTh
 }
 
 /**
- * The releases to show after an update: those newer than the last one seen here. With
- * nothing seen yet on this device, those that came out after the account was made, so a
- * new account starts without old news; without a join date, none.
+ * The releases to show: everyone who opens the app after an update sees what is new,
+ * once. With a release seen on this device, the ones newer than it; with nothing seen
+ * here yet (a new account or device), the latest release only.
  */
-export const releasesToShow = (releases, { lastSeen, joinedAt } = {}) => {
-	const since = lastSeen || (joinedAt ? new Date(joinedAt).toISOString().slice(0, 10) : null)
-	if (!since) return []
-	return releases.filter((release) => release.id > since).slice(0, MAX_RELEASES_SHOWN)
+export const releasesToShow = (releases, { lastSeen } = {}) => {
+	if (!lastSeen) return releases.slice(0, 1)
+	return releases.filter((release) => release.id > lastSeen).slice(0, MAX_RELEASES_SHOWN)
 }
 
 /** A release id as a date to show: noon, so no time zone moves it to the day before. */

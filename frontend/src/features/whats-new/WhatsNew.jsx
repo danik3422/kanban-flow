@@ -46,7 +46,6 @@ const WhatsNew = () => {
 	const { t, formatDate } = useI18n()
 	const navigate = useNavigate()
 	const userId = useAuthStore((state) => state.authUser?._id)
-	const joinedAt = useAuthStore((state) => state.authUser?.createdAt)
 	const [releases, setReleases] = useState(null)
 
 	const show = (list) => {
@@ -56,19 +55,15 @@ const WhatsNew = () => {
 
 	useEffect(() => {
 		if (!userId) return undefined
-		const unseen = releasesToShow(RELEASES, { lastSeen: readLastSeen(userId), joinedAt })
-		if (!unseen.length) {
-			// Nothing to tell (a new account, or seen already): later news is measured from here.
-			if (!readLastSeen(userId)) markReleasesSeen(userId)
-			return undefined
-		}
+		const unseen = releasesToShow(RELEASES, { lastSeen: readLastSeen(userId) })
+		if (!unseen.length) return undefined
 		const timer = window.setTimeout(() => {
 			if (document.body.classList.contains('has-modal')) return
 			setReleases(unseen)
 			markReleasesSeen(userId)
 		}, OPEN_DELAY_MS)
 		return () => window.clearTimeout(timer)
-	}, [userId, joinedAt])
+	}, [userId])
 
 	useEffect(() => {
 		const handleOpen = () => show(RELEASES.slice(0, MAX_FROM_MENU))

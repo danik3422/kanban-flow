@@ -19,16 +19,12 @@ describe('releasesToShow', () => {
 	})
 
 	it('shows nothing once the newest has been seen', () => {
-		assert.deepEqual(releasesToShow(LIST, { lastSeen: '2027-03-01', joinedAt: '2020-01-01' }), [])
+		assert.deepEqual(releasesToShow(LIST, { lastSeen: '2027-03-01' }), [])
 	})
 
-	it('with nothing seen here, shows what came out after the account was made', () => {
-		assert.deepEqual(releasesToShow(LIST, { joinedAt: '2027-02-01T09:30:00.000Z' }).map((item) => item.id), ['2027-03-01', '2027-02-01b'])
-	})
-
-	it('a new account starts without old news', () => {
-		assert.deepEqual(releasesToShow(LIST, { joinedAt: '2027-03-01T08:00:00.000Z' }), [])
-		assert.deepEqual(releasesToShow(LIST, {}), [])
+	it('with nothing seen here, everyone gets the latest release, new accounts too', () => {
+		assert.deepEqual(releasesToShow(LIST, {}).map((item) => item.id), ['2027-03-01'])
+		assert.deepEqual(releasesToShow([], {}), [])
 	})
 
 	it('shows at most a few releases at once', () => {
