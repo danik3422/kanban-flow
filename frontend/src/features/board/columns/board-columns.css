@@ -50,6 +50,9 @@ html[data-theme='dark'] .bc-column__title-button:hover { background: rgb(255 255
 .bc-column__header .ui-icon-btn { color: var(--ui-text-2); }
 
 .bc-tasks { display: flex; flex: 1 1 auto; flex-direction: column; gap: 8px; min-height: 8px; padding: 4px 8px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+/* Cards keep their height and the list scrolls: a card hides its overflow, which would
+   otherwise let the list squeeze it to a sliver once it holds more than fits. */
+.bc-tasks > * { flex-shrink: 0; }
 .bc-column__footer { padding: 4px 8px 8px; }
 
 .bc-add-card { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 0 10px; border: 0; border-radius: var(--ui-radius-md); background: none; color: var(--ui-text-muted); font: inherit; font-size: var(--ui-text-sm); font-weight: 600; cursor: pointer; transition: background var(--ui-duration-fast) var(--ui-ease), color var(--ui-duration-fast) var(--ui-ease); }
