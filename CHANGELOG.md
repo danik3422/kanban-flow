@@ -7,12 +7,26 @@ What changes for people who use or run KanbanHub. Self-hosters: read this before
 ## Unreleased
 
 ### New
+- Search (Ctrl/⌘ K) finds cards on all your boards by title or label, and opens them.
+- Download all your data (Settings → Account): your profile, every board you own with its
+  cards, comments and pictures, and your tracked time, in one file. Each board in it can
+  be imported again. The delete-account dialog offers it first.
+- Card limits for lists (list menu → Set card limit): the count reads "3/5" and turns red
+  when a list holds more. A guide, not a wall: cards can still be added.
+- Time tracked on a board (board menu → Time tracked): the total, each person and the cards
+  that took the most, for this or last week or month, or all time.
+- Card templates: save a card as a template from its menu, then "Add card from template"
+  in any list. Dates, members and ticks are not kept.
+- Import a board from a spreadsheet (CSV): KanbanHub's own CSV export, or one from Trello,
+  Jira, Asana or Excel. Only a column of card titles is needed.
 - Delete your account (Settings → Security). Boards only you use are deleted; on shared
   boards your work stays without your name. Boards you share with others are listed
   first, to hand over or delete.
 - In the planner, Alt + arrow keys move the focused card a day earlier or later.
 
 ### Better
+- New cards are sent straight away instead of through the offline queue, so a new card
+  no longer flickers twice for a moment.
 - Cards created, moved, copied, archived or restored at the same moment always keep
   their lists in order, also when automation rules move them.
 - A card description the server refuses stays in the editor instead of being lost.
