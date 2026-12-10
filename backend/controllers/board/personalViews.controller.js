@@ -3,6 +3,7 @@ import BoardMember from '../../models/boardMember.model.js'
 import Column from '../../models/column.model.js'
 import Task from '../../models/task.model.js'
 import { getAccessibleBoardIds } from '../../services/boardAccess.service.js'
+import { blockedTaskIds } from '../../services/cardLinks.service.js'
 import { finishedColumnIdsOf } from '../../services/finishedColumns.service.js'
 
 // Views across all of a person's boards: my tasks, the calendar and the team.
@@ -34,8 +35,9 @@ export const getMyTasks = async (req, res) => {
 			: accessibleBoardIds.filter((boardId) => boardId === board)
 		const columns = await Column.find({ board: { $in: scopedBoardIds } }).select('_id title board position').lean()
 		const finishedColumnIds = finishedColumnIdsOf(columns)
+		// My cards, and cards where a checklist item is mine.
 		const query = {
-			assignees: req.user._id,
+			$and: [{ $or: [{ assignees: req.user._id }, { 'checklist.assignee': req.user._id }] }],
 			column: { $in: columns.map((column) => column._id) },
 		}
 		if (priority !== 'all') {
@@ -50,17 +52,18 @@ export const getMyTasks = async (req, res) => {
 			const matchingColumnIds = columns
 				.filter((column) => pattern.test(column.title) || matchingBoardIds.has(column.board.toString()))
 				.map((column) => column._id)
-			query.$or = [
+			query.$and.push({ $or: [
 				{ title: pattern },
 				{ description: pattern },
 				{ labels: pattern },
+				{ 'checklist.text': pattern },
 				{ column: { $in: matchingColumnIds } },
-			]
+			] })
 		}
 
 		// Only what the list shows: descriptions and attachments can be most of a card's size.
 		const tasks = await Task.find(query)
-			.select('title dueDate startDate priority labels checklist assignees column position completed updatedAt')
+			.select('title dueDate startDate priority labels checklist assignees column position completed updatedAt blockedBy')
 			.populate({
 				path: 'column',
 				select: 'title board',
@@ -76,12 +79,20 @@ export const getMyTasks = async (req, res) => {
 		const doneColumnByBoard = new Map(columns
 			.filter((column) => finishedColumnIds.has(column._id.toString()))
 			.map((column) => [column.board.toString(), column._id.toString()]))
-		return res.status(200).json(tasks.map((task) => {
+		const blocked = await blockedTaskIds(tasks)
+		const me = req.user._id.toString()
+		return res.status(200).json(tasks.map(({ blockedBy, ...task }) => {
 			const boardId = (task.column?.board?._id || task.column?.board)?.toString()
 			return {
 				...task,
 				isDone: finishedColumnIds.has((task.column?._id || task.column).toString()),
 				doneColumnId: doneColumnByBoard.get(boardId) || null,
+				// assigned: on the card itself; myItems: checklist items given to me (shown as their own rows).
+				assigned: task.assignees.some((person) => person?._id?.toString() === me),
+				myItems: (task.checklist || [])
+					.filter((item) => item.assignee?.toString() === me)
+					.map(({ _id, text, completed, dueDate }) => ({ _id, text, completed, dueDate })),
+				isBlocked: blocked.has(task._id.toString()),
 			}
 		}))
 	} catch (error) {

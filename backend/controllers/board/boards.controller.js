@@ -6,6 +6,7 @@ import BoardActivity from '../../models/boardActivity.model.js'
 import BoardMember from '../../models/boardMember.model.js'
 import Column from '../../models/column.model.js'
 import Task from '../../models/task.model.js'
+import { copyChecklist } from '../../services/checklist.service.js'
 import User from '../../models/user.model.js'
 import { ensureBoardAccess } from '../../services/boardAccess.service.js'
 import { recordBoardActivity } from '../../services/boardActivity.service.js'
@@ -97,7 +98,7 @@ export const createBoard = async (req, res) => {
 	}
 }
 
-const COPIED_CARD_FIELDS = 'title description dueDate labels checklist priority position'
+const COPIED_CARD_FIELDS = 'title description dueDate labels checklist priority position blockedBy'
 
 /**
  * Copy a board (Trello's "Copy board"): its lists, optionally its cards (without
@@ -142,12 +143,17 @@ export const copyBoard = async (req, res) => {
 			})), { session })
 			const columnMap = new Map(columns.map((column, index) => [column._id.toString(), newColumns[index]._id]))
 			if (tasks.length) {
+				// Links between cards come along, joining the copies.
+				const copyIds = new Map(tasks.map((task) => [task._id.toString(), new mongoose.Types.ObjectId()]))
 				await Task.insertMany(tasks.map((task) => ({
+					_id: copyIds.get(task._id.toString()),
+					blockedBy: (task.blockedBy || []).map((id) => copyIds.get(id.toString())).filter(Boolean),
 					title: task.title,
 					description: task.description,
 					dueDate: task.dueDate,
 					labels: task.labels,
-					checklist: (task.checklist || []).map(({ text, completed }) => ({ text, completed })),
+					// Without people, as the cards themselves: the copy is a new, private board.
+					checklist: copyChecklist(task.checklist, { people: false }),
 					priority: task.priority,
 					position: task.position,
 					column: columnMap.get(task.column.toString()),
@@ -432,6 +438,8 @@ export const getBoardsOverview = async (req, res) => {
 						taskCount: { $sum: 1 },
 						overdueCount: { $sum: { $cond: [{ $and: [{ $ne: ['$dueDate', null] }, { $lt: ['$dueDate', startOfToday] }] }, 1, 0] } },
 						myTaskCount: { $sum: { $cond: [{ $in: [userId, { $ifNull: ['$assignees', []] }] }, 1, 0] } },
+						// Open checklist items given to me count as my tasks too (My tasks lists them).
+						myItemCount: { $sum: { $size: { $filter: { input: { $ifNull: ['$checklist', []] }, as: 'item', cond: { $and: [{ $eq: ['$$item.assignee', userId] }, { $ne: ['$$item.completed', true] }] } } } } },
 					},
 				},
 			]),
@@ -466,7 +474,7 @@ export const getBoardsOverview = async (req, res) => {
 			entry.taskCount += group.taskCount
 			if (finishedColumnIds.has(group._id.toString())) continue
 			entry.overdueCount += group.overdueCount
-			entry.myTaskCount += group.myTaskCount
+			entry.myTaskCount += group.myTaskCount + group.myItemCount
 		}
 		for (const group of memberGroups) {
 			const entry = summary.get(group._id.toString())

@@ -16,6 +16,9 @@ import { boardCardLimitMessage, columnCardLimitMessage, exceedsBoardCardLimit, M
 import { cardImageUrls, releaseCardImages } from '../../services/cardFiles.service.js'
 import { closeSlot, freshCard, openSlot } from '../../services/cardPlacement.service.js'
 import { lockColumns } from '../../services/columnLock.service.js'
+import { checkBlockers, isFinishedCard, notifyUnblocked, notifyUnblockedByMoves, releaseLinksTo } from '../../services/cardLinks.service.js'
+import { checklistAssigneeIds, copyChecklist, mergeChecklist, newlyAssignedItems, notifyItemAssignees } from '../../services/checklist.service.js'
+import { finishedColumnIdsOf } from '../../services/finishedColumns.service.js'
 import { describeTaskContent, emitTask, emitTaskOrder, notifyListWatchers, notifyTaskAssignees, populatedTask, recordTaskActivity } from '../../services/taskEvents.service.js'
 
 // Cards: create, change, move, delete, copy and watch.
@@ -137,10 +140,12 @@ export const reorderTasks = async (req, res) => {
 			})
 		}
 		res.status(200).json({ message: 'Task order updated' })
-		// Cards dragged into another list may set off the board's rules.
-		await runCardAutomations(columns.flatMap((column) => column.taskIds
-			.filter((taskId) => columnBefore.get(taskId.toString()) !== column.columnId.toString())
-			.map((taskId) => ({ boardId: board._id, taskId, events: [{ type: 'moved', column: column.columnId }], actor: req.user }))))
+		const moves = columns.flatMap((column) => column.taskIds
+			.filter((taskId) => columnBefore.has(taskId.toString()) && columnBefore.get(taskId.toString()) !== column.columnId.toString())
+			.map((taskId) => ({ taskId, from: columnBefore.get(taskId.toString()), to: column.columnId })))
+		// Cards dragged into another list may set off the board's rules, and free cards waiting for them.
+		await runCardAutomations(moves.map(({ taskId, to }) => ({ boardId: board._id, taskId, events: [{ type: 'moved', column: to }], actor: req.user })))
+		await notifyUnblockedByMoves({ board, moves, actorId: req.user._id })
 		return undefined
 	} catch (error) {
 		if (session) await session.endSession().catch(() => {})
@@ -290,10 +295,17 @@ export const updateTask = async (req, res) => {
 			estimateMinutes,
 			cover,
 			repeat,
+			blockedBy,
 		} = req.body
 		if (assignees !== undefined && !await validateBoardAssignees(board, assignees)) {
 			return res.status(400).json({ message: 'All assignees must be active board members' })
 		}
+		const nextChecklist = checklist === undefined ? undefined : mergeChecklist(task.checklist, checklist)
+		if (nextChecklist && !await validateBoardAssignees(board, checklistAssigneeIds(nextChecklist))) {
+			return res.status(400).json({ message: 'Checklist items can only go to board members' })
+		}
+		const nextBlockedBy = blockedBy === undefined ? undefined : await checkBlockers(task._id, blockedBy, boardId)
+		const checklistBefore = task.checklist.map((item) => item.toObject())
 		const originalColumnId = task.column._id
 		const originalColumn = await Column.findById(originalColumnId).select('title')
 		const originalAssigneeIds = task.assignees.map((assignee) => assignee.toString())
@@ -323,7 +335,8 @@ export const updateTask = async (req, res) => {
 		if (dueChanged) task.dueReminderSentAt = null
 		if (assignees !== undefined) task.assignees = assignees
 		if (labels !== undefined) task.labels = labels
-		if (checklist !== undefined) task.checklist = checklist
+		if (nextChecklist) task.checklist = nextChecklist
+		if (nextBlockedBy) task.blockedBy = nextBlockedBy
 		if (priority !== undefined) task.priority = priority
 		if (startDate !== undefined) task.startDate = startDate || null
 		if (estimateMinutes !== undefined) task.estimateMinutes = estimateMinutes
@@ -347,6 +360,11 @@ export const updateTask = async (req, res) => {
 		}
 		let completedChanged = completed !== undefined && Boolean(completed) !== Boolean(task.completed)
 		const moved = originalColumnId.toString() !== targetColumn._id.toString()
+		// Finishing a card (ticked, or moved into the last list) can free the cards waiting for it.
+		const finishedColumnIds = completed !== undefined || moved
+			? finishedColumnIdsOf(await Column.find({ board: boardId }).select('_id board position').lean())
+			: null
+		const wasFinished = finishedColumnIds && isFinishedCard({ completed: task.completed, column: originalColumnId }, finishedColumnIds)
 		// A column change without an explicit slot appends the card to the target column.
 		const repositioned = position !== undefined || moved
 
@@ -520,6 +538,11 @@ export const updateTask = async (req, res) => {
 			}
 		}
 		if (moved) await notifyListWatchers({ column: targetColumn, task: updatedTask, board, actorId: req.user._id, fromColumn: originalColumn?.title })
+		const assignedItems = nextChecklist ? newlyAssignedItems(checklistBefore, updatedTask.checklist) : []
+		if (assignedItems.length) await notifyItemAssignees({ assigned: assignedItems, task: updatedTask, board, actorId: req.user._id })
+		if (finishedColumnIds && !wasFinished && isFinishedCard(updatedTask, finishedColumnIds)) {
+			await notifyUnblocked({ task: updatedTask, board, actorId: req.user._id })
+		}
 		emitBoardEvent(boardId, 'task:updated', updatedTask)
 		res.status(200).json(nextInSeries ? { ...updatedTask, nextInSeries } : updatedTask)
 		// What the change set off on the board's automation rules.
@@ -605,6 +628,7 @@ export const deleteTask = async (req, res) => {
 		emitBoardEvent(board._id.toString(), 'activity:new', activity)
 		emitBoardEvent(board._id.toString(), 'task:deleted', { taskId })
 		void releaseCardImages(images)
+		await releaseLinksTo([taskId], board._id)
 
 		return res.status(200).json({ message: 'Task deleted successfully' })
 	} catch (error) {
@@ -637,7 +661,7 @@ export const copyTask = async (req, res) => {
 				position,
 				priority: task.priority,
 				labels: keep.labels === false ? [] : task.labels,
-				checklist: keep.checklist === false ? [] : task.checklist.map(({ text, completed }) => ({ text, completed })),
+				checklist: keep.checklist === false ? [] : copyChecklist(task.checklist, { people: keep.members !== false, dates: keep.dates !== false }),
 				assignees: keep.members === false ? [] : task.assignees,
 				attachments: keep.attachments === false ? [] : task.attachments.map(({ kind, url, name, addedBy }) => ({ kind, url, name, addedBy })),
 				dueDate: keep.dates === false ? null : task.dueDate,
@@ -674,3 +698,51 @@ export const toggleWatchTask = async (req, res) => {
 }
 
 export const getFeatures = (req, res) => res.status(200).json({ uploads: true })
+
+/**
+ * PATCH /tasks/:id/checklist/:itemId { completed?, assignee?, dueDate? }: one item on its own,
+ * so ticking it from My tasks never overwrites what others change in the same checklist.
+ */
+export const updateChecklistItem = async (req, res) => {
+	try {
+		const access = await getCardAccess(req.params.id, req.user._id)
+		if (!access) return res.status(404).json({ message: 'Task not found' })
+		const { task, board } = access
+		const before = task.checklist.id(req.params.itemId)
+		if (!before) return res.status(404).json({ message: 'Checklist item not found' })
+		const { completed, assignee, dueDate } = req.body
+		if (assignee && !await validateBoardAssignees(board, [assignee])) {
+			return res.status(400).json({ message: 'Checklist items can only go to board members' })
+		}
+		const previousAssignee = before.assignee ? before.assignee.toString() : null
+		const set = {
+			...(completed !== undefined && { 'checklist.$[item].completed': completed }),
+			...(assignee !== undefined && { 'checklist.$[item].assignee': assignee || null }),
+			...(dueDate !== undefined && { 'checklist.$[item].dueDate': dueDate || null }),
+		}
+		await Task.updateOne({ _id: task._id }, { $set: set }, { arrayFilters: [{ 'item._id': before._id }] })
+		const updated = await populatedTask(task._id)
+		const item = updated.checklist.find((entry) => entry._id.toString() === req.params.itemId)
+		const changed = (completed !== undefined && completed !== Boolean(before.completed))
+			|| (assignee !== undefined && (assignee || null) !== previousAssignee)
+			|| (dueDate !== undefined && (dueDate ? new Date(dueDate).getTime() : null) !== (before.dueDate ? before.dueDate.getTime() : null))
+		if (changed) {
+			await recordTaskActivity({ taskId: task._id, boardId: board._id, userId: req.user._id, type: 'updated', message: 'updated the checklist', fields: ['checklist'] })
+		}
+		if (assignee && assignee !== previousAssignee) {
+			await notifyItemAssignees({ assigned: [{ item, userId: assignee }], task: updated, board, actorId: req.user._id })
+		}
+		emitBoardEvent(board._id.toString(), 'task:updated', updated)
+		res.status(200).json(updated)
+		// Ticking the last item counts as finishing the checklist for the board's rules.
+		const allDone = (items) => items.length > 0 && items.every((entry) => entry.completed)
+		if (completed && !allDone(task.checklist) && allDone(updated.checklist)) {
+			await runCardAutomations({ boardId: board._id.toString(), taskId: task._id, events: [{ type: 'checklist_done', column: updated.column }], actor: req.user })
+		}
+		return undefined
+	} catch (error) {
+		if (res.headersSent) return console.error('Error after updating a checklist item:', error)
+		console.error('Error updating a checklist item:', error)
+		return res.status(500).json({ message: 'Internal server error' })
+	}
+}

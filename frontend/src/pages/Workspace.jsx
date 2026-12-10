@@ -44,7 +44,9 @@ import useBoardSharing from '../features/board/sharing/useBoardSharing'
 import ShortcutsDialog from '../features/board/header/ShortcutsDialog'
 import { CalendarLinkDialog } from '../features/calendar/CalendarLink'
 import AutomationDialog from '../features/board/automation/AutomationDialog'
-import { activeFilterCount, boardLabels, EMPTY_FILTER, isFilterActive, matchesCardFilter } from '../features/board/model/cardFilter'
+import { activeFilterCount, boardLabels, EMPTY_FILTER, isFilterActive, matchesCardFilter, toggleMine } from '../features/board/model/cardFilter'
+import { cardIndex, isCardBlocked } from '../features/board/model/cardLinks'
+import useSavedFilters from '../features/board/header/useSavedFilters'
 import CardModal from '../features/board/cards/CardModal'
 import CardTile from '../features/board/cards/CardTile'
 import useBoardLayout from '../features/board/hooks/useBoardLayout'
@@ -126,6 +128,7 @@ const Workspace = () => {
 	const navigate = useNavigate()
 	const location = useLocation()
 	const { boardId } = useParams()
+	const savedFilters = useSavedFilters(boardId, { active: isFilterOpen })
 	const {
 		isSidebarOpen,
 		setIsSidebarOpen,
@@ -1178,8 +1181,10 @@ const Workspace = () => {
 
 	// Filter: cards in the board's last list count as done (never overdue).
 	const lastColumnId = columns.reduce((last, column) => (!last || column.position > last.position ? column : last), null)?._id
+	// Which cards wait for open cards (see model/cardLinks.js).
+	const linkIndex = cardIndex(columns)
 	const isFiltering = isFilterActive(cardFilter)
-	const cardPasses = (task, column) => !isFiltering || matchesCardFilter(task, cardFilter, { done: column._id === lastColumnId })
+	const cardPasses = (task, column) => !isFiltering || matchesCardFilter(task, cardFilter, { done: column._id === lastColumnId, blocked: isCardBlocked(task, linkIndex) })
 	const totalCards = columns.reduce((sum, column) => sum + (column.tasks?.length || 0), 0)
 	const matchingCards = isFiltering ? columns.reduce((sum, column) => sum + (column.tasks || []).filter((task) => cardPasses(task, column)).length, 0) : totalCards
 
@@ -1381,6 +1386,7 @@ const Workspace = () => {
 					canEdit
 					isDragSource={isSource}
 					isFilteredOut={!cardPasses(task, column)}
+					blocked={isCardBlocked(task, linkIndex)}
 					onOpen={openCard}
 					onToggleComplete={toggleCardComplete}
 					onPointerDown={startCardDrag}
@@ -1437,6 +1443,8 @@ const Workspace = () => {
 						<BoardActions
 							people={boardPeople}
 							filterCount={activeFilterCount(cardFilter)}
+							mineActive={Boolean(meId) && cardFilter.members.includes(String(meId))}
+							onToggleMine={meId ? () => setCardFilter((current) => toggleMine(current, meId)) : undefined}
 							onFilter={() => setIsFilterOpen(true)}
 							onShare={() => setIsInviteOpen(true)}
 							onMenu={() => setIsBoardMenuOpen(true)}
@@ -1585,6 +1593,9 @@ const Workspace = () => {
 					commentsVersion={commentsVersion}
 					onClose={() => setTaskDetails(null)}
 					onPatch={(fields, options) => patchTask(openTask, fields, options)}
+					linkIndex={linkIndex}
+					onOpenCard={(taskId) => navigate(`${location.pathname}?task=${taskId}`)}
+					onPatchCard={(card, fields) => patchTask(card, fields)}
 					onMove={async (columnId, index) => {
 						if (await moveCard(openTask._id, columnId, index)) toast.success(tr('card.moved'))
 					}}
@@ -1735,6 +1746,9 @@ const Workspace = () => {
 						currentUserId={authUser?._id}
 						matchCount={matchingCards}
 						totalCount={totalCards}
+						savedFilters={savedFilters.items}
+						onSaveFilter={savedFilters.save}
+						onDeleteFilter={savedFilters.remove}
 					/>
 					<ConfirmDialog
 						open={isDeleteBoardOpen}

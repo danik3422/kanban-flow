@@ -6,6 +6,7 @@ import Notification from '../models/notification.model.js'
 import Task from '../models/task.model.js'
 import TaskActivity from '../models/taskActivity.model.js'
 import TimeEntry from '../models/timeEntry.model.js'
+import { copyChecklist } from './checklist.service.js'
 import { lockColumns } from './columnLock.service.js'
 import { finishedColumnIdsOf } from './finishedColumns.service.js'
 import { exceedsBoardCardLimit, MAX_TASKS_PER_COLUMN } from './limits.service.js'
@@ -19,7 +20,8 @@ const dayKey = (date) => (date ? new Date(date).toISOString().slice(0, 10) : nul
 const DAY = 24 * 60 * 60 * 1000
 
 /**
- * Creates the next card of the series: same content with the checklist unticked, due on
+ * Creates the next card of the series: same content with the checklist unticked (its items
+ * keep their people, their dates move by the same step as the card), due on
  * the next date, in the same list (or the board's first list when this one sits in the
  * last, "done" list). The rule moves to the new card. Returns it, or null when the series ended.
  */
@@ -59,7 +61,8 @@ export const startNextInSeries = async (task, boardId, user) => {
 				title: task.title,
 				description: task.description,
 				labels: task.labels,
-				checklist: (task.checklist || []).map(({ text }) => ({ text, completed: false })),
+				// The checklist starts over: unticked, same people, dates moved along with the card.
+				checklist: copyChecklist(task.checklist, { ticks: false, shiftDays: Math.round(shift / DAY) }),
 				assignees: task.assignees,
 				watchers: task.watchers,
 				priority: task.priority,

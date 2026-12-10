@@ -1,4 +1,4 @@
-import { ArrowUpRight, CalendarDays, Check, Flag, ListChecks } from 'lucide-react'
+import { ArrowUpRight, CalendarDays, Check, Flag, ListChecks, Lock } from 'lucide-react'
 import { useRef } from 'react'
 import { useI18n } from '../../i18n'
 import { AvatarGroup, Badge, IconButton, Menu } from '../../ui'
@@ -9,8 +9,8 @@ import { dueLabel, PRIORITY_TONE } from '../board/model/taskDisplay'
 const PRIORITIES = ['none', 'low', 'medium', 'high', 'urgent']
 
 /**
- * One assigned task: tick it done, open it on its board, and (with a mouse)
- * change its due date or priority without leaving the list.
+ * One assigned task, or one checklist item given to me (kind "item"): tick it done, open
+ * it on its board, and (with a mouse) change its due date or priority without leaving the list.
  */
 const MyTaskRow = ({ task, done, showBoard, canToggle, toggleHint, userId, onToggle, onOpen, onOpenBoard, onDueChange, onPriorityChange }) => {
 	const { t, language } = useI18n()
@@ -18,6 +18,7 @@ const MyTaskRow = ({ task, done, showBoard, canToggle, toggleHint, userId, onTog
 	const dueKey = getDueDateKey(task.dueDate)
 	const todayKey = getLocalDateKey()
 	const dueTone = done || !dueKey ? 'neutral' : dueKey < todayKey ? 'danger' : dueKey === todayKey ? 'warning' : 'neutral'
+	const isItem = task.kind === 'item'
 	const checklist = task.checklist || []
 	const checked = checklist.filter((item) => item.completed).length
 	const others = (task.assignees || []).filter((person) => person?._id && person._id !== userId)
@@ -50,6 +51,12 @@ const MyTaskRow = ({ task, done, showBoard, canToggle, toggleHint, userId, onTog
 			<button type='button' className='mt-row__main' onClick={() => onOpen(task)} aria-label={t('myTasks.openTask', { task: task.title })} data-i18n-ignore>
 				<span className='mt-row__title'>{task.title}</span>
 				<span className='mt-row__meta'>
+					{isItem && (
+						<span className='mt-row__parent'><ListChecks size={14} aria-hidden='true' />{t('myTasks.itemOf', { card: task.parentTitle })}</span>
+					)}
+					{task.isBlocked && !done && (
+						<Badge tone='warning'><Lock size={12} aria-hidden='true' />{t('card.links.blocked')}</Badge>
+					)}
 					{(showBoard ? [boardName, columnTitle] : [columnTitle]).filter(Boolean).length > 0 && (
 						<span className='mt-row__where'>{(showBoard ? [boardName, columnTitle] : [columnTitle]).filter(Boolean).join(' · ')}</span>
 					)}
@@ -88,7 +95,7 @@ const MyTaskRow = ({ task, done, showBoard, canToggle, toggleHint, userId, onTog
 					aria-hidden='true'
 					onChange={(event) => event.target.value && onDueChange(task, event.target.value)}
 				/>
-				<Menu
+				{onPriorityChange && <Menu
 					label={t('myTasks.changePriority')}
 					trigger={(props) => <IconButton icon={Flag} size='sm' label={t('myTasks.changePriority')} {...props} />}
 					items={PRIORITIES.map((value) => ({
@@ -97,7 +104,7 @@ const MyTaskRow = ({ task, done, showBoard, canToggle, toggleHint, userId, onTog
 						checked: value === (task.priority || 'none'),
 						onSelect: () => onPriorityChange(task, value),
 					}))}
-				/>
+				/>}
 				<IconButton icon={ArrowUpRight} size='sm' label={t('myTasks.openBoard')} onClick={() => onOpenBoard(task)} />
 			</span>
 		</li>

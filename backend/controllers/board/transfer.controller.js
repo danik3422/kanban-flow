@@ -138,6 +138,7 @@ export const importBoard = async (req, res) => {
 
 			const taskDocs = []
 			const commentsByTask = []
+			const linksByTask = []
 			columns.forEach((column, columnIndex) => {
 				let position = 0
 				for (const card of column.cards) {
@@ -151,7 +152,7 @@ export const importBoard = async (req, res) => {
 						startDate: card.startDate ? new Date(card.startDate) : null,
 						priority: card.priority || 'none',
 						labels: (card.labels || []).filter((label) => labelNames.has(label)),
-						checklist: card.checklist || [],
+						checklist: (card.checklist || []).map((item) => ({ text: item.text, completed: Boolean(item.completed), dueDate: item.dueDate ? new Date(item.dueDate) : null })),
 						completed: Boolean(card.completed),
 						completedAt: card.completed ? now : null,
 						estimateMinutes: card.estimateMinutes || 0,
@@ -159,9 +160,17 @@ export const importBoard = async (req, res) => {
 						...(archived && { archivedAt: now, archivedBy: userId, archivedWithColumn: Boolean(column.archived && !card.archived) }),
 					})
 					commentsByTask.push(card.comments || [])
+					linksByTask.push({ ref: card.ref, blockedBy: card.blockedBy || [] })
 				}
 			})
 			const inserted = taskDocs.length ? await Task.insertMany(taskDocs, { session }) : []
+			// Links between cards, by their refs in the file; refs that lead nowhere are dropped.
+			const idByRef = new Map(linksByTask.flatMap((link, index) => (link.ref ? [[link.ref, inserted[index]._id]] : [])))
+			const linkUpdates = linksByTask.flatMap((link, index) => {
+				const blockedBy = [...new Set(link.blockedBy)].filter((ref) => ref !== link.ref && idByRef.has(ref)).map((ref) => idByRef.get(ref))
+				return blockedBy.length ? [{ updateOne: { filter: { _id: inserted[index]._id }, update: { $set: { blockedBy } } } }] : []
+			})
+			if (linkUpdates.length) await Task.bulkWrite(linkUpdates, { session })
 			const activities = inserted.flatMap((task, index) => commentsByTask[index].map((comment) => ({
 				task: task._id,
 				board: board._id,

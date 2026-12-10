@@ -5,10 +5,12 @@ import { useI18n } from '../../i18n'
 import { errorText } from '../../i18n/translate'
 import { axiosInstance } from '../../lib/axios'
 import { useBoardStats } from '../../store/useBoardStats'
+import { withItem } from './myTaskRows'
 
 /**
  * Task actions shared by My tasks and the calendar: tick done (move to the board's
  * last column) with undo, change due date or priority, open a task or its board.
+ * Checklist items given to me (rows with kind "item") are ticked and dated on their own.
  * Changes show at once and roll back if the server refuses them.
  */
 const useTaskActions = ({ setTasks, onChanged }) => {
@@ -51,6 +53,10 @@ const useTaskActions = ({ setTasks, onChanged }) => {
 	}
 
 	const toggleDone = async (task) => {
+		if (task.kind === 'item') {
+			toggleItem(task)
+			return
+		}
 		if (task.isDone) {
 			reopen(task)
 			return
@@ -65,16 +71,45 @@ const useTaskActions = ({ setTasks, onChanged }) => {
 		}
 	}
 
-	const setDueDate = (task, dueDate) => updateTask(task, { dueDate }, { dueDate: dueDate ? `${dueDate}T00:00:00.000Z` : null })
+	// One checklist item, changed without touching the rest of its checklist.
+	const updateItem = async (row, changes) => {
+		const optimistic = { ...changes, ...('dueDate' in changes && { dueDate: changes.dueDate ? `${changes.dueDate}T00:00:00.000Z` : null }) }
+		const before = (row.myItems || []).find((item) => item._id === row.itemId) || {}
+		setTasks((current) => withItem(current, row.taskId, row.itemId, optimistic))
+		try {
+			await axiosInstance.patch(`/board/tasks/${row.taskId}/checklist/${row.itemId}`, changes, { offline: { response: { pending: true } } })
+			return true
+		} catch (error) {
+			setTasks((current) => withItem(current, row.taskId, row.itemId, Object.fromEntries(Object.keys(optimistic).map((key) => [key, before[key] ?? null]))))
+			toast.error(errorText(error, 'myTasks.updateError'))
+			return false
+		} finally {
+			afterChange()
+		}
+	}
+
+	const toggleItem = async (row) => {
+		const completed = !row.completed
+		if (await updateItem(row, { completed }) && completed) {
+			toast.success(t('myTasks.itemDoneToast', { item: row.title }), {
+				action: { label: t('myTasks.undo'), onClick: () => updateItem({ ...row, completed: true }, { completed: false }) },
+			})
+		}
+	}
+
+	const setDueDate = (task, dueDate) => (task.kind === 'item'
+		? updateItem(task, { dueDate })
+		: updateTask(task, { dueDate }, { dueDate: dueDate ? `${dueDate}T00:00:00.000Z` : null }))
 	const setPriority = (task, priority) => updateTask(task, { priority }, { priority })
 
-	const canToggle = (task) => (task.isDone ? Boolean(previousColumns[task._id]) : Boolean(task.doneColumnId))
-	const toggleHint = (task) => (task.isDone ? t('myTasks.reopenOnBoard') : t('myTasks.noDoneColumn'))
+	// An item on a finished card stays done with its card; otherwise items tick both ways.
+	const canToggle = (task) => (task.kind === 'item' ? !(task.isDone && !task.completed) : task.isDone ? Boolean(previousColumns[task._id]) : Boolean(task.doneColumnId))
+	const toggleHint = (task) => (task.kind === 'item' ? t('myTasks.itemOnDoneCard') : task.isDone ? t('myTasks.reopenOnBoard') : t('myTasks.noDoneColumn'))
 
 	const boardIdOf = (task) => task.column?.board?._id || task.column?.board
 	const openTask = (task) => {
 		const boardId = boardIdOf(task)
-		if (boardId) navigate(`/workspaces/${boardId}`, { state: { notificationTaskId: task._id } })
+		if (boardId) navigate(`/workspaces/${boardId}`, { state: { notificationTaskId: task.taskId || task._id } })
 	}
 	const openBoard = (task) => {
 		const boardId = boardIdOf(task)

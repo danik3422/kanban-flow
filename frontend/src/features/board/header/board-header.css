@@ -24,7 +24,7 @@
 .bh-person-button:hover, .bh-person-button[aria-expanded='true'] { z-index: 1; transform: translateY(-2px); }
 .bh-person-button:focus-visible { z-index: 1; outline: none; box-shadow: var(--ui-focus-ring); }
 .bh-person-more { background: var(--ui-surface-3); }
-.bh-filter.is-active { border-color: var(--ui-accent); background: var(--ui-accent-soft); color: var(--ui-accent-soft-text); }
+.bh-filter.is-active, .bh-mine.is-active { border-color: var(--ui-accent); background: var(--ui-accent-soft); color: var(--ui-accent-soft-text); }
 .bh-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--ui-radius-full); background: var(--ui-accent); color: #fff; font-size: 11px; font-weight: 700; }
 
 /* On a board the search shrinks to an icon, so the board's own actions fit. */
@@ -37,8 +37,8 @@
 	.app-topbar--board .app-search-trigger__text { display: inline; flex: 1; text-align: left; }
 }
 @media (max-width: 1180px) {
-	.bh-filter .bh-label, .bh-visibility span { display: none; }
-	.bh-filter { padding-inline: 10px; }
+	.bh-filter .bh-label, .bh-mine .bh-label, .bh-visibility span { display: none; }
+	.bh-filter, .bh-mine { padding-inline: 10px; }
 }
 @media (max-width: 900px) {
 	.bh-share .bh-label { display: none; }
@@ -49,11 +49,14 @@
 	/* Phones: the name gets the room; search and a healthy live dot step aside. */
 	.app-topbar--board .app-search-trigger, .app-topbar--board .app-live--connected { display: none; }
 	.bh-name { flex: 0 1 auto; max-width: none; padding: 0 4px; font-size: var(--ui-text-md); }
-	.bh-star, .bh-visibility, .bh-share { display: none; }
+	/* "Mine" lives in the filter sheet here, so the board name keeps its room. */
+	.bh-star, .bh-visibility, .bh-share, .bh-mine { display: none; }
 	.bh-phone-only { display: inline-grid; }
 	.bh-actions { gap: 2px; margin-right: 0; }
-	.bh-filter { width: 40px; height: 40px; padding: 0; border-color: transparent; background: transparent; box-shadow: none; justify-content: center; position: relative; }
+	.bh-filter, .bh-mine { width: 40px; height: 40px; padding: 0; border-color: transparent; background: transparent; box-shadow: none; justify-content: center; position: relative; }
 	.bh-filter .bh-count { position: absolute; top: 2px; right: 0; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10px; }
+	/* Still shows when it is on, as on wider screens. */
+	.bh-filter.is-active, .bh-mine.is-active { background: var(--ui-accent-soft); color: var(--ui-accent-soft-text); }
 }
 
 /* Share dialog */
@@ -168,6 +171,13 @@
 .bh-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .bh-label-chip::before { content: ''; flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: var(--label); }
 .bh-filter__shortcuts { font-size: var(--ui-text-xs); }
+/* Saved filters: a chip to bring one back, a small cross to forget it. */
+.bh-saved-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 var(--ui-space-2); padding: 0; list-style: none; }
+.bh-saved { display: inline-flex; align-items: center; gap: 2px; }
+.bh-saved__chip { gap: 6px; max-width: 220px; }
+.bh-saved__chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bh-saved-form { display: flex; align-items: center; gap: 6px; }
+.bh-saved-form .ui-field, .bh-saved-form .ui-input { flex: 1; min-width: 0; }
 .bh-filter-footer { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-3); width: 100%; }
 .bh-filter-footer__count { color: var(--ui-text-2); font-size: var(--ui-text-sm); font-weight: 600; }
 @media (max-width: 720px) {

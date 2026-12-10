@@ -14,6 +14,8 @@ import { recordBoardActivity } from '../../services/boardActivity.service.js'
 import { forgetListInRules } from '../../services/boardCleanup.service.js'
 import { lockColumns } from '../../services/columnLock.service.js'
 import { cardImageUrls, releaseCardImages } from '../../services/cardFiles.service.js'
+import { notifyUnblockedByMoves, releaseLinksTo } from '../../services/cardLinks.service.js'
+import { copyChecklist } from '../../services/checklist.service.js'
 import { boardCardLimitMessage, boardListLimitMessage, columnCardLimitMessage, exceedsBoardCardLimit, MAX_COLUMNS_PER_BOARD, MAX_TASKS_PER_COLUMN } from '../../services/limits.service.js'
 
 // Lists (columns) of a board, and loading a board's lists with their cards.
@@ -389,11 +391,12 @@ export const deleteColumn = async (req, res) => {
 		}
 		const images = await cardImageUrls({ column: columnId })
 		let rulesTurnedOff = 0
+		let taskIds = []
 		const session = await mongoose.startSession()
 		let activity
 		try {
 			await session.withTransaction(async () => {
-				const taskIds = await Task.find({ column: columnId }).setOptions({ withArchived: true }).distinct('_id').session(session)
+				taskIds = await Task.find({ column: columnId }).setOptions({ withArchived: true }).distinct('_id').session(session)
 				await Task.deleteMany({ column: columnId }, { session })
 				await TaskActivity.deleteMany({ task: { $in: taskIds } }, { session })
 				await TimeEntry.deleteMany({ task: { $in: taskIds } }, { session })
@@ -429,6 +432,7 @@ export const deleteColumn = async (req, res) => {
 		emitBoardEvent(column.board.toString(), 'column:deleted', { columnId })
 		if (rulesTurnedOff) emitBoardEvent(column.board.toString(), 'board:rules-changed', {})
 		void releaseCardImages(images)
+		await releaseLinksTo(taskIds, board._id)
 
 		return res.status(200).json({ message: 'Column deleted successfully' })
 	} catch (error) {
@@ -456,7 +460,7 @@ const managedColumnContext = async (req, res) => {
 	return { column, board }
 }
 
-const COPIED_TASK_FIELDS = 'title description dueDate labels checklist priority assignees position'
+const COPIED_TASK_FIELDS = 'title description dueDate labels checklist priority assignees position blockedBy'
 
 /** Copy a list with all its cards, placed right after the original. */
 export const copyColumn = async (req, res) => {
@@ -486,9 +490,14 @@ export const copyColumn = async (req, res) => {
 			copy = created
 			const tasks = await Task.find({ column: column._id }).select(COPIED_TASK_FIELDS).sort({ position: 1, createdAt: 1 }).session(session).lean()
 			if (tasks.length) {
+				// A link between two cards of the list joins their copies; a link to a card
+				// elsewhere on the board stays.
+				const copyIds = new Map(tasks.map((task) => [task._id.toString(), new mongoose.Types.ObjectId()]))
 				await Task.insertMany(tasks.map(({ _id, ...task }, index) => ({
 					...task,
-					checklist: (task.checklist || []).map(({ _id: itemId, ...item }) => item),
+					_id: copyIds.get(_id.toString()),
+					checklist: copyChecklist(task.checklist),
+					blockedBy: (task.blockedBy || []).map((id) => copyIds.get(id.toString()) || id),
 					column: copy._id,
 					position: index,
 				})), { session })
@@ -550,6 +559,7 @@ export const moveColumnTasks = async (req, res) => {
 		emitBoardEvent(board._id.toString(), 'board:content-changed', { reason: 'cards-moved' })
 		res.status(200).json({ moved: tasks.length })
 		await runCardAutomations(tasks.map((task) => ({ boardId: board._id, taskId: task._id, events: [{ type: 'moved', column: target._id }], actor: req.user })))
+		await notifyUnblockedByMoves({ board, moves: tasks.map((task) => ({ taskId: task._id, from: column._id, to: target._id })), actorId: req.user._id })
 		return undefined
 	} catch (error) {
 		if (res.headersSent) return console.error('Error after moving column cards:', error)

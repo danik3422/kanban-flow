@@ -11,6 +11,8 @@ const TYPE_TONES = {
 	task_due_changed: 'amber',
 	list_card_added: 'accent',
 	task_updated: 'gray',
+	task_item_assigned: 'accent',
+	task_unblocked: 'accent',
 }
 
 const strong = (value) => `<strong>${esc(value)}</strong>`

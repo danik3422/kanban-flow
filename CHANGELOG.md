@@ -23,6 +23,16 @@ What changes for people who use or run KanbanHub. Self-hosters: read this before
   boards your work stays without your name. Boards you share with others are listed
   first, to hand over or delete.
 - In the planner, Alt + arrow keys move the focused card a day earlier or later.
+- Linked cards (card → Link): a card can wait for others or block them. While it waits for
+  a card that is not done it shows "Blocked", and its people hear when they can start.
+  Circles are refused. Links come along when a list or board is copied or exported.
+- Checklist items for people: give an item to someone on the board with a due date. It
+  shows up in their My tasks as its own row and can be ticked there. When a repeating
+  card comes back, its items keep their people and their dates move with the card.
+- "Mine" on the board (or Q) keeps only your cards, including cards where a checklist item
+  is yours. The filter can also keep only blocked cards.
+- Saved filters: save the board filter by name and bring it back with one click. They are
+  yours only and follow you to every device.
 
 ### Better
 - New cards are sent straight away instead of through the offline queue, so a new card

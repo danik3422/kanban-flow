@@ -18,6 +18,9 @@ const EMAIL_CATEGORY = {
 	task_due_changed: 'dueDates',
 	list_card_added: 'cardsCreated',
 	task_updated: 'cardsMoved',
+	// A checklist item for you is an assignment, like being added to a card.
+	task_item_assigned: null,
+	task_unblocked: 'cardsMoved',
 }
 
 // "Instantly" still has a ceiling; anything past it waits for the next digest.

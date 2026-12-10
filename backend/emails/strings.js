@@ -95,6 +95,8 @@ const STRINGS = {
 				task_due_changed: { title: 'Due date changed', subject: '“{task}” is now due {date}', eyebrow: 'Due date' },
 				list_card_added: { title: 'New card in {list}', subject: 'New card in {list}: “{task}”', eyebrow: 'Watched list' },
 				task_updated: { title: 'Card updated', subject: '“{task}” was updated', eyebrow: 'Card' },
+				task_item_assigned: { title: '{actor} gave you a checklist item', subject: '{actor} gave you an item on “{task}”', eyebrow: 'Checklist' },
+				task_unblocked: { title: 'Ready to start', subject: '“{task}” no longer waits for other cards', eyebrow: 'Unblocked' },
 			},
 		},
 		digest: {
@@ -200,6 +202,8 @@ const STRINGS = {
 				task_due_changed: { title: 'Термін змінено', subject: 'Новий термін «{task}»: {date}', eyebrow: 'Термін' },
 				list_card_added: { title: 'Нова картка в {list}', subject: 'Нова картка в {list}: «{task}»', eyebrow: 'Відстежуваний список' },
 				task_updated: { title: 'Картку оновлено', subject: '«{task}» оновлено', eyebrow: 'Картка' },
+				task_item_assigned: { title: '{actor}: пункт чекліста для вас', subject: '{actor}: пункт для вас у «{task}»', eyebrow: 'Чекліст' },
+				task_unblocked: { title: 'Можна починати', subject: '«{task}» більше нічого не чекає', eyebrow: 'Розблоковано' },
 			},
 		},
 		digest: {
@@ -305,6 +309,8 @@ const STRINGS = {
 				task_due_changed: { title: 'Срок изменён', subject: 'Новый срок «{task}»: {date}', eyebrow: 'Срок' },
 				list_card_added: { title: 'Новая карточка в {list}', subject: 'Новая карточка в {list}: «{task}»', eyebrow: 'Отслеживаемый список' },
 				task_updated: { title: 'Карточка обновлена', subject: '«{task}» обновлена', eyebrow: 'Карточка' },
+				task_item_assigned: { title: '{actor}: пункт чеклиста для вас', subject: '{actor}: пункт для вас в «{task}»', eyebrow: 'Чеклист' },
+				task_unblocked: { title: 'Можно начинать', subject: '«{task}» больше ничего не ждёт', eyebrow: 'Разблокировано' },
 			},
 		},
 		digest: {

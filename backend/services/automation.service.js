@@ -8,6 +8,8 @@ import Task from '../models/task.model.js'
 import TaskActivity from '../models/taskActivity.model.js'
 import User from '../models/user.model.js'
 import { getBoardRole, validateBoardAssignees } from './boardAccess.service.js'
+import { isFinishedCard, notifyUnblocked } from './cardLinks.service.js'
+import { finishedColumnIdsOf } from './finishedColumns.service.js'
 import { boardCardLimitMessage, exceedsBoardCardLimit, MAX_TASKS_PER_COLUMN } from './limits.service.js'
 import { lockColumns } from './columnLock.service.js'
 import { startNextInSeries, takeBackNextInSeries } from './repeatingCards.service.js'
@@ -233,7 +235,9 @@ const runCardRules = async ({ boardId, taskId, events, actor }) => {
 	}
 	const rules = found.filter((rule) => authors.has(String(rule.createdBy)))
 	if (!rules.length) return
-	const columns = await Column.find({ board: boardId }).select('title').lean()
+	const columns = await Column.find({ board: boardId }).select('title board position').lean()
+	// Finishing a card here (ticked, or moved into the last list) frees the cards waiting for it.
+	const finishedColumnIds = finishedColumnIdsOf(columns)
 	const fired = new Set()
 	let pending = events
 	let changed = false
@@ -248,9 +252,11 @@ const runCardRules = async ({ boardId, taskId, events, actor }) => {
 				let task = null
 				let fromTitle = ''
 				let result = null
+				let wasFinished = false
 				await mongoose.connection.transaction(async (session) => {
 					task = await Task.findById(taskId).session(session)
 					if (!task) return
+					wasFinished = isFinishedCard(task, finishedColumnIds)
 					fromTitle = columns.find((column) => same(column._id, task.column))?.title || ''
 					result = await applyCardActions({ rule, task, board, actor, columns, session })
 					if (result.done.length) await task.save({ session })
@@ -273,6 +279,9 @@ const runCardRules = async ({ boardId, taskId, events, actor }) => {
 					...(effects.moved && fromTitle !== toTitle && { fromColumn: fromTitle, toColumn: toTitle }),
 				})
 				if (effects.comment) await emitCommentCount(boardId, task._id)
+				if (!wasFinished && !effects.archived && isFinishedCard(task, finishedColumnIds)) {
+					await notifyUnblocked({ task, board, actorId: actor?._id || rule.createdBy })
+				}
 				if (effects.series === 'next') await startNextInSeries(task, boardId, actor || { _id: rule.createdBy, timezone: 'UTC' })
 				if (effects.series === 'back') await takeBackNextInSeries(task, boardId)
 				if (effects.assigned.length) {

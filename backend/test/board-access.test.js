@@ -464,7 +464,7 @@ describe('board access and invitation flow', () => {
 		const viewer = await createUser('public-viewer@example.com', 'Public viewer')
 		const board = await Board.create({ name: 'Public link room', createdBy: owner._id, visibility: 'public' })
 		const column = await Column.create({ board: board._id, title: 'Public column' })
-		await Task.create({ column: column._id, title: 'Visible card' })
+		await Task.create({ column: column._id, title: 'Visible card', checklist: [{ text: 'Step', assignee: owner._id }] })
 
 		const linkResponse = await request(app)
 			.post(`/api/board/boards/${board._id}/public-link`)
@@ -488,6 +488,7 @@ describe('board access and invitation flow', () => {
 		assert.equal(publicResponse.body.board.publicTokenVersion, undefined)
 		assert.equal(publicResponse.body.columns[0].board, undefined)
 		assert.equal(publicResponse.body.columns[0].tasks[0].assignees, undefined)
+		assert.deepEqual(Object.keys(publicResponse.body.columns[0].tasks[0].checklist[0]).sort(), ['_id', 'completed', 'dueDate', 'text'])
 		assert.equal(await BoardMember.exists({ board: board._id, user: viewer._id }), null)
 		assert.equal(
 			(await request(app)

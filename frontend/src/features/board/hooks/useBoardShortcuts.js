@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { translateCurrent } from '../../../i18n/translate'
 import { shortcutKey } from '../../../lib/shortcutKey'
+import { toggleMine } from '../model/cardFilter'
 
 /**
  * Board keyboard shortcuts (listed in ShortcutsDialog): arrows move focus between cards,
@@ -104,10 +105,7 @@ const useBoardShortcuts = (boardId, latest) => {
 				openFilter()
 			} else if (key === 'q' && meId) {
 				event.preventDefault()
-				setCardFilter((current) => {
-					const onlyMine = current.members.length === 1 && current.members[0] === meId
-					return { ...current, members: onlyMine ? [] : [meId] }
-				})
+				setCardFilter((current) => toggleMine(current, meId))
 			} else if (key === 'n') {
 				const columnId = (task && String(task.column)) || hoveredColumnId.current || grid()[0]?.id
 				if (!columnId) return

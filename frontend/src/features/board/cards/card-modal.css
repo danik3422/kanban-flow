@@ -74,9 +74,15 @@
 .cm-check:hover { background: var(--ui-surface-2); }
 .cm-check__text { flex: 1; min-width: 0; padding: 6px 4px; border: 0; background: none; color: var(--ui-text); font: inherit; text-align: left; overflow-wrap: anywhere; cursor: text; }
 .cm-check.is-done .cm-check__text { color: var(--ui-text-muted); text-decoration: line-through; }
-.cm-check__delete { opacity: 0; }
-.cm-check:hover .cm-check__delete, .cm-check__delete:focus-visible { opacity: 1; }
-@media (hover: none) { .cm-check__delete { opacity: 1; } }
+.cm-check__delete, .cm-check__assign { opacity: 0; }
+.cm-check:hover .cm-check__delete, .cm-check__delete:focus-visible, .cm-check:hover .cm-check__assign, .cm-check__assign:focus-visible { opacity: 1; }
+@media (hover: none) { .cm-check__delete, .cm-check__assign { opacity: 1; } }
+/* An item's person and due date, one button that changes them. */
+.cm-check__meta { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; padding: 2px; border: 0; border-radius: var(--ui-radius-full); background: none; color: inherit; font: inherit; cursor: pointer; }
+.cm-check__meta:disabled { cursor: default; }
+.cm-check__meta:focus-visible { outline: none; box-shadow: var(--ui-focus-ring); }
+.cm-check__due { display: inline-flex; align-items: center; gap: 4px; min-height: 22px; padding: 0 6px; border-radius: var(--ui-radius-sm); background: var(--ui-surface-2); color: var(--ui-text-2); font-size: var(--ui-text-xs); font-weight: 500; white-space: nowrap; }
+.cm-check.is-done .cm-check__due { text-decoration: line-through; }
 .cm-check__edit { display: flex; flex: 1; align-items: center; gap: 6px; }
 .cm-check-add { display: flex; flex-direction: column; gap: 6px; }
 
@@ -240,3 +246,16 @@
 .cm-repeat:focus-visible { outline: none; box-shadow: var(--ui-focus-ring); }
 .cc__pending { display: inline-flex; align-items: center; gap: 4px; color: var(--ui-link); font-size: var(--ui-text-xs); font-weight: 600; }
 .cc__rule { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; background: var(--ui-accent-soft); color: var(--ui-accent-soft-text); font-size: var(--ui-text-xs); font-weight: 600; }
+
+/* Linked cards: what this card waits for and what waits for it. */
+.cm-links__state { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 var(--ui-space-3); padding: 4px 10px; border-radius: var(--ui-radius-sm); background: var(--ui-warning-soft); color: var(--ui-warning-soft-text); font-size: var(--ui-text-sm); font-weight: 600; }
+.cm-links { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 var(--ui-space-3); padding: 0; list-style: none; }
+.cm-link { display: flex; align-items: center; gap: var(--ui-space-2); min-height: 44px; padding: 2px 4px; border-radius: var(--ui-radius-md); }
+.cm-link:hover { background: var(--ui-surface-2); }
+.cm-link__state { display: inline-grid; flex: 0 0 auto; place-items: center; width: 24px; color: var(--ui-warning-soft-text); }
+.cm-link.is-done .cm-link__state { color: var(--ui-success, var(--ui-accent)); }
+.cm-link__card { display: flex; flex: 1; flex-direction: column; min-width: 0; padding: 4px; border: 0; border-radius: var(--ui-radius-sm); background: none; color: var(--ui-text); font: inherit; text-align: left; cursor: pointer; }
+.cm-link__card:focus-visible { outline: none; box-shadow: var(--ui-focus-ring); }
+.cm-link__title { overflow-wrap: anywhere; font-weight: 500; }
+.cm-link.is-done .cm-link__title { color: var(--ui-text-muted); text-decoration: line-through; }
+.cm-link__card .cm-hint { font-size: var(--ui-text-xs); }

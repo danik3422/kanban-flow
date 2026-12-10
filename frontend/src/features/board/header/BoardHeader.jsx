@@ -1,4 +1,4 @@
-import { Check, ChevronDown, CircleUserRound, Filter, Layers, LockKeyhole, MoreHorizontal, Star, SquareKanban, UserPlus } from 'lucide-react'
+import { Check, ChevronDown, CircleUserRound, Filter, Layers, LockKeyhole, MoreHorizontal, Star, SquareKanban, UserPlus, UserRound } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useI18n } from '../../../i18n'
 import { Avatar, Badge, Button, IconButton, Menu } from '../../../ui'
@@ -171,8 +171,8 @@ const PersonButton = ({ person, onOpenProfile, onShowCards }) => {
 	)
 }
 
-/** Right side: who is on the board, Filter, Share and the board menu. */
-export const BoardActions = ({ people, filterCount, onFilter, onShare, onMenu, onOpenProfile, onShowCards }) => {
+/** Right side: who is on the board, My cards, Filter, Share and the board menu. */
+export const BoardActions = ({ people, filterCount, mineActive, onToggleMine, onFilter, onShare, onMenu, onOpenProfile, onShowCards }) => {
 	const { t } = useI18n()
 	const filtered = filterCount > 0
 	const shown = people.slice(0, 4)
@@ -186,6 +186,21 @@ export const BoardActions = ({ people, filterCount, onFilter, onShare, onMenu, o
 						<button type='button' className='bh-person-button bh-person-more' onClick={onShare} aria-label={t('boardHeader.morePeople', { count: hidden })}>+{hidden}</button>
 					)}
 				</div>
+			)}
+			{onToggleMine && (
+				// One press keeps only my cards (mine, or with a checklist item of mine); Q does the same.
+				<Button
+					variant='secondary'
+					size='sm'
+					className={cx('bh-mine', mineActive && 'is-active')}
+					icon={UserRound}
+					onClick={onToggleMine}
+					aria-pressed={mineActive}
+					aria-label={t('boardHeader.myCards')}
+					aria-keyshortcuts='Q'
+				>
+					<span className='bh-label'>{t('boardHeader.myCardsShort')}</span>
+				</Button>
 			)}
 			<Button
 				variant='secondary'

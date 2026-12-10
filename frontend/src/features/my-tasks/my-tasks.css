@@ -64,6 +64,7 @@
 .mt-row__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--ui-space-2); color: var(--ui-text-2); font-size: var(--ui-text-sm); }
 .mt-row__where { overflow: hidden; max-width: 100%; color: var(--ui-text-muted); white-space: nowrap; text-overflow: ellipsis; }
 .mt-row__checklist { display: inline-flex; align-items: center; gap: 4px; color: var(--ui-text-muted); font-size: var(--ui-text-xs); font-weight: 600; }
+.mt-row__parent { display: inline-flex; align-items: center; gap: 4px; min-width: 0; color: var(--ui-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mt-row__label { padding: 1px 8px; border-radius: var(--ui-radius-full); background: var(--ui-surface-3); color: var(--ui-text-2); font-size: var(--ui-text-xs); }
 .mt-row__people { flex: 0 0 auto; align-self: center; padding-right: var(--ui-space-3); }
 .mt-row.is-done .mt-row__meta, .mt-row.is-done .mt-row__people { opacity: 0.7; }

@@ -1,4 +1,4 @@
-import { CheckSquare, ExternalLink, Image as ImageIcon, Link2, Paperclip, Pause, Pencil, Play, Plus, Timer, Trash2, X } from 'lucide-react'
+import { CalendarClock, CheckSquare, Clock3, ExternalLink, Image as ImageIcon, Link2, Paperclip, Pause, Pencil, Play, Plus, Timer, Trash2, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { useI18n } from '../../../i18n'
@@ -6,8 +6,10 @@ import { errorText, intlLocale } from '../../../i18n/translate'
 import { axiosInstance } from '../../../lib/axios'
 import { Avatar, Button, IconButton, Input } from '../../../ui'
 import { cx } from '../../../ui/utils'
-import { formatClock, formatDuration, parseDuration } from '../model/cardDisplay'
-import { getLocalDateKey } from '../../../lib/dueDate'
+import { dueTone, formatClock, formatDuration, parseDuration } from '../model/cardDisplay'
+import { formatDueDate, getDueDateKey, getLocalDateKey } from '../../../lib/dueDate'
+import CardPopover from './CardPopover'
+import { ChecklistItemPicker } from './CardPickers'
 import { relativeTime } from '../../../lib/relativeTime'
 import { assetUrl, cssUrl } from '../../../lib/runtimeConfig'
 
@@ -19,9 +21,16 @@ export const SectionHead = ({ icon: Icon, title, children }) => (
 	</div>
 )
 
-/** The checklist: tick, rename in place, delete, add; finished items can be hidden. */
-export const ChecklistSection = ({ items, canEdit, onChange, autoAdd, onAutoAddDone }) => {
-	const { t } = useI18n()
+const idOf = (value) => (value ? String(value._id || value) : '')
+
+/**
+ * The checklist: tick, rename in place, delete, add; finished items can be hidden.
+ * Each item can go to someone on the board with a day it is due, and then shows up in
+ * their My tasks.
+ */
+export const ChecklistSection = ({ items, people = [], canEdit, onChange, autoAdd, onAutoAddDone }) => {
+	const { t, language } = useI18n()
+	const [details, setDetails] = useState(null) // { id, index, anchor }
 	const [hideChecked, setHideChecked] = useState(false)
 	const [adding, setAdding] = useState(false)
 	const [draft, setDraft] = useState('')
@@ -31,7 +40,18 @@ export const ChecklistSection = ({ items, canEdit, onChange, autoAdd, onAutoAddD
 	const done = items.filter((item) => item.completed).length
 	const percent = items.length ? Math.round((done / items.length) * 100) : 0
 	const visible = items.map((item, index) => ({ item, index })).filter(({ item }) => !hideChecked || !item.completed)
-	const save = (next) => onChange(next.map(({ _id, text, completed }) => ({ ...(_id && { _id }), text, completed: Boolean(completed) })))
+	const save = (next) => onChange(next.map(({ _id, text, completed, assignee, dueDate }) => ({
+		...(_id && { _id }),
+		text,
+		completed: Boolean(completed),
+		assignee: idOf(assignee) || null,
+		dueDate: getDueDateKey(dueDate) || null,
+	})))
+	const personOf = (item) => people.find((person) => String(person._id) === idOf(item.assignee))
+	// The open item is found again by id (the list can change while the panel is open).
+	const detailIndex = details ? items.findIndex((item, index) => (details.id ? String(item._id) === details.id : index === details.index)) : -1
+	const detailItem = detailIndex >= 0 ? items[detailIndex] : null
+	const changeItem = (fields) => save(items.map((entry, position) => (position === detailIndex ? { ...entry, ...fields } : entry)))
 	const add = (event) => {
 		event.preventDefault()
 		const text = draft.trim()
@@ -74,6 +94,13 @@ export const ChecklistSection = ({ items, canEdit, onChange, autoAdd, onAutoAddD
 						) : (
 							<>
 								<button type='button' className='cm-check__text' disabled={!canEdit} onClick={() => { setEditing(index); setEditText(item.text) }} data-i18n-ignore>{item.text}</button>
+								<ItemMeta
+									item={item}
+									person={personOf(item)}
+									language={language}
+									canEdit={canEdit}
+									onOpen={(anchor) => setDetails({ id: item._id ? String(item._id) : null, index, anchor })}
+								/>
 								{canEdit && <IconButton className='cm-check__delete' icon={Trash2} size='sm' label={t('card.deleteItem', { item: item.text })} onClick={() => save(items.filter((_, position) => position !== index))} />}
 							</>
 						)}
@@ -92,7 +119,34 @@ export const ChecklistSection = ({ items, canEdit, onChange, autoAdd, onAutoAddD
 				<Button variant='secondary' size='sm' icon={Plus} onClick={() => setAdding(true)}>{t('card.addItem')}</Button>
 			))}
 			{!items.length && !isAdding && <p className='cm-hint'>{t('card.checklistEmpty')}</p>}
+			<CardPopover open={Boolean(detailItem)} anchor={details?.anchor} onClose={() => setDetails(null)} title={detailItem ? t('card.item.title', { item: detailItem.text }) : ''}>
+				{detailItem && <ChecklistItemPicker people={people} assignee={idOf(detailItem.assignee)} dueDate={detailItem.dueDate} onChange={changeItem} />}
+			</CardPopover>
 		</section>
+	)
+}
+
+/**
+ * Who does an item and by when, beside its text. Without either, a small button (shown on
+ * hover, always on touch screens) sets them.
+ */
+const ItemMeta = ({ item, person, language, canEdit, onOpen }) => {
+	const { t } = useI18n()
+	const dueKey = getDueDateKey(item.dueDate)
+	const tone = dueKey ? dueTone({ dueDate: item.dueDate }, item.completed) : null
+	if (!person && !dueKey) {
+		return canEdit ? <IconButton className='cm-check__assign' icon={CalendarClock} size='sm' label={t('card.item.set', { item: item.text })} onClick={(event) => onOpen(event.currentTarget)} /> : null
+	}
+	const words = [person && t('card.item.assignedTo', { name: person.name || person.email }), dueKey && `${t('card.item.due')} ${formatDueDate(dueKey, undefined, intlLocale(language))}`].filter(Boolean).join(', ')
+	return (
+		<button type='button' className='cm-check__meta' disabled={!canEdit} onClick={(event) => onOpen(event.currentTarget)} aria-label={canEdit ? `${words}. ${t('card.item.change')}` : words}>
+			{dueKey && (
+				<span className={cx('cm-check__due', tone && `ct-due--${tone}`)}>
+					<Clock3 size={12} aria-hidden='true' />{formatDueDate(dueKey, undefined, intlLocale(language))}
+				</span>
+			)}
+			{person && <Avatar name={person.name || person.email} src={person.avatar} size={24} />}
+		</button>
 	)
 }
 

@@ -37,12 +37,19 @@ const taskSchema = new mongoose.Schema(
 			type: [String],
 			default: [],
 		},
+		// Each item can be a small task of its own: someone to do it and a day it is due.
+		// Items with an assignee show up in that person's "My tasks".
 		checklist: [
 			{
 				text: { type: String, required: true },
 				completed: { type: Boolean, default: false },
+				assignee: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+				dueDate: { type: Date, default: null },
 			},
 		],
+		// Cards on the same board this one waits for ("blocked by"); the other direction,
+		// "blocks", is read from the cards that list this one. See services/cardLinks.service.js.
+		blockedBy: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Task' }],
 		priority: {
 			type: String,
 			enum: ['none', 'low', 'medium', 'high', 'urgent'],
@@ -109,6 +116,9 @@ taskSchema.plugin(archivable)
 
 taskSchema.index({ column: 1, position: 1 })
 taskSchema.index({ assignees: 1 })
+// My tasks lists checklist items assigned to me; deleting a card frees the cards it blocked.
+taskSchema.index({ 'checklist.assignee': 1 }, { sparse: true })
+taskSchema.index({ blockedBy: 1 }, { sparse: true })
 taskSchema.index({ clientId: 1 }, { sparse: true })
 // Due-date reminders scan cards due in the next day; the calendar and my tasks read a
 // board's cards in a date window.

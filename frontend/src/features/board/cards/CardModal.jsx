@@ -1,4 +1,4 @@
-import { Archive, AlignLeft, CheckSquare, ChevronDown, Circle, CircleCheck, Clock3, Copy, Eye, EyeOff, Flag, Image as ImageIcon, LayoutTemplate, Link2, MessageSquare, MoreHorizontal, MoveRight, Paperclip, Plus, Tag, Trash2, UserPlus, Repeat } from 'lucide-react'
+import { Archive, AlignLeft, CheckSquare, ChevronDown, Circle, CircleCheck, Clock3, Copy, Eye, EyeOff, Flag, Image as ImageIcon, LayoutTemplate, Link2, MessageSquare, MoreHorizontal, MoveRight, Paperclip, Plus, Tag, Trash2, UserPlus, Repeat, Waypoints } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import useIsPhone from '../../../hooks/useIsPhone'
 import { useI18n } from '../../../i18n'
@@ -15,6 +15,7 @@ import CardPopover from './CardPopover'
 import { AttachmentPicker, CopyCardPicker, CoverPicker, DatesPicker, LabelsPicker, MembersPicker, MoveCardPicker } from './CardPickers'
 import { AttachmentsSection, ChecklistSection, SectionHead, TimeSection } from './CardSections'
 import SaveTemplatePicker from '../templates/SaveTemplatePicker'
+import { LinkCardPicker, LinksSection } from './CardLinks'
 import './card-modal.css'
 import { cssUrl } from '../../../lib/runtimeConfig'
 
@@ -148,10 +149,13 @@ const CardModal = ({
 	onCopyLink,
 	onSaveTemplate,
 	taskTitleOf,
+	linkIndex,
+	onOpenCard,
+	onPatchCard,
 }) => {
 	const { t, language } = useI18n()
 	const isPhone = useIsPhone()
-	const [picker, setPicker] = useState(null) // labels | dates | members | attachment | cover | copy | move | template
+	const [picker, setPicker] = useState(null) // labels | dates | members | attachment | links | cover | copy | move | template
 	const [pickerView, setPickerView] = useState(null)
 	const [showComments, setShowComments] = useState(() => !window.matchMedia('(max-width: 720px)').matches)
 	const [addChecklist, setAddChecklist] = useState(false)
@@ -196,6 +200,7 @@ const CardModal = ({
 		copy: t('card.copy'),
 		move: t('card.move'),
 		template: t('templates.saveTitle'),
+		links: t('card.links.add'),
 	}[picker]
 
 	const dateText = [task.startDate && formatDueDate(task.startDate, { day: 'numeric', month: 'short' }, locale), task.dueDate && formatDueDate(task.dueDate, { day: 'numeric', month: 'short', year: 'numeric' }, locale)].filter(Boolean).join(' – ')
@@ -206,6 +211,7 @@ const CardModal = ({
 		{ key: 'checklist', icon: CheckSquare, label: t('card.checklist') },
 		{ key: 'members', icon: UserPlus, label: t('card.members') },
 		{ key: 'attachment', icon: Paperclip, label: t('card.attachment') },
+		...(linkIndex ? [{ key: 'links', icon: Waypoints, label: t('card.links.button') }] : []),
 	]
 
 	const listMenu = (
@@ -351,8 +357,9 @@ const CardModal = ({
 
 			<DescriptionSection value={task.description} canEdit={canEdit} onSave={(description) => onPatch({ description })} />
 			{(task.checklist?.length > 0 || addChecklist) && (
-				<ChecklistSection items={task.checklist || []} canEdit={canEdit} autoAdd={addChecklist} onAutoAddDone={() => setAddChecklist(false)} onChange={(checklist) => onPatch({ checklist })} />
+				<ChecklistSection items={task.checklist || []} people={people} canEdit={canEdit} autoAdd={addChecklist} onAutoAddDone={() => setAddChecklist(false)} onChange={(checklist) => onPatch({ checklist })} />
 			)}
+			{linkIndex && <LinksSection task={task} index={linkIndex} canEdit={canEdit} onAdd={opener('links')} onOpenCard={onOpenCard} onPatchCard={onPatchCard} />}
 			{task.attachments?.length > 0 && (
 				<AttachmentsSection
 					attachments={task.attachments}
@@ -413,6 +420,18 @@ const CardModal = ({
 				{picker === 'cover' && <CoverPicker cover={cover} images={images} onChange={(next) => onPatch({ cover: next })} onUpload={uploads ? onUploadCover : undefined} />}
 				{picker === 'copy' && <CopyCardPicker task={task} columns={columns} onCopy={async (payload) => { const ok = await onCopy(payload); if (ok) close() }} />}
 				{picker === 'template' && <SaveTemplatePicker task={task} onSave={async (name) => { if (await onSaveTemplate(name)) close() }} />}
+				{picker === 'links' && linkIndex && (
+					<LinkCardPicker
+						task={task}
+						index={linkIndex}
+						onLink={async (direction, other) => {
+							close()
+							const idOf = (value) => String(value?._id || value)
+							if (direction === 'waitsFor') await onPatchCard(task, { blockedBy: [...(task.blockedBy || []).map(idOf), idOf(other)] })
+							else await onPatchCard(other, { blockedBy: [...(other.blockedBy || []).map(idOf), idOf(task)] })
+						}}
+					/>
+				)}
 				{picker === 'move' && <MoveCardPicker task={task} columns={columns} onMove={(columnId, index) => { onMove(columnId, index); close() }} />}
 			</CardPopover>
 

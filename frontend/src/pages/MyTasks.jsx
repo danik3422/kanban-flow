@@ -2,6 +2,7 @@ import { ChevronDown, ClipboardList, Flag, KanbanSquare, PartyPopper, RotateCcw,
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import MyTaskRow from '../features/my-tasks/MyTaskRow'
+import { myTaskRows } from '../features/my-tasks/myTaskRows'
 import '../features/my-tasks/my-tasks.css'
 import AppSidebar from '../app/shell/AppSidebar'
 import AppTopbar from '../app/shell/AppTopbar'
@@ -151,8 +152,10 @@ const MyTasks = () => {
 	})
 
 	const todayKey = getLocalDateKey()
-	const openTasks = useMemo(() => tasks.filter((task) => !isDone(task)), [tasks])
-	const doneTasks = useMemo(() => tasks.filter(isDone).sort(byDueThenPriority), [tasks])
+	// My cards and my checklist items, each a row.
+	const rows = useMemo(() => myTaskRows(tasks), [tasks])
+	const openTasks = useMemo(() => rows.filter((task) => !isDone(task)), [rows])
+	const doneTasks = useMemo(() => rows.filter(isDone).sort(byDueThenPriority), [rows])
 	const counts = {
 		open: openTasks.length,
 		overdue: openTasks.filter((task) => dateSection(task, todayKey) === 'overdue').length,
@@ -186,7 +189,7 @@ const MyTasks = () => {
 						onOpen={openTask}
 						onOpenBoard={openBoard}
 						onDueChange={changeDueDate}
-						onPriorityChange={changePriority}
+						onPriorityChange={task.kind === 'item' ? undefined : changePriority}
 					/>
 				)
 			})}
@@ -205,7 +208,7 @@ const MyTasks = () => {
 		body = <ul className='mt-list mt-card' role='status' aria-label={t('myTasks.loading')}>{[0, 1, 2, 3].map((index) => <RowSkeleton key={index} />)}</ul>
 	} else if (loadError) {
 		body = <EmptyState icon={RotateCcw} tone='danger' title={loadError} action={<Button variant='secondary' icon={RotateCcw} onClick={() => { setIsLoading(true); setReloadKey((key) => key + 1) }}>{t('common.retry')}</Button>} />
-	} else if (!tasks.length) {
+	} else if (!rows.length) {
 		body = hasFilters ? (
 			<EmptyState icon={SearchX} title={t('myTasks.noMatchTitle')} action={<Button variant='secondary' onClick={clearFilters}>{t('myTasks.reset')}</Button>} />
 		) : (

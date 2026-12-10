@@ -6,9 +6,10 @@ import { boardUpdateData } from '../../models/board.model.js'
 import BoardMember from '../../models/boardMember.model.js'
 import Column from '../../models/column.model.js'
 import Notification from '../../models/notification.model.js'
-import Task from '../../models/task.model.js'
+import SavedFilter from '../../models/savedFilter.model.js'
 import { ensureBoardAccess } from '../../services/boardAccess.service.js'
 import { recordBoardActivity } from '../../services/boardActivity.service.js'
+import { forgetPersonOnCards } from '../../services/boardLifecycle.service.js'
 
 // People on a board: the member list, role changes and removal.
 
@@ -166,11 +167,7 @@ export const removeBoardMember = async (req, res) => {
 				const columnIds = await Column.find({ board: board._id }).setOptions({ withArchived: true }).distinct('_id').session(session)
 				await BoardMember.deleteMany({ board: board._id, user: removedUserId }, { session })
 				await Notification.deleteMany({ user: removedUserId, board: board._id }, { session })
-				await Task.updateMany(
-					{ column: { $in: columnIds } },
-					{ $pull: { assignees: removedUserId, watchers: removedUserId } },
-					{ session },
-				)
+				await forgetPersonOnCards(columnIds, removedUserId, session)
 				await Column.updateMany({ board: board._id }, { $pull: { watchers: removedUserId } }, { session })
 				await BoardInvite.deleteMany({
 					board: board._id,
@@ -181,6 +178,7 @@ export const removeBoardMember = async (req, res) => {
 				// Invites carry the inviter's authority, as on demotion: the removed person's own
 				// pending invites must not let them (or a second account) back in.
 				await BoardInvite.deleteMany({ board: board._id, createdBy: removedUserId, usedAt: null }, { session })
+				await SavedFilter.deleteMany({ board: board._id, user: removedUserId }, { session })
 				activity = await recordBoardActivity({
 					boardId: board._id,
 					userId: req.user._id,

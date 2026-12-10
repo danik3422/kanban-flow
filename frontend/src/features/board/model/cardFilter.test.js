@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { activeFilterCount, boardLabels, EMPTY_FILTER, matchesCardFilter, NO_MEMBER, toggleIn } from './cardFilter.js'
+import { activeFilterCount, boardLabels, EMPTY_FILTER, matchesCardFilter, NO_MEMBER, normalizeFilter, sameFilter, toggleIn, toggleMine } from './cardFilter.js'
 
 const now = new Date(2026, 9, 18, 12)
 const card = (fields) => ({ title: 'Card', labels: [], assignees: [], priority: 'none', dueDate: null, ...fields })
@@ -53,5 +53,27 @@ describe('card filter', () => {
 		assert.deepEqual(boardLabels([{ tasks: [card({ labels: ['B', 'A'] }), card({ labels: ['B'] })] }]), ['B', 'A'])
 		assert.deepEqual(toggleIn(['a'], 'b'), ['a', 'b'])
 		assert.deepEqual(toggleIn(['a', 'b'], 'a'), ['b'])
+	})
+})
+
+describe('card filter: blocked cards, checklist people, saved filters', () => {
+	it('keeps only blocked cards when asked', () => {
+		assert.equal(matchesCardFilter(card({}), filter({ blocked: true }), { now, blocked: true }), true)
+		assert.equal(matchesCardFilter(card({}), filter({ blocked: true }), { now, blocked: false }), false)
+		assert.equal(activeFilterCount(filter({ blocked: true })), 1)
+	})
+
+	it('counts someone with a checklist item as on the card', () => {
+		const task = card({ checklist: [{ text: 'Proofread', assignee: 'ana' }] })
+		assert.equal(matchesCardFilter(task, filter({ members: ['ana'] }), { now }), true)
+		assert.equal(matchesCardFilter(task, filter({ members: [NO_MEMBER] }), { now }), true)
+	})
+
+	it('compares filters whatever the order, and toggles "mine"', () => {
+		assert.equal(sameFilter(filter({ labels: ['a', 'b'] }), { labels: ['b', 'a'] }), true)
+		assert.equal(sameFilter(filter({ labels: ['a'] }), filter({ labels: ['a'], blocked: true })), false)
+		assert.deepEqual(toggleMine(filter({ labels: ['a'] }), 'me'), filter({ labels: ['a'], members: ['me'] }))
+		assert.deepEqual(toggleMine(filter({ members: ['me', 'ana'] }), 'me').members, ['ana'])
+		assert.deepEqual(normalizeFilter({ text: 'x' }), filter({ text: 'x' }))
 	})
 })

@@ -118,7 +118,10 @@ export const getPublicBoard = async (req, res) => {
 			viewer: { isMember: Boolean(isMember) },
 			columns: columns.map(({ board: _board, ...column }) => ({
 				...column,
-				tasks: tasks.filter((task) => task.column.toString() === column._id.toString()),
+				// No people on the public page: checklist items keep their text, tick and date only.
+				tasks: tasks
+					.filter((task) => task.column.toString() === column._id.toString())
+					.map((task) => ({ ...task, checklist: (task.checklist || []).map(({ _id, text, completed, dueDate }) => ({ _id, text, completed, dueDate })) })),
 			})),
 		})
 	} catch (error) {

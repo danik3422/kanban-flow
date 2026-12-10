@@ -432,3 +432,45 @@ export const MoveCardPicker = ({ task, columns, onMove }) => {
 		</form>
 	)
 }
+
+/**
+ * Who does a checklist item and by when. Each choice saves at once; choosing the same
+ * person again takes the item back from them.
+ */
+export const ChecklistItemPicker = ({ people, assignee, dueDate, onChange }) => {
+	const { t } = useI18n()
+	const today = getLocalDateKey()
+	const due = getDueDateKey(dueDate)
+	const quick = [['today', today], ['tomorrow', addDaysToKey(today, 1)], ['nextWeek', addDaysToKey(today, 7)]]
+	return (
+		<div className='cp-stack'>
+			<h4 className='cp-section'>{t('card.item.who')}</h4>
+			<ul className='cp-list'>
+				{people.map((person) => {
+					const on = String(person._id) === String(assignee || '')
+					return (
+						<li key={person._id}>
+							<button type='button' className={cx('cp-person', on && 'is-on')} aria-pressed={on} onClick={() => onChange({ assignee: on ? null : String(person._id) })}>
+								<Avatar name={person.name} src={person.avatar} size={30} />
+								<span className='cp-person__text' data-i18n-ignore>
+									<span>{person.name}{person.isMe && <span className='cp-hint'> · {t('boardHeader.you')}</span>}</span>
+								</span>
+								{on && <Check size={16} className='cp-person__check' aria-hidden='true' />}
+							</button>
+						</li>
+					)
+				})}
+			</ul>
+			<h4 className='cp-section'>{t('card.item.when')}</h4>
+			<div className='cp-quick'>
+				{quick.map(([key, value]) => (
+					<button key={key} type='button' className={cx('ui-chip', due === value && 'is-on')} aria-pressed={due === value} onClick={() => onChange({ dueDate: value })}>{t(`card.${key}`)}</button>
+				))}
+			</div>
+			<div className='cp-date-row'>
+				<input type='date' className='ui-control' value={due} onChange={(event) => onChange({ dueDate: event.target.value || null })} aria-label={t('card.item.dueDate')} />
+				{due && <Button variant='ghost' size='sm' onClick={() => onChange({ dueDate: null })}>{t('card.item.clearDate')}</Button>}
+			</div>
+		</div>
+	)
+}

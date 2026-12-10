@@ -14,7 +14,11 @@ const taskFields = {
 		_id: objectId.optional(),
 		text: z.string().trim().min(1).max(300),
 		completed: z.boolean().default(false),
+		assignee: objectId.nullable().optional(),
+		dueDate: z.union([z.iso.date(), z.iso.datetime({ offset: true }), z.literal(''), z.null()])
+			.transform((value) => value || null).optional(),
 	})).max(100),
+	blockedBy: z.array(objectId).max(20),
 	position,
 	priority: taskPriority,
 	startDate: z.union([z.iso.date(), z.iso.datetime({ offset: true }), z.literal(''), z.null()])
@@ -44,6 +48,13 @@ const taskFields = {
 		z.null(),
 	]),
 }
+
+// One checklist item changed on its own (from My tasks, or ticking it on the card).
+export const checklistItemSchema = z.object({
+	completed: z.boolean().optional(),
+	assignee: objectId.nullable().optional(),
+	dueDate: taskFields.checklist.element.shape.dueDate,
+}).refine((value) => Object.keys(value).length > 0, 'Nothing to change')
 
 export const reorderTasksSchema = z.object({
 	columns: z.array(z.object({

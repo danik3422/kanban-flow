@@ -55,6 +55,7 @@ html[data-theme='dark'] .ct-label { background: color-mix(in srgb, var(--label) 
 .ct-icon-badge { padding: 0 3px; }
 .ct-badge--done { background: var(--ui-success-soft); color: var(--ui-success-soft-text); }
 .ct-due--overdue { background: var(--ui-danger-soft); color: var(--ui-danger-soft-text); font-weight: 600; }
+.ct-blocked { background: var(--ui-warning-soft); color: var(--ui-warning-soft-text); font-weight: 600; }
 .ct-due--today, .ct-due--soon { background: var(--ui-warning-soft); color: var(--ui-warning-soft-text); font-weight: 600; }
 .ct-due--done { background: var(--ui-success-soft); color: var(--ui-success-soft-text); }
 .ct-priority { padding: 0 7px 0 6px; font-weight: 600; }

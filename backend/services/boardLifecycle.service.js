@@ -8,6 +8,7 @@ import BoardMember from '../models/boardMember.model.js'
 import BoardRule from '../models/boardRule.model.js'
 import Column from '../models/column.model.js'
 import Notification from '../models/notification.model.js'
+import SavedFilter from '../models/savedFilter.model.js'
 import Task from '../models/task.model.js'
 import TaskActivity from '../models/taskActivity.model.js'
 import TimeEntry from '../models/timeEntry.model.js'
@@ -37,6 +38,7 @@ export const deleteBoardForGood = async (board, actorId) => {
 		await BoardInvite.deleteMany({ board: boardId }, { session })
 		await BoardActivity.deleteMany({ board: boardId }, { session })
 		await BoardRule.deleteMany({ board: boardId }, { session })
+		await SavedFilter.deleteMany({ board: boardId }, { session })
 		await Board.deleteOne({ _id: boardId }, { session })
 	})
 	for (const memberId of memberIds) {
@@ -47,9 +49,19 @@ export const deleteBoardForGood = async (board, actorId) => {
 	void releaseCardImages(images)
 }
 
+/** Takes a person off every card of a board: assignee, watcher and checklist items. */
+export const forgetPersonOnCards = async (columnIds, userId, session) => {
+	await Task.updateMany({ column: { $in: columnIds } }, { $pull: { assignees: userId, watchers: userId } }, { session })
+	await Task.updateMany(
+		{ column: { $in: columnIds }, 'checklist.assignee': userId },
+		{ $set: { 'checklist.$[item].assignee': null } },
+		{ arrayFilters: [{ 'item.assignee': userId }], session },
+	)
+}
+
 /**
  * Takes a person off a board they do not own: membership, their notifications from it,
- * invites they made, and their place on cards and lists (assignee, watcher).
+ * invites they made, and their place on cards and lists (assignee, watcher, checklist items).
  */
 export const removePersonFromBoard = async (board, user, { action = 'left', details = 'left this board', reason = 'left-board' } = {}) => {
 	const userId = user._id
@@ -59,7 +71,8 @@ export const removePersonFromBoard = async (board, user, { action = 'left', deta
 		await BoardMember.deleteMany({ board: board._id, user: userId }, { session })
 		await Notification.deleteMany({ user: userId, board: board._id }, { session })
 		await BoardInvite.deleteMany({ board: board._id, createdBy: userId, usedAt: null }, { session })
-		await Task.updateMany({ column: { $in: columnIds } }, { $pull: { assignees: userId, watchers: userId } }, { session })
+		await SavedFilter.deleteMany({ board: board._id, user: userId }, { session })
+		await forgetPersonOnCards(columnIds, userId, session)
 		await Column.updateMany({ board: board._id }, { $pull: { watchers: userId } }, { session })
 		activity = await recordBoardActivity({
 			boardId: board._id,

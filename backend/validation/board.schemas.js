@@ -128,7 +128,10 @@ const importCard = z.object({
 	startDate: importDate,
 	priority: z.enum(['none', 'low', 'medium', 'high', 'urgent']).optional(),
 	labels: z.array(z.string().trim().min(1).max(40)).max(20).optional(),
-	checklist: z.array(z.object({ text: z.string().trim().min(1).max(300), completed: z.boolean().default(false) })).max(100).optional(),
+	checklist: z.array(z.object({ text: z.string().trim().min(1).max(300), completed: z.boolean().default(false), dueDate: importDate })).max(100).optional(),
+	// Links between cards: each card's ref within the file, and the refs it waits for.
+	ref: z.string().max(64).optional(),
+	blockedBy: z.array(z.string().max(64)).max(20).optional(),
 	completed: z.boolean().optional(),
 	archived: z.boolean().optional(),
 	estimateMinutes: z.number().int().min(0).max(100000).optional(),
@@ -166,4 +169,17 @@ export const importBoardSchema = z.object({
 		priority: z.enum(['none', 'low', 'medium', 'high', 'urgent']).optional(),
 		estimateMinutes: z.number().int().min(0).max(100000).optional(),
 	})).max(30).default([]),
+})
+
+// A board filter someone saved under a name (the app's card filter, as it is).
+export const savedFilterSchema = z.object({
+	name: z.string().trim().min(1, 'Give the filter a name').max(40),
+	filter: z.object({
+		text: z.string().max(200).default(''),
+		members: z.array(z.union([objectId, z.literal('none')])).max(50).default([]),
+		due: z.array(z.enum(['overdue', 'today', 'week', 'none'])).max(4).default([]),
+		priority: z.array(z.enum(['urgent', 'high', 'medium', 'low', 'none'])).max(5).default([]),
+		labels: z.array(z.string().trim().min(1).max(40)).max(20).default([]),
+		blocked: z.boolean().default(false),
+	}),
 })

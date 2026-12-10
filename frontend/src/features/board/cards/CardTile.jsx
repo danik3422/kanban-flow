@@ -1,4 +1,4 @@
-import { AlertCircle, AlignLeft, CheckSquare, Circle, CircleCheck, Clock3, CloudUpload, Eye, Flag, MessageSquare, Paperclip, Repeat, Timer } from 'lucide-react'
+import { AlertCircle, AlignLeft, CheckSquare, Circle, CircleCheck, Clock3, CloudUpload, Eye, Flag, Lock, MessageSquare, Paperclip, Repeat, Timer } from 'lucide-react'
 import { memo, useEffect, useId, useState } from 'react'
 import { useI18n } from '../../../i18n'
 import { intlLocale } from '../../../i18n/translate'
@@ -21,10 +21,10 @@ const LiveClock = ({ since, base = 0 }) => {
 
 /**
  * A card on the board: its cover, labels, title and what is going on with it
- * (dates, checklist, comments, attachments, time, people). The round button marks
- * it complete without opening it.
+ * (dates, checklist, comments, attachments, time, people, and whether it waits for
+ * another card). The round button marks it complete without opening it.
  */
-const CardTile = ({ task, boardLabels, done, meId, canEdit, isDragSource, isFilteredOut, onOpen, onToggleComplete, onPointerDown }) => {
+const CardTile = ({ task, boardLabels, done, meId, canEdit, isDragSource, isFilteredOut, blocked = false, onOpen, onToggleComplete, onPointerDown }) => {
 	const { t, language } = useI18n()
 	const units = { h: t('card.units.h'), m: t('card.units.m') }
 	const complete = Boolean(task.completed)
@@ -46,6 +46,11 @@ const CardTile = ({ task, boardLabels, done, meId, canEdit, isDragSource, isFilt
 	const badges = (
 		// The spaces between badges are not shown (flex) but keep their words apart for screen readers.
 		<div className='ct-badges' id={detailsId}>
+			{/* Waiting for an open card: an icon and a word, not only a colour. */}
+			{blocked && !complete && !done && (
+				<span className='ct-badge ct-blocked' title={t('card.links.blockedHint')}><Lock size={12} aria-hidden='true' />{t('card.links.blocked')}</span>
+			)}
+			{' '}
 			{task.priority && task.priority !== 'none' && (
 				<span className={`ct-badge ct-priority ct-priority--${task.priority}`}><Flag size={12} aria-hidden='true' />{t(`myTasks.priority.${task.priority}`)}</span>
 			)}
