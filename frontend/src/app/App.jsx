@@ -11,6 +11,7 @@ import Toaster from '../ui/Toaster'
 
 import AppLoader from './AppLoader'
 import OfflineBanner from './OfflineBanner'
+import UpdateNotice from '../features/whats-new/UpdateNotice'
 import { preloadGuideContent } from '../features/guide/guideContent'
 import { axiosInstance } from '../lib/axios'
 // Page chunks, keyed so the one for the opened address can start downloading
@@ -187,6 +188,7 @@ export const App = () => {
 		<>
 			<Toaster />
 			<OfflineBanner />
+			<UpdateNotice />
 			<Suspense fallback={<AppLoader page />}>
 			<Routes key={routesKey}>
 				{needsVerification ? (

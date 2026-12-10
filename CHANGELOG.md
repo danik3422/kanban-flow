@@ -3,6 +3,8 @@
 What changes for people who use or run KanbanHub. Self-hosters: read this before
 `git pull`; a **Migration** line names any command to run after updating
 (`docker compose exec app npm run <name>`; every migration is safe to run twice).
+A release people will notice also gets an entry in
+`frontend/src/features/whats-new/releases.js`, shown in the app once after the update.
 
 ## Unreleased
 
@@ -33,6 +35,9 @@ What changes for people who use or run KanbanHub. Self-hosters: read this before
   is yours. The filter can also keep only blocked cards.
 - Saved filters: save the board filter by name and bring it back with one click. They are
   yours only and follow you to every device.
+- What's new: after an update the app tells what changed, once, and the account menu
+  shows it again any time. A page left open while a new version is installed offers to
+  reload; changes made offline are kept.
 
 ### Better
 - New cards are sent straight away instead of through the offline queue, so a new card

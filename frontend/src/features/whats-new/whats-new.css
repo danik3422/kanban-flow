@@ -1,0 +1,40 @@
+/* "What's new": the release notes dialog opened after an update. */
+.whats-new { --modal-width: 560px; }
+.whats-new__spark { flex: 0 0 auto; color: var(--ui-link); }
+.whats-new .ui-modal__heading:has(.whats-new__spark) { display: grid; grid-template-columns: auto 1fr; column-gap: var(--ui-space-2); align-items: center; }
+.whats-new .ui-modal__heading .ui-modal__description { grid-column: 1 / -1; }
+
+.whats-new__release + .whats-new__release { margin-top: var(--ui-space-5); padding-top: var(--ui-space-5); border-top: 1px solid var(--ui-border); }
+.whats-new__date { margin: 0 0 var(--ui-space-3); color: var(--ui-text-muted); font-size: var(--ui-text-xs); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.whats-new__list { display: flex; flex-direction: column; gap: var(--ui-space-4); margin: 0; padding: 0; list-style: none; }
+.whats-new__item { display: grid; grid-template-columns: 36px 1fr; gap: var(--ui-space-3); align-items: start; }
+
+/* The tips' colours, as a soft tile behind each feature's icon. */
+.whats-new__icon { --tone: #0f766e; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--ui-radius-md); background: color-mix(in srgb, var(--tone) 14%, var(--ui-surface)); color: var(--tone); }
+.whats-new__icon--violet { --tone: #6d28d9; }
+.whats-new__icon--teal { --tone: #0f766e; }
+.whats-new__icon--amber { --tone: #b45309; }
+.whats-new__icon--blue { --tone: #1d4ed8; }
+.whats-new__icon--rose { --tone: #be123c; }
+.whats-new__icon--slate { --tone: #475569; }
+[data-theme='dark'] .whats-new__icon--violet { --tone: #c4b5fd; }
+[data-theme='dark'] .whats-new__icon--teal { --tone: #5eead4; }
+[data-theme='dark'] .whats-new__icon--amber { --tone: #fcd34d; }
+[data-theme='dark'] .whats-new__icon--blue { --tone: #93c5fd; }
+[data-theme='dark'] .whats-new__icon--rose { --tone: #fda4af; }
+[data-theme='dark'] .whats-new__icon--slate { --tone: #cbd5e1; }
+
+.whats-new__text { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+.whats-new__title { margin: 0; color: var(--ui-text); font-size: var(--ui-text-sm); font-weight: 650; line-height: 1.4; }
+.whats-new__body { margin: 0; color: var(--ui-text-2); font-size: var(--ui-text-sm); line-height: 1.55; }
+.whats-new__go { margin-top: 2px; margin-left: calc(-1 * var(--ui-space-2)); }
+
+.ui-modal__footer:has(.whats-new__all) { justify-content: space-between; align-items: center; }
+.whats-new__all { display: inline-flex; align-items: center; gap: 5px; color: var(--ui-text-2); font-size: var(--ui-text-sm); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); }
+.whats-new__all:hover { color: var(--ui-link); }
+.whats-new__all:focus-visible { outline: none; border-radius: var(--ui-radius-sm); box-shadow: var(--ui-focus-ring); }
+
+@media (max-width: 720px) {
+	.ui-modal__footer:has(.whats-new__all) { flex-direction: column-reverse; align-items: stretch; gap: var(--ui-space-3); }
+	.whats-new__all { justify-content: center; }
+}

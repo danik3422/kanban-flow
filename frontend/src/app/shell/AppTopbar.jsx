@@ -8,6 +8,7 @@ import QuickSwitcher from './QuickSwitcher'
 import './app-shell.css'
 import NotificationCenter from '../../features/notifications/NotificationCenter'
 import TipsCenter from '../../features/tips/TipsCenter'
+import WhatsNew from '../../features/whats-new/WhatsNew'
 import OfflineBanner from '../OfflineBanner'
 import { shortcutKey } from '../../lib/shortcutKey'
 
@@ -84,6 +85,7 @@ const AppTopbar = ({
 				<AccountMenu />
 			</div>
 			<QuickSwitcher open={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
+			<WhatsNew />
 		</header>
 		<OfflineBanner inline />
 		</>
