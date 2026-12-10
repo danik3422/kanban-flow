@@ -113,3 +113,22 @@ export const restoreColumnOrder = (columns, previousColumns) => {
 	const place = new Map(previousColumns.map((column, index) => [column._id, index]))
 	return [...columns].sort((a, b) => (place.get(a._id) ?? Infinity) - (place.get(b._id) ?? Infinity))
 }
+
+/**
+ * A list's new order from the server, as card ids. The cards come from what the board
+ * already holds (a card moved in from another list leaves that one); returns null when an
+ * id is unknown here, so the caller reloads the board instead of guessing.
+ */
+export const applyTaskOrder = (columns, columnId, taskIds) => {
+	const byId = new Map(columns.flatMap((column) => column.tasks).map((task) => [task._id, task]))
+	if (taskIds.some((id) => !byId.has(id))) return null
+	const moving = new Set(taskIds)
+	return columns.map((column) => {
+		if (column._id === columnId) {
+			return { ...column, tasks: taskIds.map((id, position) => ({ ...byId.get(id), column: columnId, position })) }
+		}
+		return column.tasks.some((task) => moving.has(task._id))
+			? { ...column, tasks: column.tasks.filter((task) => !moving.has(task._id)) }
+			: column
+	})
+}

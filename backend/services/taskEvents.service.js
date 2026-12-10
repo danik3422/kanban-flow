@@ -75,3 +75,12 @@ export const emitCommentCount = async (boardId, taskId) => {
 	const commentCount = await TaskActivity.countDocuments({ task: taskId, type: 'comment' })
 	emitBoardEvent(boardId.toString(), 'task:comments-changed', { taskId: taskId.toString(), commentCount })
 }
+
+/**
+ * Tells the board the new order of a list: card ids only. Everyone already has the cards;
+ * re-sending whole lists after every drag would send a large board to every viewer.
+ */
+export const emitTaskOrder = async (boardId, columnId) => {
+	const ids = await Task.find({ column: columnId }).select('_id').sort({ position: 1, createdAt: 1 }).lean()
+	emitBoardEvent(boardId.toString(), 'column:tasks-reordered', { columnId: columnId.toString(), taskIds: ids.map((task) => task._id.toString()) })
+}

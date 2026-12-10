@@ -122,19 +122,27 @@ export const createSocketServer = (httpServer) => {
 				console.warn('Socket board join failed:', error.message)
 			}
 		})
+		// Every 20 s per open tab. Signing out ends sockets directly (disconnectSession), so
+		// the session is re-checked only on every fifth beat; and the board hears about it
+		// only when someone comes back from "away" (the 15 s timer covers the rest).
+		let beats = 0
 		socket.on('presence-heartbeat', async () => {
 			if (!socket.boardId) return
-			const currentUser = await User.findById(socket.userId).select('_id sessionVersion').catch(() => null)
-			if (!currentUser || Number(currentUser.sessionVersion || 0) !== socket.sessionVersion) {
-				leaveBoard()
-				socket.disconnect(true)
-				return
+			beats += 1
+			if (beats % 5 === 0) {
+				const currentUser = await User.findById(socket.userId).select('_id sessionVersion').catch(() => null)
+				if (!currentUser || Number(currentUser.sessionVersion || 0) !== socket.sessionVersion) {
+					leaveBoard()
+					socket.disconnect(true)
+					return
+				}
 			}
 			const users = boardPresence.get(socket.boardId)
 			const presence = users?.get(socket.userId)
 			if (!presence) return
+			const wasAway = Date.now() - presence.lastSeenAt > 45_000
 			presence.lastSeenAt = Date.now()
-			broadcastBoardPresence(socket.boardId)
+			if (wasAway) broadcastBoardPresence(socket.boardId)
 		})
 		// The connection is shared across pages, so leaving a board must not require a disconnect.
 		socket.on('leave-board', (boardId) => {

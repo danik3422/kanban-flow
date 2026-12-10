@@ -62,6 +62,7 @@ import {
 	addColumn,
 	addTask,
 	applyColumnOrder,
+	applyTaskOrder,
 	applyColumnSort,
 	mergeColumn,
 	removeColumn,
@@ -606,8 +607,17 @@ const Workspace = () => {
 			setColumns((current) => removeTask(current, taskId))
 			setTaskDetails((current) => (current?._id === taskId ? null : current))
 		},
-		'column:tasks-reordered': ({ columnId, tasks }) =>
-			setColumns((current) => setColumnTasks(current, columnId, tasks)),
+		// The new order as card ids (older servers send whole cards). A card this board has
+		// not seen yet means it is behind: reload instead of guessing.
+		'column:tasks-reordered': ({ columnId, tasks, taskIds }) => {
+			if (tasks) {
+				setColumns((current) => setColumnTasks(current, columnId, tasks))
+				return
+			}
+			const next = applyTaskOrder(columnDragLatest.current?.columns || [], columnId, taskIds || [])
+			if (next) setColumns((current) => applyTaskOrder(current, columnId, taskIds) || current)
+			else loadColumnsFor(selectedBoardId).catch(() => {})
+		},
 		'column:updated': (updatedColumn) => setColumns((current) => mergeColumn(current, updatedColumn)),
 		'column:sort-updated': (updatedColumn) => {
 			setColumnSortBy((current) => ({ ...current, [updatedColumn._id]: updatedColumn.sortBy || 'custom' }))

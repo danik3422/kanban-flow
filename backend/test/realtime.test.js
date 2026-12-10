@@ -4,11 +4,15 @@ import { MongoMemoryReplSet } from 'mongodb-memory-server'
 import { io as connect } from 'socket.io-client'
 import { after, before, beforeEach, describe, it } from 'node:test'
 
-import { httpServer } from '../index.js'
+import request from 'supertest'
+
+import { app, httpServer } from '../index.js'
 import { emitBoardEvent, revokeUserBoardAccess } from '../lib/realtime.js'
 import Board from '../models/board.model.js'
 import BoardMember from '../models/boardMember.model.js'
+import Column from '../models/column.model.js'
 import Session from '../models/session.model.js'
+import Task from '../models/task.model.js'
 import User from '../models/user.model.js'
 import { recordPendingSession, sessionCookie } from './helpers.js'
 
@@ -25,7 +29,7 @@ before(async () => {
 	url = `http://127.0.0.1:${httpServer.address().port}`
 })
 beforeEach(async () => {
-	await Promise.all([Board, BoardMember, Session, User].map((model) => model.deleteMany({})))
+	await Promise.all([Board, BoardMember, Column, Session, Task, User].map((model) => model.deleteMany({})))
 })
 after(async () => {
 	for (const socket of sockets) socket.close()
@@ -100,5 +104,23 @@ describe('live updates', () => {
 		sockets.push(socket)
 		const error = await new Promise((resolve) => socket.once('connect_error', resolve))
 		assert.match(error.message, /Unauthorized/)
+	})
+	it('send a list\'s new order as card ids, not whole cards', async () => {
+		const owner = await userNamed('owner')
+		const member = await userNamed('member')
+		const board = await Board.create({ name: 'Launch', createdBy: owner._id })
+		await BoardMember.create({ board: board._id, user: member._id, role: 'member' })
+		const todo = await Column.create({ board: board._id, title: 'To do', position: 0 })
+		const [first, second] = await Task.create([{ column: todo._id, title: 'First', position: 0, description: '<p>long text</p>' }, { column: todo._id, title: 'Second', position: 1 }])
+		const socket = await socketFor(member)
+		const orders = collect(socket, 'column:tasks-reordered')
+		socket.emit('join-board', board._id.toString())
+		await settle()
+		const moved = await request(app).patch(`/api/board/tasks/${second._id}`).set('Cookie', sessionCookie(owner._id)).send({ position: 0 })
+		assert.equal(moved.status, 200)
+		await settle()
+		assert.equal(orders.length, 1)
+		assert.deepEqual(orders[0].taskIds, [second._id.toString(), first._id.toString()])
+		assert.equal(orders[0].tasks, undefined, 'no card contents travel with the order')
 	})
 })

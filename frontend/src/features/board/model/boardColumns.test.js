@@ -10,6 +10,7 @@ import {
 	removeColumn,
 	removeTask,
 	replaceTask,
+	applyTaskOrder,
 	restoreColumnOrder,
 	setTaskCommentCount,
 	setColumnTasks,
@@ -41,7 +42,19 @@ describe('board column transitions', () => {
 		assert.deepEqual(ids(moved), ['todo:b', 'done:ac'])
 	})
 
-	it('puts lists back in their old order but keeps what they hold now', () => {
+	it('reorders a list from card ids, taking a card that moved in from another list', () => {
+		const before = [
+			{ _id: 'todo', tasks: [{ _id: 'a', title: 'A' }, { _id: 'b', title: 'B' }] },
+			{ _id: 'done', tasks: [{ _id: 'c', title: 'C' }] },
+		]
+		const after = applyTaskOrder(before, 'done', ['a', 'c'])
+		assert.deepEqual(after.map((column) => column.tasks.map((task) => task._id)), [['b'], ['a', 'c']])
+		assert.equal(after[1].tasks[0].title, 'A', 'the card keeps everything the board knew about it')
+		assert.equal(after[1].tasks[0].column, 'done')
+		assert.equal(applyTaskOrder(before, 'done', ['zzz']), null, 'an unknown card asks for a reload')
+	})
+
+		it('puts lists back in their old order but keeps what they hold now', () => {
 		const before = [{ _id: 'a', tasks: [] }, { _id: 'b', tasks: [] }]
 		const now = [{ _id: 'b', tasks: [{ _id: 'new' }] }, { _id: 'a', tasks: [] }, { _id: 'c', tasks: [] }]
 		const restored = restoreColumnOrder(now, before)

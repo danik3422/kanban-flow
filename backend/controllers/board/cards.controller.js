@@ -16,14 +16,7 @@ import { boardCardLimitMessage, columnCardLimitMessage, exceedsBoardCardLimit, M
 import { cardImageUrls, releaseCardImages } from '../../services/cardFiles.service.js'
 import { closeSlot, freshCard, openSlot } from '../../services/cardPlacement.service.js'
 import { lockColumns } from '../../services/columnLock.service.js'
-import {
-	describeTaskContent,
-	emitTask,
-	notifyListWatchers,
-	notifyTaskAssignees,
-	populatedTask,
-	recordTaskActivity,
-} from '../../services/taskEvents.service.js'
+import { describeTaskContent, emitTask, emitTaskOrder, notifyListWatchers, notifyTaskAssignees, populatedTask, recordTaskActivity } from '../../services/taskEvents.service.js'
 
 // Cards: create, change, move, delete, copy and watch.
 
@@ -137,14 +130,7 @@ export const reorderTasks = async (req, res) => {
 		await session.endSession()
 
 		for (const columnId of columnIds) {
-			const reorderedTasks = await Task.find({ column: columnId })
-				.populate('assignees', 'name email avatar')
-				.sort({ position: 1, createdAt: 1 })
-				.lean()
-			emitBoardEvent(board._id.toString(), 'column:tasks-reordered', {
-				columnId,
-				tasks: reorderedTasks,
-			})
+			await emitTaskOrder(board._id, columnId)
 			emitBoardEvent(board._id.toString(), 'column:sort-updated', {
 				_id: columnId,
 				sortBy: 'custom',
@@ -435,14 +421,7 @@ export const updateTask = async (req, res) => {
 				affectedColumnIds.push(targetColumn._id.toString())
 			}
 			for (const affectedColumnId of affectedColumnIds) {
-				const reorderedTasks = await Task.find({ column: affectedColumnId })
-					.populate('assignees', 'name email avatar')
-					.sort({ position: 1, createdAt: 1 })
-					.lean()
-				emitBoardEvent(boardId, 'column:tasks-reordered', {
-					columnId: affectedColumnId,
-					tasks: reorderedTasks,
-				})
+				await emitTaskOrder(boardId, affectedColumnId)
 			}
 		}
 		const contentAfter = describeTaskContent(task)
