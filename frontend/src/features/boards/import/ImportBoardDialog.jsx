@@ -43,7 +43,7 @@ const ImportBoardDialog = ({ open, onClose, onImported }) => {
 			return
 		}
 		try {
-			const parsed = parseBoardFile(await file.text())
+			const parsed = parseBoardFile(await file.text(), { fileName: file.name })
 			setBoard(parsed)
 			setName(parsed.name)
 		} catch (failure) {
@@ -114,7 +114,7 @@ const ImportBoardDialog = ({ open, onClose, onImported }) => {
 						<span className='import-drop__title'>{t('import.choose')}</span>
 						<span className='import-drop__hint'>{t('import.chooseHint')}</span>
 					</button>
-					<input ref={inputRef} type='file' accept='application/json,.json' hidden onChange={(event) => { read(event.target.files?.[0]); event.target.value = '' }} />
+					<input ref={inputRef} type='file' accept='application/json,.json,text/csv,.csv,text/tab-separated-values,.tsv' hidden onChange={(event) => { read(event.target.files?.[0]); event.target.value = '' }} />
 					{error && <p className='import-error' role='alert'>{error}</p>}
 					<div className='import-help'>
 						<h3>{t('import.trelloTitle')}</h3>
@@ -124,6 +124,7 @@ const ImportBoardDialog = ({ open, onClose, onImported }) => {
 							<li>{t('import.trello3')}</li>
 						</ol>
 						<p>{t('import.kanbanhub')}</p>
+						<p>{t('import.csv')}</p>
 					</div>
 				</div>
 			) : (

@@ -1,5 +1,8 @@
-// Reads a board file in the browser: a Trello JSON export or KanbanHub's own export,
-// and turns it into what POST /board/boards/import accepts (importBoardSchema).
+// Reads a board file in the browser: a Trello JSON export, KanbanHub's own export or a
+// spreadsheet (CSV, see csvBoard.js), and turns it into what POST /board/boards/import
+// accepts (importBoardSchema).
+
+import { csvToBoard } from './csvBoard.js'
 
 const LIMITS = { lists: 100, cardsPerList: 2000, cards: 5000, labels: 50, title: 200, listTitle: 60, label: 40, item: 300, comment: 2000, comments: 100, description: 20000, boardDescription: 1000 }
 const COLORS = new Set(['green', 'yellow', 'orange', 'red', 'purple', 'blue', 'sky', 'lime', 'pink', 'gray'])
@@ -167,13 +170,24 @@ const fromKanbanHub = (data) => finish({
 	})),
 })
 
-/** The parsed board with a `summary`, or throws BoardFileError ('json', 'unknown', 'empty', 'tooLarge'). */
-export const parseBoardFile = (text) => {
+/**
+ * The parsed board with a `summary`, or throws BoardFileError
+ * ('json', 'unknown', 'csvColumns', 'empty', 'tooLarge').
+ * A .csv file, or text that is not JSON, is read as a spreadsheet.
+ */
+export const parseBoardFile = (text, { fileName = '' } = {}) => {
+	const isCsvName = /\.(csv|tsv|txt)$/i.test(fileName)
+	const fromCsv = () => {
+		const board = csvToBoard(text, fileName)
+		if (!board) throw new BoardFileError(isCsvName ? 'csvColumns' : 'json')
+		return finish(board)
+	}
+	if (isCsvName) return fromCsv()
 	let data
 	try {
 		data = JSON.parse(text)
 	} catch {
-		throw new BoardFileError('json')
+		return fromCsv()
 	}
 	if (data?.format === 'kanbanhub-board') return fromKanbanHub(data)
 	if (Array.isArray(data?.lists) && Array.isArray(data?.cards)) return fromTrello(data)

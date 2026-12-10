@@ -177,7 +177,7 @@ export const importBoard = async (req, res) => {
 				entityType: 'board',
 				entityId: board._id,
 				entityName: board.name,
-				details: `imported this board from ${source === 'trello' ? 'Trello' : 'a KanbanHub file'}`,
+				details: `imported this board from ${{ trello: 'Trello', csv: 'a CSV file' }[source] || 'a KanbanHub file'}`,
 				session,
 				emit: false,
 			})

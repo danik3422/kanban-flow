@@ -148,7 +148,7 @@ export const importBoardSchema = z.object({
 	name: boardName,
 	description: z.string().max(1000).optional(),
 	visibility: boardVisibility.default('private'),
-	source: z.enum(['trello', 'kanbanhub']),
+	source: z.enum(['trello', 'kanbanhub', 'csv']),
 	labels: z.array(boardLabelSchema).max(50).default([]),
 	columns: z.array(z.object({
 		title: columnTitle,

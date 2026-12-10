@@ -56,3 +56,22 @@ describe('board files', () => {
 		assert.equal(markdownToHtml('<script>x</script>\nline two'), '<p>&lt;script&gt;x&lt;/script&gt;<br>line two</p>')
 	})
 })
+
+describe('CSV files', () => {
+	it('a .csv file becomes a board with a summary', () => {
+		const board = parseBoardFile('Title,List\nA,To do\nB,Done\n', { fileName: 'plan.csv' })
+		assert.equal(board.source, 'csv')
+		assert.equal(board.name, 'plan')
+		assert.equal(board.summary.lists, 2)
+		assert.equal(board.summary.cards, 2)
+	})
+
+	it('a .csv file without a title column says what is missing', () => {
+		assert.throws(() => parseBoardFile('Foo,Bar\n1,2\n', { fileName: 'plan.csv' }), (error) => error.code === 'csvColumns')
+	})
+
+	it('a file that is neither JSON nor a table still reads as broken JSON', () => {
+		assert.throws(() => parseBoardFile('{ not json', { fileName: 'board.json' }), (error) => error.code === 'json')
+	})
+})
+
