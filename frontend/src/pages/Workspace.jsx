@@ -401,6 +401,11 @@ const Workspace = () => {
 		setIsInviteOpen(false)
 		setIsDeleteBoardOpen(false)
 		setIsLeaveBoardOpen(false)
+		// Dialogs about one board must not stay open over the next one.
+		setIsArchiveOpen(false)
+		setIsAutomationOpen(false)
+		setIsBackgroundOpen(false)
+		setPendingVisibility(null)
 	}
 
 	useEffect(() => {
