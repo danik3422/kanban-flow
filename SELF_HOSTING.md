@@ -175,8 +175,8 @@ docker compose up -d --build
 ```
 
 Your boards, accounts and pictures are kept in Docker volumes and survive updates.
-Back up first (see below) if you skip several versions. When a release note asks for
-a data migration, run the command it names, for example
+Back up first (see below) if you skip several versions. Read
+[CHANGELOG.md](CHANGELOG.md) first: when it asks for a data migration, run the command it names, for example
 `docker compose exec app npm run migrate:email-frequency`; migrations are safe to run
 more than once.
 
