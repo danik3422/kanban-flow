@@ -49,6 +49,8 @@ A release people will notice also gets an entry in
 - Only the interface language in use is downloaded.
 - Screen readers hear a card's labels, dates, priority and people; overdue is shown with
   an icon and words, not only red.
+- On the board a card's title is its button and the round "mark complete" button sits
+  beside it, not inside it, so screen readers and keyboards reach both properly.
 - Lists, labels, members and accounts that are removed leave nothing behind: rules that
   used them turn off with a reason, and board history no longer names deleted accounts.
 

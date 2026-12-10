@@ -4,9 +4,8 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
-import { errorText, intlLocale, translateCurrent } from '../i18n/translate'
+import { errorText, translateCurrent } from '../i18n/translate'
 import { useI18n } from '../i18n'
-import { templateStarter } from '../features/boards/boardTemplates'
 import CreateBoardModal from '../features/boards/CreateBoardModal'
 import ImportBoardDialog from '../features/boards/import/ImportBoardDialog'
 import BoardBackgroundDialog from '../features/boards/backgrounds/BoardBackgroundDialog'
@@ -16,35 +15,29 @@ import BoardDock from '../features/board/dock/BoardDock'
 import PhoneViewSwitch from '../features/board/dock/PhoneViewSwitch'
 import BoardPlanner from '../features/board/planner/BoardPlanner'
 import BoardTable from '../features/board/table/BoardTable'
-import { NO_DATE } from '../features/board/planner/plannerModel'
 import { resolveWeekStart } from '../lib/preferences'
-import { formatDueDate, getDueDateKey, getLocalDateKey } from '../lib/dueDate'
+import { getDueDateKey, getLocalDateKey } from '../lib/dueDate'
 import { addDays } from '../lib/calendarDates'
 import BoardSkeleton from '../features/board/BoardSkeleton'
 import BoardSwitcher from '../features/board/dock/BoardSwitcher'
 import '../features/board/columns/board-columns.css'
 import useIsPhone from '../hooks/useIsPhone'
 import useColumnDrag from '../features/board/hooks/useColumnDrag'
+import useBoardDialogs from '../features/board/hooks/useBoardDialogs'
+import useBoardSettings from '../features/board/hooks/useBoardSettings'
+import useCardActions from '../features/board/hooks/useCardActions'
+import useColumnActions from '../features/board/hooks/useColumnActions'
+import BoardDialogs from '../features/board/BoardDialogs'
+import useCreateBoard from '../features/boards/useCreateBoard'
 import useFlipColumns from '../features/board/hooks/useFlipColumns'
 import { Button, ConfirmDialog, EmptyState } from '../ui'
-import { backdropStyle, backgroundPayload } from '../features/boards/backgrounds/boardBackground'
+import { backdropStyle } from '../features/boards/backgrounds/boardBackground'
 import { useBoardPrefs } from '../store/useBoardPrefs'
 import { useBoardStats } from '../store/useBoardStats'
 import { toast } from 'sonner'
 import { BoardActions, BoardTitle } from '../features/board/header/BoardHeader'
-import BoardFilter from '../features/board/header/BoardFilter'
-import ArchiveDialog from '../features/board/header/ArchiveDialog'
-import TimeReportDialog from '../features/board/time/TimeReportDialog'
-import CardTemplatesDialog from '../features/board/templates/CardTemplatesDialog'
-import { saveCardTemplate } from '../features/board/templates/cardTemplatesApi'
-import { cardFieldsFrom } from '../features/board/templates/templateFields'
-import BoardMenu from '../features/board/header/BoardMenu'
-import ShareDialog from '../features/board/header/ShareDialog'
 import useBoardSharing from '../features/board/sharing/useBoardSharing'
-import ShortcutsDialog from '../features/board/header/ShortcutsDialog'
-import { CalendarLinkDialog } from '../features/calendar/CalendarLink'
-import AutomationDialog from '../features/board/automation/AutomationDialog'
-import { activeFilterCount, boardLabels, EMPTY_FILTER, isFilterActive, matchesCardFilter, toggleMine } from '../features/board/model/cardFilter'
+import { activeFilterCount, EMPTY_FILTER, isFilterActive, matchesCardFilter, toggleMine } from '../features/board/model/cardFilter'
 import { cardIndex, isCardBlocked } from '../features/board/model/cardLinks'
 import useSavedFilters from '../features/board/header/useSavedFilters'
 import CardModal from '../features/board/cards/CardModal'
@@ -54,13 +47,12 @@ import useBoardShortcuts from '../features/board/hooks/useBoardShortcuts'
 import useCardDrag from '../features/board/hooks/useCardDrag'
 import useFlipCards from '../features/board/hooks/useFlipCards'
 import { allLabels } from '../features/board/model/cardDisplay'
-import { isSamePlace, moveCardInColumns } from '../features/board/model/cardOrdering'
 import BoardsOverview from '../features/boards/BoardsOverview'
 import AppSidebar from '../app/shell/AppSidebar'
 import AppTopbar from '../app/shell/AppTopbar'
 import { axiosInstance } from '../lib/axios'
 import { cacheKey, peekCache, writeCache } from '../lib/apiCache'
-import { makeTempId, selectPending, useOutbox } from '../lib/outbox'
+import { selectPending, useOutbox } from '../lib/outbox'
 import { fetchBoardsWithCache, getCachedBoards, setCachedBoards } from '../lib/boardsCache'
 import { sortTasks } from '../features/board/model/taskSorting'
 import { reorderColumns } from '../features/board/model/columnOrdering'
@@ -86,7 +78,6 @@ import {
 	devBoardMembers,
 	devColumns,
 	isDevAuthBypass,
-	saveDevColumnSort,
 } from '../lib/devMode'
 import { useAuthStore } from '../store/useAuthStore'
 
@@ -111,24 +102,16 @@ const Workspace = () => {
 	const loadBoardPrefs = useBoardPrefs((state) => state.load)
 	const starredBoardIds = useBoardPrefs((state) => state.starred)
 	const toggleBoardStar = useBoardPrefs((state) => state.toggleStar)
-	// Board top bar: the menu, the card filter and its panel.
-	const [isBoardMenuOpen, setIsBoardMenuOpen] = useState(false)
-	const [isArchiveOpen, setIsArchiveOpen] = useState(false)
-	const [isTimeReportOpen, setIsTimeReportOpen] = useState(false)
+	// Which dialogs are open: the board menu, sharing, the filter and the rest.
+	const dialogs = useBoardDialogs()
 	// The list a card from a template goes into, while the template picker is open.
 	const [templateColumnId, setTemplateColumnId] = useState(null)
-	const [isImportOpen, setIsImportOpen] = useState(false)
-	const [isShortcutsOpen, setIsShortcutsOpen] = useState(false)
-	const [isCalendarLinkOpen, setIsCalendarLinkOpen] = useState(false)
-	const [isAutomationOpen, setIsAutomationOpen] = useState(false)
 	const [rulesVersion, setRulesVersion] = useState(0)
-	const [isFilterOpen, setIsFilterOpen] = useState(false)
 	const [cardFilter, setCardFilter] = useState(EMPTY_FILTER)
-	const [pendingVisibility, setPendingVisibility] = useState(null)
 	const navigate = useNavigate()
 	const location = useLocation()
 	const { boardId } = useParams()
-	const savedFilters = useSavedFilters(boardId, { active: isFilterOpen })
+	const savedFilters = useSavedFilters(boardId, { active: dialogs.isOpen('filter') })
 	const {
 		isSidebarOpen,
 		setIsSidebarOpen,
@@ -148,16 +131,7 @@ const Workspace = () => {
 	const [selectedBoard, setSelectedBoard] = useState(null)
 	const [columns, setColumns] = useState([])
 	const [isLoading, setIsLoading] = useState(true)
-	const [isCreatingBoard, setIsCreatingBoard] = useState(false)
 	const [activeTaskColumn, setActiveTaskColumn] = useState(null)
-	const [newBoardName, setNewBoardName] = useState('')
-	const [newBoardVisibility, setNewBoardVisibility] = useState('private')
-	// undefined until chosen: the create dialog then preselects its first photo.
-	const [newBoardBackground, setNewBoardBackground] = useState(undefined)
-	const [newBoardTemplate, setNewBoardTemplate] = useState('blank')
-	const [isBackgroundOpen, setIsBackgroundOpen] = useState(false)
-	const [isSubmittingBoard, setIsSubmittingBoard] = useState(false)
-	const [createBoardError, setCreateBoardError] = useState('')
 	const [boardActivities, setBoardActivities] = useState([])
 	const [isActivityLoading, setIsActivityLoading] = useState(false)
 	const [draggedColumn, setDraggedColumn] = useState(null)
@@ -165,46 +139,28 @@ const Workspace = () => {
 	// Bumped when comments change elsewhere, so an open card reloads them.
 	const [commentsVersion, setCommentsVersion] = useState(0)
 	const hasRevalidatedBoardsRef = useRef(false)
-	const [isInviteOpen, setIsInviteOpen] = useState(false)
-	const [isDeleteBoardOpen, setIsDeleteBoardOpen] = useState(false)
-	const [isLeaveBoardOpen, setIsLeaveBoardOpen] = useState(false)
-	const [deleteColumnTarget, setDeleteColumnTarget] = useState(null)
 	const [columnSortBy, setColumnSortBy] = useState({}) // { columnId: 'sortType' }
 	const [columnMenu, setColumnMenu] = useState(null) // { columnId, anchor }
 	const boardListRef = useRef(null)
 	const [isSwitcherOpen, setIsSwitcherOpen] = useState(false)
-	const [collapsedColumnIds, setCollapsedColumnIds] = useState([])
 	const isPhone = useIsPhone()
 	// Members, invites, the invite and view links of the open board, and their actions.
-	const {
-		members: boardMemberRecords,
-		setMembers: setBoardMemberRecords,
-		invites: boardInvites,
-		setInvites: setBoardInvites,
-		inviteLink,
-		setInviteLink,
-		publicLink: publicBoardLink,
-		setPublicLink: setPublicBoardLink,
-		suggestions: shareSuggestions,
-		copyText,
-		inviteByEmail,
-		resendInvite,
-		copyInviteFor,
-		cancelInvite,
-		createInviteLink,
-		turnOffInviteLink,
-		createViewLink,
-		turnOffViewLink,
-		changeMemberRole,
-		removeMember,
-	} = useBoardSharing({
+	const sharing = useBoardSharing({
 		board: selectedBoard,
 		authUserId: authUser?._id,
 		canManage: Boolean(selectedBoard) && (selectedBoard.createdBy === authUser?._id || selectedBoard.role === 'admin'),
-		isShareOpen: isInviteOpen,
+		isShareOpen: dialogs.isOpen('share'),
 		setBoards,
 		setSelectedBoard,
 	})
+	const {
+		members: boardMemberRecords,
+		setMembers: setBoardMemberRecords,
+		setInvites: setBoardInvites,
+		setInviteLink,
+		setPublicLink: setPublicBoardLink,
+		copyText,
+	} = sharing
 	// The board whose lists are on screen (from the server or this visit's cache).
 	const [loadedBoardId, setLoadedBoardId] = useState(null)
 	const isBoardContentLoading = isLoading || Boolean(
@@ -392,8 +348,8 @@ const Workspace = () => {
 	if (renderedBoardId !== selectedBoardId) {
 		setRenderedBoardId(selectedBoardId)
 		setCardFilter(EMPTY_FILTER)
-		setIsFilterOpen(false)
-		setIsBoardMenuOpen(false)
+		// Dialogs about one board must not stay open over the next one.
+		dialogs.closeBoardDialogs()
 		// Opened during this visit, or saved on the device earlier: shown at once, refreshed below.
 		const cachedColumns = selectedBoardId ? columnsCache.get(`${authUser?._id}:${selectedBoardId}`) || peekCache(`/board/boards/${selectedBoardId}/content`) || null : null
 		if (!isDevAuthBypass) setColumns(cachedColumns || [])
@@ -407,17 +363,7 @@ const Workspace = () => {
 		setTaskDetails(null)
 		setActiveTaskColumn(null)
 		setColumnMenu(null)
-		setDeleteColumnTarget(null)
-		setIsInviteOpen(false)
-		setIsDeleteBoardOpen(false)
-		setIsLeaveBoardOpen(false)
-		// Dialogs about one board must not stay open over the next one.
-		setIsArchiveOpen(false)
-		setIsTimeReportOpen(false)
 		setTemplateColumnId(null)
-		setIsAutomationOpen(false)
-		setIsBackgroundOpen(false)
-		setPendingVisibility(null)
 	}
 
 	useEffect(() => {
@@ -561,102 +507,13 @@ const Workspace = () => {
 		}
 	}, [selectedBoardId, selectedBoardRole, setBoardInvites, setBoardMemberRecords])
 
-	const createBoard = async (event) => {
-		event?.preventDefault()
-		if (!newBoardName.trim() || isSubmittingBoard) return
-		if (isDevAuthBypass) {
-			const board = {
-				...devBoard,
-				_id: `dev-board-${Date.now()}`,
-				name: newBoardName.trim(),
-				visibility: newBoardVisibility,
-			}
-			setBoards((current) => {
-				const nextBoards = [...current, board]
-				localStorage.setItem('kanban-dev-boards', JSON.stringify(nextBoards.filter((item) => item._id !== devBoard._id)))
-				return nextBoards
-			})
-			setSelectedBoard(board)
-			navigate(`/workspaces/${board._id}`)
-			setColumns([])
-			setNewBoardName('')
-			setNewBoardVisibility('private')
-			setIsCreatingBoard(false)
-			toast.success(translateCurrent('workspace.boardCreated'))
-			return
-		}
-		setIsSubmittingBoard(true)
-		setCreateBoardError('')
-		// A photo from the device can only be stored once the board exists.
-		const ownPhoto = newBoardBackground?.pending ? newBoardBackground : null
-		try {
-			let { data } = await axiosInstance.post('/board/boards', {
-				name: newBoardName.trim(),
-				visibility: newBoardVisibility,
-				background: ownPhoto ? null : backgroundPayload(newBoardBackground),
-				starter: templateStarter(newBoardTemplate, language),
-			})
-			if (ownPhoto) {
-				try {
-					const { url: image, thumb, color, adjust } = ownPhoto
-					const uploaded = await axiosInstance.post(`/board/boards/${data._id}/background/upload`, { image, thumb, color, ...(adjust ? { adjust } : {}) }, { timeout: 90_000 })
-					data = { ...data, background: uploaded.data.background || null }
-				} catch (error) {
-					toast.error(errorText(error, 'backgrounds.own.errors.upload'))
-				}
-			}
-			setBoards((current) => [data, ...current])
-			setSelectedBoard(data)
-			setIsActivityLoading(true)
-			navigate(`/workspaces/${data._id}`)
-			setNewBoardName('')
-			setNewBoardVisibility('private')
-			setNewBoardBackground(undefined)
-			setNewBoardTemplate('blank')
-			setIsCreatingBoard(false)
-			useBoardStats.getState().load({ force: true })
-			toast.success(tr('boards.create.created'))
-		} catch (error) {
-			setCreateBoardError(errorText(error, 'boards.create.error'))
-		} finally {
-			setIsSubmittingBoard(false)
-		}
-	}
-
-	// Applies at once and rolls back if the server refuses.
-	const changeBoardBackground = async (background) => {
-		if (!selectedBoard) return
-		const boardId = selectedBoard._id
-		const previous = selectedBoard.background || null
-		const apply = (value) => {
-			setSelectedBoard((current) => (current?._id === boardId ? { ...current, background: value } : current))
-			setBoards((current) => current.map((board) => (board._id === boardId ? { ...board, background: value } : board)))
-		}
-		apply(background)
-		try {
-			const { data } = await axiosInstance.patch(`/board/boards/${boardId}`, { background: backgroundPayload(background) })
-			apply(data.background || null)
-		} catch (error) {
-			apply(previous)
-			toast.error(errorText(error, 'backgrounds.saveError'))
-		}
-	}
-
-	// A photo of the board's own, already resized in the browser; true when it is in place.
-	const uploadBoardBackground = async ({ image, thumb, color }) => {
-		if (!selectedBoard) return false
-		const boardId = selectedBoard._id
-		const { data } = await axiosInstance.post(`/board/boards/${boardId}/background/upload`, { image, thumb, color }, { timeout: 90_000 })
-		const background = data.background || null
-		setSelectedBoard((current) => (current?._id === boardId ? { ...current, background } : current))
-		setBoards((current) => current.map((board) => (board._id === boardId ? { ...board, background } : board)))
-		return true
-	}
-
-	const closeCreateBoard = () => {
-		setIsCreatingBoard(false)
-		setCreateBoardError('')
-	}
+	const createBoardFlow = useCreateBoard({
+		setBoards,
+		setSelectedBoard,
+		setColumns,
+		onOpened: () => setIsActivityLoading(true),
+		onImport: () => dialogs.open('import'),
+	})
 
 	const selectBoard = (board) => {
 		setIsSidebarOpen(false)
@@ -680,40 +537,24 @@ const Workspace = () => {
 	}, [selectedBoard?._id, markBoardOpened])
 
 	// "New board" chosen on another page lands here with the dialog already open.
+	const { open: openDialog } = dialogs
+	const { open: openCreateBoard } = createBoardFlow
 	useEffect(() => {
 		if (location.state?.importBoard) {
 			queueMicrotask(() => {
-				setIsImportOpen(true)
+				openDialog('import')
 				navigate(location.pathname, { replace: true, state: null })
 			})
 			return
 		}
 		if (!location.state?.createBoard) return
 		queueMicrotask(() => {
-			setIsCreatingBoard(true)
+			openCreateBoard()
 			navigate(location.pathname, { replace: true, state: null })
 		})
-	}, [location.state, location.pathname, navigate])
+	}, [location.state, location.pathname, navigate, openDialog, openCreateBoard])
 
 	const openOverviewBoard = (board) => selectBoard(board)
-
-	const deleteColumn = async (columnId) => {
-		if (!selectedBoard || isDevAuthBypass) {
-			setColumns((current) => current.filter((col) => col._id !== columnId))
-			setDeleteColumnTarget(null)
-			toast.success(translateCurrent('workspace.columnDeleted'))
-			return
-		}
-
-		try {
-			await axiosInstance.delete(`/board/columns/${columnId}`)
-			setColumns((current) => current.filter((col) => col._id !== columnId))
-			setDeleteColumnTarget(null)
-			toast.success(translateCurrent('workspace.columnDeleted'))
-		} catch (error) {
-			toast.error(errorText(error, 'workspace.deleteColumnError'))
-		}
-	}
 
 	const reloadColumns = () => {
 		loadColumnsFor(selectedBoardId).catch(() => {})
@@ -745,292 +586,8 @@ const Workspace = () => {
 		return () => window.removeEventListener('kh:outbox-synced', handleSynced)
 	}, [])
 
-	// Archiving takes a card or list off the board without losing it; the toast can undo it.
-	const restoreArchived = async (path, message) => {
-		try {
-			await axiosInstance.post(path, null, { offline: { response: {} } })
-			reloadColumns()
-			toast.success(tr(message))
-		} catch (error) {
-			toast.error(errorText(error, 'archive.actionError'))
-		}
-	}
-	const archiveTask = async (task) => {
-		try {
-			await axiosInstance.post(`/board/tasks/${task._id}/archive`, null, { offline: { response: {} } })
-			setColumns((current) => removeTask(current, task._id))
-			setTaskDetails(null)
-			toast.success(tr('archive.cardArchived'), {
-				action: { label: tr('archive.undo'), onClick: () => restoreArchived(`/board/tasks/${task._id}/restore`, 'archive.cardRestored') },
-			})
-		} catch (error) {
-			toast.error(errorText(error, 'archive.actionError'))
-		}
-	}
-	const archiveColumn = async (column) => {
-		try {
-			await axiosInstance.post(`/board/columns/${column._id}/archive`)
-			setColumns((current) => removeColumn(current, column._id))
-			toast.success(tr('archive.listArchived'), {
-				action: { label: tr('archive.undo'), onClick: () => restoreArchived(`/board/columns/${column._id}/restore`, 'archive.listRestored') },
-			})
-		} catch (error) {
-			toast.error(errorText(error, 'archive.actionError'))
-		}
-	}
-
-	// The table's batch actions: several cards to one list, or into the archive, with one message.
-	const moveCardsTo = async (taskIds, columnId) => {
-		if (!taskIds.length) return
-		setColumns((current) => taskIds.reduce((next, taskId) => moveCardInColumns(next, taskId, columnId, Number.MAX_SAFE_INTEGER), current))
-		try {
-			for (const taskId of taskIds) await axiosInstance.patch(`/board/tasks/${taskId}`, { column: columnId }, { offline: { response: {} } })
-			toast.success(tr('table.moved', { count: taskIds.length }))
-		} catch (error) {
-			cardError(error)
-			reloadColumns()
-		}
-	}
-	const archiveTasks = async (tasks) => {
-		if (!tasks.length) return
-		const done = []
-		for (const task of tasks) {
-			try {
-				await axiosInstance.post(`/board/tasks/${task._id}/archive`, null, { offline: { response: {} } })
-				done.push(task._id)
-			} catch (error) {
-				cardError(error)
-				break
-			}
-		}
-		setColumns((current) => done.reduce((next, taskId) => removeTask(next, taskId), current))
-		if (done.length) toast.success(tr('table.archived', { count: done.length }))
-	}
-
-	const deleteTask = async (taskId) => {
-		const drop = () => {
-			setColumns((current) => removeTask(current, taskId))
-			setTaskDetails(null)
-		}
-		if (!selectedBoard || isDevAuthBypass) {
-			drop()
-			return
-		}
-		try {
-			await axiosInstance.delete(`/board/tasks/${taskId}`)
-			drop()
-			toast.success(tr('card.deleted'))
-		} catch (error) {
-			if (error.response?.status === 404) {
-				drop()
-				return
-			}
-			toast.error(errorText(error, 'card.saveError'))
-		}
-	}
-
-
-
-	const sortColumnTasks = async (columnId, sortType) => {
-		const previousColumn = columns.find((column) => column._id === columnId)
-		const previousSort = previousColumn?.sortBy || columnSortBy[columnId] || 'custom'
-		setColumns((current) =>
-			current.map((col) => {
-				if (col._id !== columnId) return col
-				return { ...col, sortBy: sortType, tasks: sortTasks(col.tasks, sortType) }
-			}),
-		)
-		setColumnSortBy((prev) => ({ ...prev, [columnId]: sortType }))
-		if (isDevAuthBypass) {
-			saveDevColumnSort(selectedBoard._id, authUser?._id, columnId, sortType)
-			toast.success(translateCurrent('workspace.tasksSorted'))
-			return
-		}
-		try {
-			const { data } = await axiosInstance.patch(`/board/columns/${columnId}/sort`, {
-				sortBy: sortType,
-			})
-			setColumns((current) =>
-				current.map((column) =>
-					column._id === columnId
-						? { ...column, ...data, tasks: sortTasks(column.tasks, data.sortBy || 'custom') }
-						: column,
-				),
-			)
-		} catch (error) {
-			setColumnSortBy((current) => ({ ...current, [columnId]: previousSort }))
-			setColumns((current) =>
-				current.map((column) =>
-					column._id === columnId
-						? { ...column, sortBy: previousSort, tasks: sortTasks(column.tasks, previousSort) }
-						: column,
-				),
-			)
-			toast.error(errorText(error, 'workspace.sortSaveError'))
-			return
-		}
-		toast.success(translateCurrent('workspace.tasksSorted'))
-	}
-
-	// Folded lists are remembered per person and board on this device.
-	const collapsedKey = selectedBoard?._id && authUser?._id ? `kh:collapsed:${authUser._id}:${selectedBoard._id}` : ''
-	useEffect(() => {
-		if (!collapsedKey) return
-		let stored = []
-		try {
-			stored = JSON.parse(localStorage.getItem(collapsedKey) || '[]')
-		} catch {
-			stored = []
-		}
-		queueMicrotask(() => setCollapsedColumnIds(Array.isArray(stored) ? stored : []))
-	}, [collapsedKey])
-	const toggleCollapsed = (columnId) => {
-		setCollapsedColumnIds((current) => {
-			const next = current.includes(columnId) ? current.filter((id) => id !== columnId) : [...current, columnId]
-			try {
-				if (collapsedKey) localStorage.setItem(collapsedKey, JSON.stringify(next))
-			} catch {
-				// Folding still works for this visit.
-			}
-			return next
-		})
-	}
-
-	// Fold or unfold every list at once, from the board menu.
-	const setAllCollapsed = (collapse) => {
-		const next = collapse ? columns.map((column) => column._id) : []
-		setCollapsedColumnIds(next)
-		try {
-			if (collapsedKey) localStorage.setItem(collapsedKey, JSON.stringify(next))
-		} catch {
-			// Folding still works for this visit.
-		}
-	}
-
-	const columnError = (error, fallbackKey) => toast.error(errorText(error, fallbackKey))
-
-	const renameColumn = async (columnId, title) => {
-		const previous = columns.find((column) => column._id === columnId)?.title
-		setColumns((current) => current.map((column) => (column._id === columnId ? { ...column, title } : column)))
-		try {
-			const { data } = await axiosInstance.patch(`/board/columns/${columnId}`, { title })
-			setColumns((current) => mergeColumn(current, { _id: data._id, title: data.title }))
-		} catch (error) {
-			setColumns((current) => current.map((column) => (column._id === columnId ? { ...column, title: previous } : column)))
-			columnError(error, 'columns.errors.rename')
-		}
-	}
-
-	const addList = async (title) => {
-		if (!selectedBoard) return false
-		try {
-			const { data } = await axiosInstance.post(`/board/boards/${selectedBoard._id}/columns`, { title, position: columns.length })
-			setColumns((current) => (current.some((column) => column._id === data._id) ? current : [...current, { ...data, tasks: [] }]))
-			requestAnimationFrame(() => {
-				const scroller = document.querySelector('.bc-scroll')
-				scroller?.scrollTo({ left: scroller.scrollWidth, behavior: 'smooth' })
-			})
-			return true
-		} catch (error) {
-			columnError(error, 'columns.errors.create')
-			return false
-		}
-	}
-
-	// A card created without a connection: a temporary id, shown at once and sent later.
-	const offlineCard = (columnId, { title, dueDate = null, fields = {} }) => {
-		const tempId = makeTempId()
-		const position = columns.find((column) => column._id === columnId)?.tasks.length ?? 0
-		return {
-			tempId,
-			response: { _id: tempId, column: columnId, position, title, description: '', dueDate: dueDate ? `${dueDate}T00:00:00.000Z` : null, startDate: null, labels: [], assignees: [], checklist: [], attachments: [], watchers: [], priority: 'none', commentCount: 0, createdAt: new Date().toISOString(), pending: true, ...fields },
-		}
-	}
-
-	// fields: the rest of a card made from a template (description, labels, checklist…).
-	const addCard = async (column, title, fields = {}) => {
-		try {
-			const local = offlineCard(column._id, { title, fields })
-			const { data } = await axiosInstance.post(`/board/columns/${column._id}/task`, { title, clientId: local.tempId, ...fields }, { offline: local })
-			setColumns((current) => addTask(current, { ...data, column: data.column || column._id }))
-			requestAnimationFrame(() => {
-				const list = document.querySelector(`.bc-column[data-column-id="${column._id}"] .bc-tasks`)
-				list?.scrollTo({ top: list.scrollHeight })
-			})
-			return true
-		} catch (error) {
-			columnError(error, 'columns.errors.addCard')
-			return false
-		}
-	}
-
-	const updateColumnFields = async (column, fields, fallbackKey) => {
-		// Only the fields being changed are applied, confirmed or rolled back.
-		const keys = Object.keys(fields)
-		const pick = (source) => Object.fromEntries(keys.map((key) => [key, source[key] ?? null]))
-		const previous = pick(column)
-		setColumns((current) => mergeColumn(current, { _id: column._id, ...fields }))
-		try {
-			const { data } = await axiosInstance.patch(`/board/columns/${column._id}`, fields)
-			setColumns((current) => mergeColumn(current, { _id: data._id, ...pick(data) }))
-		} catch (error) {
-			setColumns((current) => mergeColumn(current, { _id: column._id, ...previous }))
-			columnError(error, fallbackKey)
-		}
-	}
-
-	const runColumnAction = async (column, type, payload) => {
-		if (type === 'addCard') {
-			if (collapsedColumnIds.includes(column._id)) toggleCollapsed(column._id)
-			setActiveTaskColumn(column._id)
-		} else if (type === 'collapse') {
-			toggleCollapsed(column._id)
-		} else if (type === 'sort') {
-			sortColumnTasks(column._id, payload)
-		} else if (type === 'color') {
-			updateColumnFields(column, { color: payload }, 'columns.errors.update')
-		} else if (type === 'pin') {
-			updateColumnFields(column, { pinned: payload }, 'columns.errors.update')
-		} else if (type === 'template') {
-			setTemplateColumnId(column._id)
-		} else if (type === 'limit') {
-			updateColumnFields(column, { wipLimit: payload }, 'columns.errors.update')
-		} else if (type === 'delete') {
-			setDeleteColumnTarget(column)
-		} else if (type === 'archive') {
-			archiveColumn(column)
-		} else if (type === 'move') {
-			moveColumn(column, null, payload)
-		} else if (type === 'watch') {
-			try {
-				const { data } = await axiosInstance.post(`/board/columns/${column._id}/watch`, { watching: payload })
-				setColumns((current) => mergeColumn(current, { _id: data._id, watchers: data.watchers }))
-				toast.success(payload ? tr('columns.toast.watching', { title: column.title }) : tr('columns.toast.unwatched', { title: column.title }))
-			} catch (error) {
-				columnError(error, 'columns.errors.update')
-			}
-		} else if (type === 'copy') {
-			try {
-				await axiosInstance.post(`/board/columns/${column._id}/copy`, { title: payload })
-				await loadColumnsFor(selectedBoard._id)
-				toast.success(tr('columns.toast.copied', { title: payload }))
-			} catch (error) {
-				columnError(error, 'columns.errors.copy')
-			}
-		} else if (type === 'moveCards') {
-			try {
-				const { data } = await axiosInstance.post(`/board/columns/${column._id}/move-tasks`, { targetColumnId: payload })
-				await loadColumnsFor(selectedBoard._id)
-				const target = columns.find((item) => item._id === payload)
-				toast.success(tr('columns.toast.cardsMoved', { count: data.moved, title: target?.title || '' }))
-			} catch (error) {
-				columnError(error, 'columns.errors.moveCards')
-			}
-		}
-	}
-
 	// The planner beside the board, the board or the table, and the one view phones show.
-	const { plannerWidth, phoneView, choosePhoneView, togglePlanner, toggleBoard, toggleTable, startPlannerResize, plannerShown, boardShown, mainView } = useBoardLayout({ isPhone, onShortcuts: () => setIsShortcutsOpen(true) })
+	const { plannerWidth, phoneView, choosePhoneView, togglePlanner, toggleBoard, toggleTable, startPlannerResize, plannerShown, boardShown, mainView } = useBoardLayout({ isPhone, onShortcuts: () => dialogs.open('shortcuts') })
 	// Spoken by screen readers after keyboard moves and planner drops.
 	const [announcement, setAnnouncement] = useState('')
 	const openSwitcher = useCallback(() => setIsSwitcherOpen(true), [])
@@ -1088,96 +645,15 @@ const Workspace = () => {
 		.filter((member) => member.user && (member.role === 'admin' || String(member.user._id) === String(selectedBoard?.createdBy)))
 		.map((member) => member.user)
 
-	const patchSelectedBoard = (data) => {
-		setSelectedBoard((current) => (current ? { ...current, ...data } : current))
-		setBoards((current) => current.map((board) => (board._id === selectedBoard?._id ? { ...board, ...data } : board)))
-	}
-	const failToast = (error, key) => toast.error(errorText(error, key))
-
-	const renameBoardTo = async (name) => {
-		if (!selectedBoard) return false
-		if (!name.trim()) {
-			toast.error(tr('boardHeader.nameRequired'))
-			return false
-		}
-		try {
-			const { data } = await axiosInstance.patch(`/board/boards/${selectedBoard._id}`, { name: name.trim() })
-			patchSelectedBoard({ name: data.name })
-			toast.success(tr('boardHeader.renamed'))
-			return true
-		} catch (error) {
-			failToast(error, 'boardHeader.renameError')
-			return false
-		}
-	}
-
-	const applyVisibility = async (visibility) => {
-		if (!selectedBoard) return
-		try {
-			const { data } = await axiosInstance.patch(`/board/boards/${selectedBoard._id}`, { visibility })
-			patchSelectedBoard({ visibility: data.visibility })
-			setInviteLink(null)
-			if (visibility !== 'public') setPublicBoardLink('')
-			toast.success(tr('boardHeader.visibilitySaved', { value: tr(`boards.visibility.${visibility}`) }))
-		} catch (error) {
-			failToast(error, 'auth.errors.generic')
-		}
-	}
-	// Going public asks first: it opens the board to anyone with the view link.
-	const changeVisibility = (visibility) => {
-		if (visibility === 'public') setPendingVisibility('public')
-		else void applyVisibility(visibility)
-	}
-
-	const saveBoardDescription = async (description) => {
-		try {
-			const { data } = await axiosInstance.patch(`/board/boards/${selectedBoard._id}`, { description })
-			patchSelectedBoard({ description: data.description })
-			toast.success(tr('boardHeader.descriptionSaved'))
-			return true
-		} catch (error) {
-			failToast(error, 'auth.errors.generic')
-			return false
-		}
-	}
-	const copyCurrentBoard = async (name, keepCards) => {
-		try {
-			const { data } = await axiosInstance.post(`/board/boards/${selectedBoard._id}/copy`, { name, keepCards })
-			setBoards((current) => [data, ...current])
-			toast.success(tr('boardHeader.copied'))
-			selectBoard(data)
-			return true
-		} catch (error) {
-			failToast(error, 'boardHeader.copyError')
-			return false
-		}
-	}
-	const deleteCurrentBoard = async () => {
-		try {
-			await axiosInstance.delete(`/board/boards/${selectedBoard._id}`)
-			setBoards((current) => current.filter((board) => board._id !== selectedBoard._id))
-			setSelectedBoard(null)
-			setColumns([])
-			setIsDeleteBoardOpen(false)
-			navigate('/workspaces')
-			toast.success(tr('boardHeader.deleted'))
-		} catch (error) {
-			failToast(error, 'auth.errors.generic')
-		}
-	}
-	const leaveBoardNow = async () => {
-		try {
-			await axiosInstance.post(`/board/boards/${selectedBoard._id}/leave`)
-			setBoards((current) => current.filter((board) => board._id !== selectedBoard._id))
-			setSelectedBoard(null)
-			setColumns([])
-			setIsLeaveBoardOpen(false)
-			navigate('/workspaces')
-			toast.success(tr('boardHeader.left'))
-		} catch (error) {
-			failToast(error, 'auth.errors.generic')
-		}
-	}
+	const settings = useBoardSettings({
+		board: selectedBoard,
+		setBoard: setSelectedBoard,
+		setBoards,
+		setColumns,
+		selectBoard,
+		sharing: { setInviteLink, setPublicLink: setPublicBoardLink },
+		dialogs,
+	})
 
 	// Filter: cards in the board's last list count as done (never overdue).
 	const lastColumnId = columns.reduce((last, column) => (!last || column.position > last.position ? column : last), null)?._id
@@ -1201,149 +677,36 @@ const Workspace = () => {
 		if (isDevAuthBypass) return
 		axiosInstance.get('/board/features').then(({ data }) => setFeatures(data)).catch(() => {})
 	}, [])
-	const cardError = (error) => toast.error(errorText(error, 'card.saveError'))
-
-	/** Move a card (drag, list menu, Move panel) and save the new order of both lists. */
-	const moveCard = async (taskId, columnId, index) => {
-		if (!selectedBoard || isSamePlace(columns, taskId, columnId, index)) return false
-		const previous = columns
-		const previousSorts = columnSortBy
-		const sourceId = columns.find((column) => column.tasks.some((task) => task._id === taskId))?._id
-		const next = moveCardInColumns(columns, taskId, columnId, index).map((column) => (column._id === columnId || column._id === sourceId ? { ...column, sortBy: 'custom' } : column))
-		setColumns(next)
-		setColumnSortBy((current) => ({ ...current, [columnId]: 'custom', ...(sourceId && { [sourceId]: 'custom' }) }))
-		if (isDevAuthBypass) return true
-		try {
-			await axiosInstance.patch(`/board/boards/${selectedBoard._id}/tasks/reorder`, {
-				columns: [...new Set([sourceId, columnId])].filter(Boolean).map((id) => ({ columnId: id, taskIds: next.find((column) => column._id === id)?.tasks.map((task) => task._id) || [] })),
-			}, { offline: { response: {} } })
-			return true
-		} catch (error) {
-			// The board as the server has it now, so teammates' changes during the request
-			// survive; the snapshot only when the server cannot be reached either.
-			setColumnSortBy(previousSorts)
-			loadColumnsFor(selectedBoard._id).catch(() => setColumns(previous))
-			cardError(error)
-			return false
-		}
-	}
-
-	/** Save card fields: shown at once, rolled back if the server says no. `local` skips the server. */
-	const patchTask = async (task, fields, { local = false } = {}) => {
-		const optimistic = { ...fields }
-		if (fields.assignees) optimistic.assignees = fields.assignees.map((id) => boardPeople.find((person) => String(person._id) === String(id)) || { _id: id })
-		if ('completed' in fields) optimistic.completedAt = fields.completed ? new Date().toISOString() : null
-		setColumns((current) => replaceTask(current, { ...task, ...optimistic }))
-		if (local || isDevAuthBypass) return task
-		try {
-			// Without a connection the change is kept on this device and shown as pending.
-			const { data } = await axiosInstance.patch(`/board/tasks/${task._id}`, fields, { offline: { response: { ...task, ...optimistic, pending: true } } })
-			// Completing a repeating card brings the next one of the series.
-			const { nextInSeries, ...saved } = data
-			setColumns((current) => {
-				const updated = replaceTask(current, saved)
-				return nextInSeries ? addTask(updated, nextInSeries) : updated
-			})
-			if (nextInSeries) toast.success(tr('repeat.created', { date: formatDueDate(nextInSeries.dueDate, { weekday: 'short', day: 'numeric', month: 'short' }, intlLocale(language)) }))
-			return saved
-		} catch (error) {
-			// Put back only what this change touched: anything else that arrived meanwhile
-			// (a teammate's edit, a live update) stays.
-			const revert = Object.fromEntries(Object.keys(optimistic).map((key) => [key, task[key]]))
-			setColumns((current) => replaceTask(current, { ...revert, _id: task._id }))
-			cardError(error)
-			return null
-		}
-	}
-
-	const saveBoardLabels = (labels) => patchSelectedBoard({ labels })
-	const createLabel = async ({ name, color }, { addTo } = {}) => {
-		try {
-			const { data } = await axiosInstance.post(`/board/boards/${selectedBoard._id}/labels`, { name: name.trim(), color })
-			saveBoardLabels(data)
-			if (addTo && !addTo.labels.some((label) => label.toLowerCase() === name.trim().toLowerCase())) await patchTask(addTo, { labels: [...addTo.labels, name.trim()] })
-			return true
-		} catch (error) {
-			cardError(error)
-			return false
-		}
-	}
-	// Labels only on cards (older boards) become board labels the first time they are edited.
-	const ensureSavedLabel = async (label) => {
-		if (label.saved) return selectedBoard.labels.find((item) => item.name.toLowerCase() === label.name.toLowerCase())
-		const { data } = await axiosInstance.post(`/board/boards/${selectedBoard._id}/labels`, { name: label.name, color: label.color })
-		saveBoardLabels(data)
-		return data.find((item) => item.name.toLowerCase() === label.name.toLowerCase())
-	}
-	const updateLabel = async (label, draft) => {
-		try {
-			const saved = await ensureSavedLabel(label)
-			const { data } = await axiosInstance.patch(`/board/boards/${selectedBoard._id}/labels/${saved._id}`, { name: draft.name.trim(), color: draft.color })
-			saveBoardLabels(data)
-			if (draft.name.trim() !== label.name) setColumns((current) => current.map((column) => ({ ...column, tasks: column.tasks.map((task) => ({ ...task, labels: (task.labels || []).map((name) => (name === label.name ? draft.name.trim() : name)) })) })))
-			return true
-		} catch (error) {
-			cardError(error)
-			return false
-		}
-	}
-	const deleteLabel = async (label) => {
-		try {
-			const saved = await ensureSavedLabel(label)
-			const { data } = await axiosInstance.delete(`/board/boards/${selectedBoard._id}/labels/${saved._id}`)
-			saveBoardLabels(data)
-			setColumns((current) => current.map((column) => ({ ...column, tasks: column.tasks.map((task) => ({ ...task, labels: (task.labels || []).filter((name) => name !== label.name) })) })))
-			return true
-		} catch (error) {
-			cardError(error)
-			return false
-		}
-	}
-
-	const cardRequest = async (request) => {
-		try {
-			const { data } = await request()
-			setColumns((current) => replaceTask(current, data.task || data))
-			return true
-		} catch (error) {
-			cardError(error)
-			return false
-		}
-	}
-	const copyCard = async (task, payload) => {
-		try {
-			const { data } = await axiosInstance.post(`/board/tasks/${task._id}/copy`, payload)
-			setColumns((current) => (current.some((column) => column.tasks.some((item) => item._id === data._id)) ? current : addTask(current, data)))
-			toast.success(tr('card.copied'))
-			return true
-		} catch (error) {
-			cardError(error)
-			return false
-		}
-	}
+	const cards = useCardActions({
+		board: selectedBoard,
+		columns,
+		setColumns,
+		columnSortBy,
+		setColumnSortBy,
+		people: boardPeople,
+		findTask,
+		setTaskDetails,
+		loadColumnsFor,
+		reloadColumns,
+		patchBoard: settings.patchBoard,
+		announce: setAnnouncement,
+	})
+	const lists = useColumnActions({
+		board: selectedBoard,
+		meId,
+		columns,
+		setColumns,
+		columnSortBy,
+		setColumnSortBy,
+		loadColumnsFor,
+		moveColumn,
+		restoreArchived: cards.restoreArchived,
+		onStartCard: setActiveTaskColumn,
+		onPickTemplate: setTemplateColumnId,
+	})
 
 	// Card drag: the slot opens where the card would land, cards glide around it.
-	// A card dropped on a planner day takes that due date; on "No date" it loses it.
-	const plannerDrop = (taskId, dayKey) => {
-		const task = findTask(taskId)
-		if (!task) return
-		const dueDate = dayKey === NO_DATE ? null : dayKey
-		if ((getDueDateKey(task.dueDate) || null) === dueDate) return
-		patchTask(task, { dueDate })
-		setAnnouncement(translateCurrent(dueDate ? 'planner.scheduled' : 'planner.unscheduled', { title: task.title }))
-	}
-	const addPlannerCard = async (dayKey, title, columnId) => {
-		try {
-			const local = offlineCard(columnId, { title, dueDate: dayKey })
-			const { data } = await axiosInstance.post(`/board/columns/${columnId}/task`, { title, dueDate: dayKey, clientId: local.tempId }, { offline: local })
-			setColumns((current) => addTask(current, { ...data, column: data.column || columnId }))
-			return true
-		} catch (error) {
-			columnError(error, 'columns.errors.addCard')
-			return false
-		}
-	}
-	const cardDrag = useCardDrag({ boardRef: boardListRef, enabled: Boolean(selectedBoard) && !isDevAuthBypass, onDrop: moveCard, onPlannerDrop: plannerDrop })
+	const cardDrag = useCardDrag({ boardRef: boardListRef, enabled: Boolean(selectedBoard) && !isDevAuthBypass, onDrop: cards.moveCard, onPlannerDrop: cards.plannerDrop })
 	const cardLayoutKey = `${columns.map((column) => column.tasks.map((task) => task._id).join('.')).join('|')}#${cardDrag.drag ? `${cardDrag.drag.columnId}:${cardDrag.drag.index}` : ''}`
 	useFlipCards(boardListRef, cardLayoutKey)
 
@@ -1352,7 +715,7 @@ const Workspace = () => {
 	// only the cards it touched, not the whole board.
 	const cardActionsRef = useRef(null)
 	useLayoutEffect(() => {
-		cardActionsRef.current = { cardDrag, patchTask }
+		cardActionsRef.current = { cardDrag, patchTask: cards.patchTask }
 	})
 	const openCard = useCallback((task) => {
 		if (!cardActionsRef.current.cardDrag.consumeClick()) setTaskDetails(task)
@@ -1401,13 +764,13 @@ const Workspace = () => {
 	useBoardShortcuts(boardId, {
 		columns,
 		findTask,
-		patchTask,
-		archiveTask,
-		moveCard,
+		patchTask: cards.patchTask,
+		archiveTask: cards.archiveTask,
+		moveCard: cards.moveCard,
 		meId: authUser?._id ? String(authUser._id) : '',
 		announce: setAnnouncement,
-		openShortcuts: () => setIsShortcutsOpen(true),
-		openFilter: () => setIsFilterOpen(true),
+		openShortcuts: () => dialogs.open('shortcuts'),
+		openFilter: () => dialogs.open('filter'),
 		setCardFilter,
 		startNewCard: setActiveTaskColumn,
 		openCard: setTaskDetails,
@@ -1424,7 +787,7 @@ const Workspace = () => {
 				boards={boards}
 				selectedBoardId={selectedBoard?._id}
 				onBoardSelect={selectBoard}
-				onCreateBoard={() => setIsCreatingBoard(true)}
+				onCreateBoard={createBoardFlow.open}
 				isCollapsed={isSidebarCollapsed}
 			/>
 
@@ -1445,9 +808,9 @@ const Workspace = () => {
 							filterCount={activeFilterCount(cardFilter)}
 							mineActive={Boolean(meId) && cardFilter.members.includes(String(meId))}
 							onToggleMine={meId ? () => setCardFilter((current) => toggleMine(current, meId)) : undefined}
-							onFilter={() => setIsFilterOpen(true)}
-							onShare={() => setIsInviteOpen(true)}
-							onMenu={() => setIsBoardMenuOpen(true)}
+							onFilter={() => dialogs.open('filter')}
+							onShare={() => dialogs.open('share')}
+							onMenu={() => dialogs.open('menu')}
 							onOpenProfile={(person) => navigate(person.isMe ? '/profile' : `/team?person=${person._id}`)}
 							onShowCards={(person) => setCardFilter({ ...EMPTY_FILTER, members: [String(person._id)] })}
 						/>
@@ -1457,11 +820,11 @@ const Workspace = () => {
 								<BoardTitle
 									board={selectedBoard}
 									canEdit={canEditBoardName}
-									onRename={renameBoardTo}
+									onRename={settings.rename}
 									isStarred={isStarredBoard}
 									onToggleStar={() => toggleBoardStar(selectedBoard._id)}
 									canChangeVisibility={canManageBoard}
-									onVisibilityChange={changeVisibility}
+									onVisibilityChange={settings.changeVisibility}
 									onOpenSwitcher={() => setIsSwitcherOpen(true)}
 								/>
 							)}
@@ -1472,8 +835,8 @@ const Workspace = () => {
 						boards={boards}
 						isLoading={isLoading}
 						onOpenBoard={openOverviewBoard}
-						onCreateBoard={() => setIsCreatingBoard(true)}
-						onImport={() => setIsImportOpen(true)}
+						onCreateBoard={createBoardFlow.open}
+						onImport={() => dialogs.open('import')}
 					/>
 				) : (
 					<div className='workspace-content bc-content has-dock'>
@@ -1484,7 +847,7 @@ const Workspace = () => {
 								icon={Sparkles}
 								title={tr('workspace.emptyTitle')}
 								description={tr('workspace.emptyText')}
-								action={<Button icon={Plus} onClick={() => setIsCreatingBoard(true)}>{tr('workspace.emptyAction')}</Button>}
+								action={<Button icon={Plus} onClick={createBoardFlow.open}>{tr('workspace.emptyAction')}</Button>}
 							/>
 						) : (
 							<>
@@ -1500,13 +863,13 @@ const Workspace = () => {
 										canEdit
 										calendarHref={`/calendar?board=${selectedBoard._id}`}
 										onOpenTask={setTaskDetails}
-										onToggleComplete={(task) => patchTask(task, { completed: !task.completed })}
+										onToggleComplete={(task) => cards.patchTask(task, { completed: !task.completed })}
 										onMoveDay={(task, step) => {
 											// A day earlier or later than its date (or today), then focus follows the card.
-											plannerDrop(task._id, addDays(getDueDateKey(task.dueDate) || getLocalDateKey(), step))
+											cards.plannerDrop(task._id, addDays(getDueDateKey(task.dueDate) || getLocalDateKey(), step))
 											window.requestAnimationFrame(() => document.querySelector(`[data-planner-task-id="${task._id}"]`)?.focus())
 										}}
-										onAddCard={addPlannerCard}
+										onAddCard={cards.addPlannerCard}
 										onClose={togglePlanner}
 										width={plannerWidth}
 										onResizeStart={startPlannerResize}
@@ -1520,16 +883,16 @@ const Workspace = () => {
 										labels={labelOptions}
 										people={boardPeople}
 										canEdit
-										onPatch={patchTask}
-										onMove={moveCard}
-										onMoveMany={moveCardsTo}
-										onArchiveMany={archiveTasks}
+										onPatch={cards.patchTask}
+										onMove={cards.moveCard}
+										onMoveMany={cards.moveCardsTo}
+										onArchiveMany={cards.archiveTasks}
 										onOpen={setTaskDetails}
-										onAddCard={addCard}
+										onAddCard={cards.addCard}
 										canManageLabels={canManageBoard}
-										onLabelCreate={(draft, task) => createLabel(draft, { addTo: task })}
-										onLabelUpdate={updateLabel}
-										onLabelDelete={deleteLabel}
+										onLabelCreate={(draft, task) => cards.createLabel(draft, { addTo: task })}
+										onLabelUpdate={cards.updateLabel}
+										onLabelDelete={cards.deleteLabel}
 									/>
 								)}
 								{boardShown && mainView === 'board' && <div className='bp-board'>
@@ -1540,7 +903,7 @@ const Workspace = () => {
 												key={column._id}
 												column={column}
 												canManage={canEditBoardName}
-												isCollapsed={!isPhone && collapsedColumnIds.includes(column._id)}
+												isCollapsed={!isPhone && lists.collapsedColumnIds.includes(column._id)}
 												isWatching={(column.watchers || []).some((watcherId) => String(watcherId) === String(authUser?._id))}
 												isDragging={draggedColumn?._id === column._id || landingColumnId === column._id}
 												isDropTarget={Boolean(cardDrag.drag) && cardDrag.drag.columnId === column._id}
@@ -1548,17 +911,17 @@ const Workspace = () => {
 												isComposing={activeTaskColumn === column._id}
 												onStartComposing={() => setActiveTaskColumn(column._id)}
 												onStopComposing={() => setActiveTaskColumn((current) => (current === column._id ? null : current))}
-												onAddCard={(title) => addCard(column, title)}
+												onAddCard={(title) => cards.addCard(column, title)}
 												onOpenTemplates={() => setTemplateColumnId(column._id)}
-												onRename={(title) => renameColumn(column._id, title)}
-												onToggleCollapse={() => toggleCollapsed(column._id)}
+												onRename={(title) => lists.renameColumn(column._id, title)}
+												onToggleCollapse={() => lists.toggleCollapsed(column._id)}
 												onOpenMenu={(anchor) => setColumnMenu({ columnId: column._id, anchor })}
 												onHeaderPointerDown={(event) => startColumnDrag(event, column)}
 											>
 												{renderColumnCards(column)}
 											</BoardColumn>
 										))}
-										{canEditBoardName && <ListComposer onSubmit={addList} />}
+										{canEditBoardName && <ListComposer onSubmit={lists.addList} />}
 									</div>
 								</div>
 								</div>}
@@ -1577,7 +940,7 @@ const Workspace = () => {
 				boards={boards}
 				currentBoardId={selectedBoard?._id}
 				onOpenBoard={selectBoard}
-				onCreateBoard={() => setIsCreatingBoard(true)}
+				onCreateBoard={createBoardFlow.open}
 			/>
 			{openTask && (
 				<CardModal
@@ -1592,202 +955,62 @@ const Workspace = () => {
 					uploads={features.uploads}
 					commentsVersion={commentsVersion}
 					onClose={() => setTaskDetails(null)}
-					onPatch={(fields, options) => patchTask(openTask, fields, options)}
+					onPatch={(fields, options) => cards.patchTask(openTask, fields, options)}
 					linkIndex={linkIndex}
 					onOpenCard={(taskId) => navigate(`${location.pathname}?task=${taskId}`)}
-					onPatchCard={(card, fields) => patchTask(card, fields)}
+					onPatchCard={(card, fields) => cards.patchTask(card, fields)}
 					onMove={async (columnId, index) => {
-						if (await moveCard(openTask._id, columnId, index)) toast.success(tr('card.moved'))
+						if (await cards.moveCard(openTask._id, columnId, index)) toast.success(tr('card.moved'))
 					}}
-					onCopy={(payload) => copyCard(openTask, payload)}
-					onDelete={() => deleteTask(openTask._id)}
-					onArchive={() => archiveTask(openTask)}
-					onLabelCreate={(draft) => createLabel(draft, { addTo: openTask })}
-					onLabelUpdate={updateLabel}
-					onLabelDelete={deleteLabel}
-					onAttachLink={(url, name) => cardRequest(() => axiosInstance.post(`/board/tasks/${openTask._id}/attachments`, { url, name }))}
-					onAttachImage={(image, name) => cardRequest(() => axiosInstance.post(`/board/tasks/${openTask._id}/attachments/image`, { image, name }, { timeout: 60_000 }))}
-					onUploadCover={async (image, name, size) => {
-						// The picture is kept with the card's attachments, then shown as its cover.
-						const { data } = await axiosInstance.post(`/board/tasks/${openTask._id}/attachments/image`, { image, name }, { timeout: 60_000 })
-						const attachment = (data.attachments || []).filter((item) => item.kind === 'image').at(-1)
-						setColumns((current) => replaceTask(current, data))
-						if (attachment) await patchTask(data, { cover: { type: 'photo', id: `attachment-${attachment._id}`, url: attachment.url, thumb: attachment.url, size } })
-					}}
-					onRemoveAttachment={(item) => cardRequest(() => axiosInstance.delete(`/board/tasks/${openTask._id}/attachments/${item._id}`))}
-					onToggleWatch={() => cardRequest(() => axiosInstance.post(`/board/tasks/${openTask._id}/watch`))}
+					onCopy={(payload) => cards.copyCard(openTask, payload)}
+					onDelete={() => cards.deleteTask(openTask._id)}
+					onArchive={() => cards.archiveTask(openTask)}
+					onLabelCreate={(draft) => cards.createLabel(draft, { addTo: openTask })}
+					onLabelUpdate={cards.updateLabel}
+					onLabelDelete={cards.deleteLabel}
+					onAttachLink={(url, name) => cards.attachLink(openTask, url, name)}
+					onAttachImage={(image, name) => cards.attachImage(openTask, image, name)}
+					onUploadCover={(image, name, size) => cards.uploadCover(openTask, image, name, size)}
+					onRemoveAttachment={(item) => cards.removeAttachment(openTask, item)}
+					onToggleWatch={() => cards.toggleWatch(openTask)}
 					onCopyLink={() => copyText(`${window.location.origin}/workspaces/${selectedBoard?._id}?task=${openTask._id}`, tr('card.linkCopied'))}
-					onSaveTemplate={selectedBoard ? async (name) => {
-						try {
-							await saveCardTemplate(selectedBoard._id, openTask._id, name)
-							toast.success(tr('templates.saved', { name }))
-							return true
-						} catch (error) {
-							toast.error(errorText(error, 'templates.saveError'))
-							return false
-						}
-					} : undefined}
+					onSaveTemplate={selectedBoard ? (name) => cards.saveAsTemplate(openTask, name) : undefined}
 					taskTitleOf={(taskId) => findTask(String(taskId))?.title || ''}
 				/>
 			)}
 			{selectedBoard && (
-				<>
-					<ShareDialog
-						open={isInviteOpen}
-						onClose={() => setIsInviteOpen(false)}
-						board={selectedBoard}
-						canManage={canManageBoard}
-						isOwner={isBoardOwner}
-						currentUserId={authUser?._id}
-						members={boardMemberRecords}
-						invites={boardInvites}
-						presence={presenceByUserId}
-						inviteLink={inviteLink}
-						publicLink={publicBoardLink}
-						onInvite={inviteByEmail}
-						onCreateInviteLink={createInviteLink}
-						onRevokeInviteLink={turnOffInviteLink}
-						onCreatePublicLink={createViewLink}
-						onRevokePublicLink={turnOffViewLink}
-						onCopy={copyText}
-						onRoleChange={changeMemberRole}
-						onRemove={removeMember}
-						onRevokeInvite={cancelInvite}
-						onResendInvite={resendInvite}
-						onCopyInvite={copyInviteFor}
-						onLeave={() => {
-							setIsInviteOpen(false)
-							setIsLeaveBoardOpen(true)
-						}}
-						suggestions={shareSuggestions}
-					/>
-					<BoardMenu
-						open={isBoardMenuOpen}
-						onClose={() => setIsBoardMenuOpen(false)}
-						board={selectedBoard}
-						canManage={canManageBoard}
-						isOwner={isBoardOwner}
-						isStarred={isStarredBoard}
-						admins={boardAdmins}
-						activities={boardActivities}
-						activityLoading={isActivityLoading}
-						onSaveDescription={saveBoardDescription}
-						onShare={() => setIsInviteOpen(true)}
-						onVisibilityChange={changeVisibility}
-						onBackground={() => setIsBackgroundOpen(true)}
-						onToggleStar={() => toggleBoardStar(selectedBoard._id)}
-						onCopyLink={() => copyText(`${window.location.origin}/workspaces/${selectedBoard._id}`, tr('boardHeader.linkCopied'))}
-						onCopyBoard={copyCurrentBoard}
-						onLeave={() => setIsLeaveBoardOpen(true)}
-						onDelete={() => setIsDeleteBoardOpen(true)}
-						onArchive={() => setIsArchiveOpen(true)}
-						listCount={isPhone ? 0 : columns.length}
-						collapsedCount={columns.filter((column) => collapsedColumnIds.includes(column._id)).length}
-						onCollapseAll={() => setAllCollapsed(true)}
-						onExpandAll={() => setAllCollapsed(false)}
-						onShortcuts={() => setIsShortcutsOpen(true)}
-						onCalendar={() => setIsCalendarLinkOpen(true)}
-						onAutomation={() => setIsAutomationOpen(true)}
-						onTimeReport={() => setIsTimeReportOpen(true)}
-					/>
-					<ShortcutsDialog open={isShortcutsOpen} onClose={() => setIsShortcutsOpen(false)} />
-					<AutomationDialog
-						// A new board gets a fresh dialog: no rules of the previous board, and a late
-						// answer for it lands in the old instance, which is gone.
-						key={selectedBoard?._id || 'none'}
-						open={isAutomationOpen}
-						onClose={() => setIsAutomationOpen(false)}
-						boardId={selectedBoard?._id}
-						columns={columns}
-						labels={selectedBoard?.labels || []}
-						members={boardPeople}
-						timezone={authUser?.timezone}
-						version={rulesVersion}
-					/>
-					<CalendarLinkDialog open={isCalendarLinkOpen} onClose={() => setIsCalendarLinkOpen(false)} board={selectedBoard?._id || null} boardName={selectedBoard?.name || ''} />
-					<ArchiveDialog
-						open={isArchiveOpen}
-						onClose={() => setIsArchiveOpen(false)}
-						boardId={selectedBoard._id}
-						canManage={canManageBoard}
-						onRestored={reloadColumns}
-					/>
-					<CardTemplatesDialog
-						key={`templates-${selectedBoard._id}`}
-						open={Boolean(templateColumnId)}
-						onClose={() => setTemplateColumnId(null)}
-						boardId={selectedBoard._id}
-						column={columns.find((column) => column._id === templateColumnId)}
-						meId={authUser?._id}
-						canManage={canManageBoard}
-						onUse={(template) => {
-							const column = columns.find((item) => item._id === templateColumnId)
-							return column ? addCard(column, template.title, cardFieldsFrom(template)) : false
-						}}
-					/>
-					<TimeReportDialog
-						key={`time-${selectedBoard._id}`}
-						open={isTimeReportOpen}
-						onClose={() => setIsTimeReportOpen(false)}
-						boardId={selectedBoard._id}
-						onOpenCard={(taskId) => {
-							setIsTimeReportOpen(false)
-							navigate(`${location.pathname}?task=${taskId}`)
-						}}
-					/>
-					<BoardFilter
-						open={isFilterOpen}
-						onClose={() => setIsFilterOpen(false)}
-						filter={cardFilter}
-						onChange={setCardFilter}
-						people={boardPeople}
-						labels={boardLabels(columns)}
-						savedLabels={selectedBoard?.labels || []}
-						currentUserId={authUser?._id}
-						matchCount={matchingCards}
-						totalCount={totalCards}
-						savedFilters={savedFilters.items}
-						onSaveFilter={savedFilters.save}
-						onDeleteFilter={savedFilters.remove}
-					/>
-					<ConfirmDialog
-						open={isDeleteBoardOpen}
-						onClose={() => setIsDeleteBoardOpen(false)}
-						onConfirm={deleteCurrentBoard}
-						title={tr('boardHeader.deleteTitle', { name: selectedBoard.name })}
-						description={tr('boardHeader.deleteText')}
-						confirmLabel={tr('boardHeader.delete')}
-						confirmText={selectedBoard.name}
-					/>
-					<ConfirmDialog
-						open={isLeaveBoardOpen}
-						onClose={() => setIsLeaveBoardOpen(false)}
-						onConfirm={leaveBoardNow}
-						title={tr('boardHeader.leaveTitle', { name: selectedBoard.name })}
-						description={tr('boardHeader.leaveText')}
-						confirmLabel={tr('boardHeader.leave')}
-					/>
-					<ConfirmDialog
-						open={pendingVisibility === 'public'}
-						onClose={() => setPendingVisibility(null)}
-						onConfirm={async () => {
-							setPendingVisibility(null)
-							await applyVisibility('public')
-						}}
-						tone='primary'
-						title={tr('boardHeader.publicConfirmTitle')}
-						description={tr('boardHeader.publicConfirmText')}
-						confirmLabel={tr('boardHeader.publicConfirm')}
-					/>
-				</>
+				<BoardDialogs
+					board={selectedBoard}
+					dialogs={dialogs}
+					access={{ canManage: canManageBoard, isOwner: isBoardOwner, isStarred: isStarredBoard }}
+					me={authUser}
+					columns={columns}
+					people={boardPeople}
+					admins={boardAdmins}
+					activity={{ items: boardActivities, loading: isActivityLoading }}
+					sharing={{ ...sharing, presence: presenceByUserId }}
+					settings={settings}
+					folding={{
+						listCount: isPhone ? 0 : columns.length,
+						collapsedCount: columns.filter((column) => lists.collapsedColumnIds.includes(column._id)).length,
+						setAll: lists.setAllCollapsed,
+					}}
+					filter={{ value: cardFilter, onChange: setCardFilter, matchCount: matchingCards, totalCount: totalCards, saved: savedFilters }}
+					templates={{ columnId: templateColumnId, close: () => setTemplateColumnId(null) }}
+					rulesVersion={rulesVersion}
+					addCard={cards.addCard}
+					reloadColumns={reloadColumns}
+					onToggleStar={() => toggleBoardStar(selectedBoard._id)}
+					onOpenCard={(taskId) => navigate(`${location.pathname}?task=${taskId}`)}
+				/>
 			)}
 
 			<ConfirmDialog
-				open={Boolean(deleteColumnTarget)}
-				onClose={() => setDeleteColumnTarget(null)}
-				onConfirm={() => deleteColumn(deleteColumnTarget._id)}
-				title={deleteColumnTarget ? tr('columns.delete.title', { title: deleteColumnTarget.title }) : ''}
-				description={deleteColumnTarget ? tr('columns.delete.text', { count: deleteColumnTarget.tasks?.length || 0 }) : ''}
+				open={Boolean(lists.deleteTarget)}
+				onClose={lists.cancelDelete}
+				onConfirm={() => lists.deleteColumn(lists.deleteTarget._id)}
+				title={lists.deleteTarget ? tr('columns.delete.title', { title: lists.deleteTarget.title }) : ''}
+				description={lists.deleteTarget ? tr('columns.delete.text', { count: lists.deleteTarget.tasks?.length || 0 }) : ''}
 				confirmLabel={tr('columns.delete.confirm')}
 			/>
 			<ColumnActions
@@ -1797,26 +1020,26 @@ const Workspace = () => {
 				columns={visibleColumns}
 				canManage={canEditBoardName}
 				isWatching={(columns.find((column) => column._id === columnMenu?.columnId)?.watchers || []).some((watcherId) => String(watcherId) === String(authUser?._id))}
-				isCollapsed={collapsedColumnIds.includes(columnMenu?.columnId)}
+				isCollapsed={lists.collapsedColumnIds.includes(columnMenu?.columnId)}
 				onClose={() => setColumnMenu(null)}
 				onAction={(type, payload) => {
 					const column = columns.find((item) => item._id === columnMenu?.columnId)
-					if (column) runColumnAction(column, type, payload)
+					if (column) lists.runColumnAction(column, type, payload)
 				}}
 			/>
 			<BoardBackgroundDialog
-				open={isBackgroundOpen && Boolean(selectedBoard)}
-				onClose={() => setIsBackgroundOpen(false)}
+				open={dialogs.isOpen('background') && Boolean(selectedBoard)}
+				onClose={() => dialogs.close('background')}
 				value={selectedBoard?.background || null}
-				onChange={changeBoardBackground}
-				onUpload={uploadBoardBackground}
+				onChange={settings.changeBackground}
+				onUpload={settings.uploadBackground}
 				canUpload={canManageBoard}
 			/>
 			<ImportBoardDialog
-				open={isImportOpen}
-				onClose={() => setIsImportOpen(false)}
+				open={dialogs.isOpen('import')}
+				onClose={() => dialogs.close('import')}
 				onImported={(board) => {
-					setIsImportOpen(false)
+					dialogs.close('import')
 					setBoards((current) => [board, ...current])
 					setSelectedBoard(board)
 					setIsActivityLoading(true)
@@ -1825,28 +1048,7 @@ const Workspace = () => {
 					toast.success(tr('import.done', { count: board.imported?.cards ?? 0 }))
 				}}
 			/>
-			<CreateBoardModal
-				open={isCreatingBoard}
-				onClose={closeCreateBoard}
-				name={newBoardName}
-				onNameChange={(value) => {
-					setNewBoardName(value)
-					setCreateBoardError('')
-				}}
-				visibility={newBoardVisibility}
-				onVisibilityChange={setNewBoardVisibility}
-				background={newBoardBackground}
-				onBackgroundChange={setNewBoardBackground}
-				template={newBoardTemplate}
-				onTemplateChange={setNewBoardTemplate}
-				onImport={() => {
-					closeCreateBoard()
-					setIsImportOpen(true)
-				}}
-				onSubmit={createBoard}
-				isSubmitting={isSubmittingBoard}
-				error={createBoardError}
-			/>
+			<CreateBoardModal {...createBoardFlow.modalProps} />
 		</div>
 	)
 }
