@@ -18,7 +18,7 @@
     "playwright-core": "^1.48.2"
   },
   "keywords": [],
-  "author": "Danylo Syloats <mr.siloacd@gmail.com>",
+  "author": "Danylo Syloats <danylo.syloats@gmail.com>",
   "license": "MIT",
   "description": "KanbanHub: a calm, open-source kanban board for small teams (server, web app and end-to-end flows)",
   "private": true

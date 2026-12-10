@@ -14,7 +14,7 @@
 		"create-user": "node scripts/create-user.js"
 	},
 	"keywords": [],
-	"author": "Danylo Syloats <mr.siloacd@gmail.com>",
+	"author": "Danylo Syloats <danylo.syloats@gmail.com>",
 	"type": "module",
 	"license": "MIT",
 	"description": "",
