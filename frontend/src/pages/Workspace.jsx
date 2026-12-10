@@ -18,7 +18,8 @@ import BoardPlanner from '../features/board/planner/BoardPlanner'
 import BoardTable from '../features/board/table/BoardTable'
 import { NO_DATE } from '../features/board/planner/plannerModel'
 import { resolveWeekStart } from '../lib/preferences'
-import { formatDueDate, getDueDateKey } from '../lib/dueDate'
+import { formatDueDate, getDueDateKey, getLocalDateKey } from '../lib/dueDate'
+import { addDays } from '../lib/calendarDates'
 import BoardSkeleton from '../features/board/BoardSkeleton'
 import BoardSwitcher from '../features/board/dock/BoardSwitcher'
 import '../features/board/columns/board-columns.css'
@@ -1631,6 +1632,11 @@ const Workspace = () => {
 										calendarHref={`/calendar?board=${selectedBoard._id}`}
 										onOpenTask={setTaskDetails}
 										onToggleComplete={(task) => patchTask(task, { completed: !task.completed })}
+										onMoveDay={(task, step) => {
+											// A day earlier or later than its date (or today), then focus follows the card.
+											plannerDrop(task._id, addDays(getDueDateKey(task.dueDate) || getLocalDateKey(), step))
+											window.requestAnimationFrame(() => document.querySelector(`[data-planner-task-id="${task._id}"]`)?.focus())
+										}}
 										onAddCard={addPlannerCard}
 										onClose={togglePlanner}
 										width={plannerWidth}

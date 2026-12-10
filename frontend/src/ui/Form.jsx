@@ -127,26 +127,50 @@ export const Switch = forwardRef(function Switch({ label, description, className
 })
 
 /** A small set of mutually exclusive options (view switcher, theme picker). */
-export const SegmentedControl = ({ options, value, onChange, label, block = false, className }) => (
-	<div className={cx('ui-segmented', block && 'ui-segmented--block', className)} role='radiogroup' aria-label={label}>
-		{options.map((option) => {
-			const Icon = option.icon
-			return (
-				<button
-					key={option.value}
-					type='button'
-					role='radio'
-					aria-checked={value === option.value}
-					className='ui-segmented__option'
-					onClick={() => onChange(option.value)}
-				>
-					{Icon && <Icon size={15} aria-hidden='true' />}
-					<span className='ui-segmented__label'>{option.label}</span>
-				</button>
-			)
-		})}
-	</div>
-)
+/**
+ * One choice from a few, as a row of buttons that behaves like a radio group: Tab reaches
+ * only the chosen option, arrows (and Home/End) choose the next one and move focus with it.
+ */
+export const SegmentedControl = ({ options, value, onChange, label, block = false, className }) => {
+	const choose = (event, index) => {
+		const next = options[(index + options.length) % options.length]
+		onChange(next.value)
+		event.currentTarget.parentElement?.querySelectorAll('[role="radio"]')[(index + options.length) % options.length]?.focus()
+	}
+	const onKeyDown = (event, index) => {
+		const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key]
+		if (step) {
+			event.preventDefault()
+			choose(event, index + step)
+		} else if (event.key === 'Home' || event.key === 'End') {
+			event.preventDefault()
+			choose(event, event.key === 'Home' ? 0 : options.length - 1)
+		}
+	}
+	const chosen = options.some((option) => option.value === value) ? value : options[0]?.value
+	return (
+		<div className={cx('ui-segmented', block && 'ui-segmented--block', className)} role='radiogroup' aria-label={label}>
+			{options.map((option, index) => {
+				const Icon = option.icon
+				return (
+					<button
+						key={option.value}
+						type='button'
+						role='radio'
+						aria-checked={value === option.value}
+						tabIndex={option.value === chosen ? 0 : -1}
+						className='ui-segmented__option'
+						onClick={() => onChange(option.value)}
+						onKeyDown={(event) => onKeyDown(event, index)}
+					>
+						{Icon && <Icon size={15} aria-hidden='true' />}
+						<span className='ui-segmented__label'>{option.label}</span>
+					</button>
+				)
+			})}
+		</div>
+	)
+}
 
 /** A single choice shown as cards: icon, title and a one-line explanation per option. */
 export const RadioCards = ({ legend, name, options, value, onChange, className }) => (

@@ -30,7 +30,7 @@ const readShowDone = () => {
 }
 
 /** One card in the planner: tick it off, open it, or drag it to another day or list. */
-const PlannerCard = ({ item, labelColors, drag, onOpen, onToggleComplete }) => {
+const PlannerCard = ({ item, labelColors, drag, onOpen, onToggleComplete, onMoveDay }) => {
 	const { t } = useI18n()
 	const { task } = item
 	const people = (task.assignees || []).filter((person) => person?._id).map((person) => ({ ...person, name: person.name || person.email }))
@@ -42,12 +42,20 @@ const PlannerCard = ({ item, labelColors, drag, onOpen, onToggleComplete }) => {
 			role='button'
 			tabIndex={0}
 			aria-label={t('card.open', { title: task.title })}
+			aria-keyshortcuts={onMoveDay ? 'Alt+ArrowUp Alt+ArrowDown' : undefined}
 			onPointerDown={(event) => drag.onPointerDown(event, task._id)}
 			onClick={() => !drag.consumeClick() && onOpen(task)}
 			onKeyDown={(event) => {
-				if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+				if (event.target !== event.currentTarget) return
+				if (event.key === 'Enter' || event.key === ' ') {
 					event.preventDefault()
 					onOpen(task)
+				}
+				// The keyboard way to drag a card to another day: Alt + up/down, a day at a time.
+				const step = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[event.key]
+				if (event.altKey && step && onMoveDay) {
+					event.preventDefault()
+					onMoveDay(task, step)
 				}
 			}}
 		>
@@ -143,7 +151,7 @@ const QuickAdd = ({ columns, onAdd, onDone }) => {
  * hidden) it is a week grid. Cards dragged from the board onto a day get that due
  * date, onto "No date" lose it; cards can be ticked off, opened or added for a day.
  */
-const BoardPlanner = ({ mode, columns, labels, weekStart, drag, canEdit, calendarHref, onOpenTask, onToggleComplete, onAddCard, onClose, width, onResizeStart }) => {
+const BoardPlanner = ({ mode, columns, labels, weekStart, drag, canEdit, calendarHref, onOpenTask, onToggleComplete, onMoveDay, onAddCard, onClose, width, onResizeStart }) => {
 	const { t, language } = useI18n()
 	const todayKey = getLocalDateKey()
 	const [cursor, setCursor] = useState(todayKey)
@@ -176,7 +184,7 @@ const BoardPlanner = ({ mode, columns, labels, weekStart, drag, canEdit, calenda
 
 	const cards = (items, emptyText, projected = []) => (
 		<div className='pl-cards'>
-			{items.map((item) => <PlannerCard key={item.task._id} item={item} labelColors={labelColors} drag={drag} onOpen={onOpenTask} onToggleComplete={onToggleComplete} />)}
+			{items.map((item) => <PlannerCard key={item.task._id} item={item} labelColors={labelColors} drag={drag} onOpen={onOpenTask} onToggleComplete={onToggleComplete} onMoveDay={canEdit ? onMoveDay : undefined} />)}
 			{projected.map((item) => <ProjectedCard key={`${item.task._id}-next`} item={item} onOpen={onOpenTask} />)}
 			{!items.length && !projected.length && <p className='pl-empty'>{drag.active ? t('planner.dropHere') : emptyText}</p>}
 		</div>
