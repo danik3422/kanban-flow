@@ -609,9 +609,10 @@ const ru = {
 		},
 		search: {
 			trigger: 'Поиск…',
-			label: 'Поиск досок и страниц',
-			placeholder: 'Найти доску или страницу',
+			label: 'Поиск досок, карточек и страниц',
+			placeholder: 'Найти доску, карточку или страницу',
 			boards: 'Доски',
+			cards: 'Карточки',
 			pages: 'Страницы',
 			settings: 'Настройки',
 			settingsWords: {

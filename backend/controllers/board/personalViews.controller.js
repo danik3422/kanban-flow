@@ -2,11 +2,14 @@ import Board from '../../models/board.model.js'
 import BoardMember from '../../models/boardMember.model.js'
 import Column from '../../models/column.model.js'
 import Task from '../../models/task.model.js'
+import { getAccessibleBoardIds } from '../../services/boardAccess.service.js'
 import { finishedColumnIdsOf } from '../../services/finishedColumns.service.js'
 
 // Views across all of a person's boards: my tasks, the calendar and the team.
 
 const MY_TASKS_LIMIT = 1000
+
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 export const getMyTasks = async (req, res) => {
 	try {
@@ -39,7 +42,7 @@ export const getMyTasks = async (req, res) => {
 			query.priority = priority === 'none' ? { $in: ['none', null] } : priority
 		}
 		if (search) {
-			const pattern = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')
+			const pattern = new RegExp(escapeRegExp(search), 'i')
 			const matchingBoardIds = new Set(
 				(await Board.find({ _id: { $in: scopedBoardIds }, name: pattern }).distinct('_id'))
 					.map((boardId) => boardId.toString()),
@@ -84,6 +87,52 @@ export const getMyTasks = async (req, res) => {
 	} catch (error) {
 		console.error('My tasks fetch failed:', error)
 		return res.status(500).json({ message: 'Could not load your tasks' })
+	}
+}
+
+// Cards on any of my boards whose title or a label matches, for the quick switcher (Ctrl/⌘+K).
+const SEARCH_LIMIT = 20
+
+const SEARCH_MIN_LENGTH = 2
+
+export const searchCards = async (req, res) => {
+	try {
+		const text = (typeof req.query.q === 'string' ? req.query.q : '').trim().slice(0, 200)
+		if (text.length < SEARCH_MIN_LENGTH) return res.status(200).json([])
+		const boardIds = await getAccessibleBoardIds(req.user._id)
+		const [boards, columns] = await Promise.all([
+			Board.find({ _id: { $in: boardIds } }).select('name').lean(),
+			Column.find({ board: { $in: boardIds } }).select('_id title board position').lean(),
+		])
+		const boardName = new Map(boards.map((board) => [board._id.toString(), board.name]))
+		const columnById = new Map(columns.map((column) => [column._id.toString(), column]))
+		const finishedColumnIds = finishedColumnIdsOf(columns)
+		const pattern = new RegExp(escapeRegExp(text), 'i')
+		const tasks = await Task.find({
+			column: { $in: columns.map((column) => column._id) },
+			$or: [{ title: pattern }, { labels: pattern }],
+		})
+			.select('title column dueDate priority')
+			.sort({ updatedAt: -1 })
+			.limit(SEARCH_LIMIT)
+			.lean()
+		return res.status(200).json(tasks.map((task) => {
+			const column = columnById.get(task.column.toString())
+			const boardId = column.board.toString()
+			return {
+				_id: task._id,
+				title: task.title,
+				dueDate: task.dueDate,
+				priority: task.priority,
+				boardId,
+				boardName: boardName.get(boardId) || '',
+				columnTitle: column.title,
+				isDone: finishedColumnIds.has(column._id.toString()),
+			}
+		}))
+	} catch (error) {
+		console.error('Card search failed:', error)
+		return res.status(500).json({ message: 'Could not search cards' })
 	}
 }
 

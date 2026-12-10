@@ -1,4 +1,4 @@
-import { Bell, CalendarDays, CircleUser, ClipboardList, LayoutGrid, Search, Settings, ShieldCheck, SlidersHorizontal, UserCog, Users } from 'lucide-react'
+import { Bell, CalendarDays, CircleCheck, CircleUser, ClipboardList, LayoutGrid, Search, Settings, ShieldCheck, SlidersHorizontal, SquareKanban, UserCog, Users } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useI18n } from '../../i18n'
@@ -8,6 +8,7 @@ import { useBoardPrefs } from '../../store/useBoardPrefs'
 import { Input, Modal } from '../../ui'
 import { cx } from '../../ui/utils'
 import BoardTile from '../../features/boards/BoardTile'
+import { useCardSearch } from './useCardSearch'
 
 // Bold the part of a name that matches what was typed.
 const highlight = (label, query) => {
@@ -40,7 +41,7 @@ const SETTINGS = [
 	{ key: 'security', icon: ShieldCheck, words: ['security', 'password', 'sessions', 'devices'] },
 ]
 
-/** Jump to any board or page from the keyboard (Ctrl/⌘+K) or the search button. */
+/** Jump to any board, card or page from the keyboard (Ctrl/⌘+K) or the search button. */
 const QuickSwitcher = ({ open, onClose }) => {
 	const { t } = useI18n()
 	const navigate = useNavigate()
@@ -51,6 +52,7 @@ const QuickSwitcher = ({ open, onClose }) => {
 	const [activeIndex, setActiveIndex] = useState(0)
 	const inputRef = useRef(null)
 	const listRef = useRef(null)
+	const cards = useCardSearch(query, open)
 
 	useEffect(() => {
 		if (!open) return undefined
@@ -63,7 +65,7 @@ const QuickSwitcher = ({ open, onClose }) => {
 		}
 	}, [open, userId])
 
-	const results = useMemo(() => {
+	const groups = useMemo(() => {
 		const needle = query.trim().toLocaleLowerCase()
 		const openedAt = new Map(recent.map((entry) => [entry.id, entry.at]))
 		const boardResults = boards
@@ -71,6 +73,14 @@ const QuickSwitcher = ({ open, onClose }) => {
 			.sort((left, right) => (openedAt.get(right._id) || 0) - (openedAt.get(left._id) || 0))
 			.slice(0, 8)
 			.map((board) => ({ id: board._id, kind: 'board', label: board.name, board, to: `/workspaces/${board._id}` }))
+		const cardResults = cards.map((card) => ({
+			id: card._id,
+			kind: 'card',
+			label: card.title,
+			detail: `${card.boardName} · ${card.columnTitle}`,
+			icon: card.isDone ? CircleCheck : SquareKanban,
+			to: `/workspaces/${card.boardId}?task=${card._id}`,
+		}))
 		const pageResults = PAGES
 			.map((page) => ({ id: page.key, kind: 'page', label: t(`app.nav.${page.key}`), icon: page.icon, to: page.to }))
 			.filter((page) => !needle || page.label.toLocaleLowerCase().includes(needle))
@@ -84,8 +94,16 @@ const QuickSwitcher = ({ open, onClose }) => {
 				words: [...item.words, ...t(`app.search.settingsWords.${item.key}`).split(',')].map((word) => word.trim().toLocaleLowerCase()),
 			}))
 			.filter((item) => item.label.toLocaleLowerCase().includes(needle) || item.words.some((word) => word && (word.includes(needle) || needle.includes(word)))) : []
-		return [...boardResults, ...pageResults, ...settingsResults]
-	}, [boards, query, recent, t])
+		return [
+			{ key: 'boards', items: boardResults },
+			{ key: 'cards', items: cardResults },
+			{ key: 'pages', items: pageResults },
+			{ key: 'settings', items: settingsResults },
+		].filter((group) => group.items.length)
+	}, [boards, cards, query, recent, t])
+	// One flat list for the arrow keys; each group remembers where its items start in it.
+	const results = groups.flatMap((group) => group.items)
+	const groupOffsets = groups.reduce((offsets, group, index) => [...offsets, index ? offsets[index - 1] + groups[index - 1].items.length : 0], [])
 
 	const close = () => {
 		setQuery('')
@@ -113,8 +131,6 @@ const QuickSwitcher = ({ open, onClose }) => {
 		}
 	}
 
-	const boardsCount = results.filter((result) => result.kind === 'board').length
-	const pagesCount = results.filter((result) => result.kind === 'page').length
 	const activeId = results[activeIndex] ? `switcher-option-${results[activeIndex].kind}-${results[activeIndex].id}` : undefined
 
 	return (
@@ -138,15 +154,11 @@ const QuickSwitcher = ({ open, onClose }) => {
 			/>
 			{results.length ? (
 				<div className='quick-switcher__list' id='quick-switcher-list' role='listbox' ref={listRef} aria-label={t('app.search.label')}>
-					{[
-						{ key: 'boards', items: results.slice(0, boardsCount), offset: 0 },
-						{ key: 'pages', items: results.slice(boardsCount, boardsCount + pagesCount), offset: boardsCount },
-						{ key: 'settings', items: results.slice(boardsCount + pagesCount), offset: boardsCount + pagesCount },
-					].filter((group) => group.items.length).map((group) => (
+					{groups.map((group, groupIndex) => (
 						<div key={group.key} role='group' aria-labelledby={`quick-switcher-${group.key}`}>
 							<p className='quick-switcher__group' id={`quick-switcher-${group.key}`}>{t(`app.search.${group.key}`)}</p>
 							{group.items.map((result, position) => {
-								const index = group.offset + position
+								const index = groupOffsets[groupIndex] + position
 								return (
 									<button
 										key={`${result.kind}-${result.id}`}
@@ -161,7 +173,10 @@ const QuickSwitcher = ({ open, onClose }) => {
 										tabIndex={-1}
 									>
 										{result.kind === 'board' ? <BoardTile board={result.board} size={24} /> : <span className='quick-switcher__page-icon'><result.icon size={16} aria-hidden='true' /></span>}
-										<span className='quick-switcher__label'>{highlight(result.label, query)}</span>
+										<span className='quick-switcher__label'>
+											{highlight(result.label, query)}
+											{result.detail ? <span className='quick-switcher__detail'>{result.detail}</span> : null}
+										</span>
 									</button>
 								)
 							})}

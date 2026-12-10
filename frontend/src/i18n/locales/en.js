@@ -612,9 +612,10 @@ const en = {
 		},
 		search: {
 			trigger: 'Search…',
-			label: 'Search boards and pages',
-			placeholder: 'Find a board or page',
+			label: 'Search boards, cards and pages',
+			placeholder: 'Find a board, card or page',
 			boards: 'Boards',
+			cards: 'Cards',
 			pages: 'Pages',
 			settings: 'Settings',
 			settingsWords: {

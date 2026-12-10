@@ -1015,22 +1015,20 @@ const Workspace = () => {
 	const [announcement, setAnnouncement] = useState('')
 	const openSwitcher = useCallback(() => setIsSwitcherOpen(true), [])
 
-
-
-
 	const openTaskDetails = useCallback((task) => setTaskDetails(task), [])
 
 	// A card opened from the bell (router state) or from an email link (?task=).
 	useEffect(() => {
 		const targetTaskId = location.state?.notificationTaskId || new URLSearchParams(location.search).get('task')
-		if (!targetTaskId || taskDetails || !columns.length) return
+		// Another card can already be open: search (Ctrl/⌘+K) jumps from one card to the next.
+		if (!targetTaskId || taskDetails?._id === targetTaskId || !columns.length) return
 		const task = columns.flatMap((column) => column.tasks || []).find((item) => item._id === targetTaskId)
 		if (!task) return
 		queueMicrotask(() => {
 			openTaskDetails(task)
 			navigate(location.pathname, { replace: true, state: null })
 		})
-	}, [columns, location.pathname, location.search, location.state, navigate, openTaskDetails, taskDetails])
+	}, [columns, location.pathname, location.search, location.state, navigate, openTaskDetails, taskDetails?._id])
 
 	const visibleColumns = columns
 		.filter((column) => column.pinned)

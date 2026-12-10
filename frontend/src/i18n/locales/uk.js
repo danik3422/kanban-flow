@@ -609,9 +609,10 @@ const uk = {
 		},
 		search: {
 			trigger: 'Пошук…',
-			label: 'Пошук дошок і сторінок',
-			placeholder: 'Знайти дошку або сторінку',
+			label: 'Пошук дошок, карток і сторінок',
+			placeholder: 'Знайти дошку, картку або сторінку',
 			boards: 'Дошки',
+			cards: 'Картки',
 			pages: 'Сторінки',
 			settings: 'Налаштування',
 			settingsWords: {
