@@ -3,6 +3,7 @@ import express from 'express'
 import {
 	addTimeEntry,
 	deleteTimeEntry,
+	getBoardTime,
 	getRunningTimer,
 	getTaskTime,
 	startTimer,
@@ -24,5 +25,6 @@ router.post('/tasks/:id/time', verifiedAuthMiddleware, validateBody(timeEntrySch
 router.patch('/time/:entryId', verifiedAuthMiddleware, validateBody(timeEntryUpdateSchema), updateTimeEntry)
 router.delete('/time/:entryId', verifiedAuthMiddleware, deleteTimeEntry)
 router.get('/timer/running', verifiedAuthMiddleware, getRunningTimer)
+router.get('/boards/:id/time', verifiedAuthMiddleware, getBoardTime)
 
 export default router

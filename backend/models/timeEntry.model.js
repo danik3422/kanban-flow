@@ -18,6 +18,8 @@ const timeEntrySchema = new mongoose.Schema(
 
 // One running timer per person at a time.
 timeEntrySchema.index({ user: 1, endedAt: 1 })
+// A board's time report over a period.
+timeEntrySchema.index({ board: 1, startedAt: 1 })
 
 const TimeEntry = mongoose.model('TimeEntry', timeEntrySchema)
 export default TimeEntry

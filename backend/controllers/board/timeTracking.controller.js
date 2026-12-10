@@ -4,9 +4,10 @@ import Board from '../../models/board.model.js'
 import Task from '../../models/task.model.js'
 import TaskActivity from '../../models/taskActivity.model.js'
 import TimeEntry from '../../models/timeEntry.model.js'
-import { getBoardRole, getCardAccess } from '../../services/boardAccess.service.js'
+import { getBoardRole, getBoardWithRole, getCardAccess } from '../../services/boardAccess.service.js'
 import { recordBoardActivity } from '../../services/boardActivity.service.js'
 import { emitTask } from '../../services/taskEvents.service.js'
+import { boardTimeReport } from '../../services/timeReport.service.js'
 
 // Time tracking on cards: timers, time added by hand, and edits to entries.
 
@@ -192,5 +193,33 @@ export const getRunningTimer = async (req, res) => {
 	} catch (error) {
 		console.error('Running timer lookup failed:', error)
 		return res.status(500).json({ message: 'Could not load the timer' })
+	}
+}
+
+// The longest period one report covers, so a request cannot ask the database for years.
+const REPORT_MAX_DAYS = 400
+
+/**
+ * GET /boards/:id/time?from=&to=: tracked time on the board, by person and by card.
+ * from and to are moments (ISO), worked out in the viewer's own time zone; both or neither.
+ */
+export const getBoardTime = async (req, res) => {
+	try {
+		const access = await getBoardWithRole(req.params.id, req.user._id)
+		if (!access) return res.status(404).json({ message: 'Board not found' })
+		const read = (value) => (typeof value === 'string' && value ? new Date(value) : null)
+		const from = read(req.query.from)
+		const to = read(req.query.to)
+		const invalid = [from, to].some((date) => date && Number.isNaN(date.getTime()))
+		if (invalid || Boolean(from) !== Boolean(to) || (from && to <= from)) {
+			return res.status(400).json({ message: 'A valid date range is required' })
+		}
+		if (from && (to - from) / 86400000 > REPORT_MAX_DAYS) {
+			return res.status(400).json({ message: 'The date range is too long' })
+		}
+		return res.status(200).json(await boardTimeReport(access.board._id, { from, to }))
+	} catch (error) {
+		console.error('Board time report failed:', error)
+		return res.status(500).json({ message: 'Could not load tracked time' })
 	}
 }

@@ -34,6 +34,7 @@ import { toast } from 'sonner'
 import { BoardActions, BoardTitle } from '../features/board/header/BoardHeader'
 import BoardFilter from '../features/board/header/BoardFilter'
 import ArchiveDialog from '../features/board/header/ArchiveDialog'
+import TimeReportDialog from '../features/board/time/TimeReportDialog'
 import BoardMenu from '../features/board/header/BoardMenu'
 import ShareDialog from '../features/board/header/ShareDialog'
 import useBoardSharing from '../features/board/sharing/useBoardSharing'
@@ -108,6 +109,7 @@ const Workspace = () => {
 	// Board top bar: the menu, the card filter and its panel.
 	const [isBoardMenuOpen, setIsBoardMenuOpen] = useState(false)
 	const [isArchiveOpen, setIsArchiveOpen] = useState(false)
+	const [isTimeReportOpen, setIsTimeReportOpen] = useState(false)
 	const [isImportOpen, setIsImportOpen] = useState(false)
 	const [isShortcutsOpen, setIsShortcutsOpen] = useState(false)
 	const [isCalendarLinkOpen, setIsCalendarLinkOpen] = useState(false)
@@ -403,6 +405,7 @@ const Workspace = () => {
 		setIsLeaveBoardOpen(false)
 		// Dialogs about one board must not stay open over the next one.
 		setIsArchiveOpen(false)
+		setIsTimeReportOpen(false)
 		setIsAutomationOpen(false)
 		setIsBackgroundOpen(false)
 		setPendingVisibility(null)
@@ -1654,6 +1657,7 @@ const Workspace = () => {
 						onShortcuts={() => setIsShortcutsOpen(true)}
 						onCalendar={() => setIsCalendarLinkOpen(true)}
 						onAutomation={() => setIsAutomationOpen(true)}
+						onTimeReport={() => setIsTimeReportOpen(true)}
 					/>
 					<ShortcutsDialog open={isShortcutsOpen} onClose={() => setIsShortcutsOpen(false)} />
 					<AutomationDialog
@@ -1676,6 +1680,16 @@ const Workspace = () => {
 						boardId={selectedBoard._id}
 						canManage={canManageBoard}
 						onRestored={reloadColumns}
+					/>
+					<TimeReportDialog
+						key={`time-${selectedBoard._id}`}
+						open={isTimeReportOpen}
+						onClose={() => setIsTimeReportOpen(false)}
+						boardId={selectedBoard._id}
+						onOpenCard={(taskId) => {
+							setIsTimeReportOpen(false)
+							navigate(`${location.pathname}?task=${taskId}`)
+						}}
 					/>
 					<BoardFilter
 						open={isFilterOpen}
