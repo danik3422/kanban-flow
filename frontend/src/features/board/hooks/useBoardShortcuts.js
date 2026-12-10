@@ -31,7 +31,7 @@ const useBoardShortcuts = (boardId, latest) => {
 			.map((column) => ({ id: column.dataset.columnId, cards: [...column.querySelectorAll('.task-card[data-task-id]:not(.is-filtered-out)')].map((card) => card.dataset.taskId) }))
 		const focusCard = (taskId) => window.requestAnimationFrame(() => {
 			const card = document.querySelector(`.bc-board .task-card[data-task-id="${taskId}"]`)
-			card?.focus({ preventScroll: true })
+			card?.querySelector('.ct-open')?.focus({ preventScroll: true })
 			card?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 		})
 		const indexIn = (columnId, taskId) => actions.current.columns.find((column) => column._id === columnId)?.tasks.findIndex((task) => task._id === taskId) ?? -1

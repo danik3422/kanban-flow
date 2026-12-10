@@ -20,7 +20,7 @@
 }
 html[data-theme='dark'] .task-card.ct { background: var(--ui-surface-2); border-color: var(--ui-border); }
 .task-card.ct:hover { border-color: var(--ui-border-strong); box-shadow: var(--ui-shadow-sm); }
-.task-card.ct:focus-visible { outline: none; border-color: var(--ui-accent); box-shadow: var(--ui-focus-ring); }
+.task-card.ct:has(.ct-open:focus-visible) { border-color: var(--ui-accent); box-shadow: var(--ui-focus-ring); }
 .task-card.ct.is-complete .ct-title { color: var(--ui-text-muted); }
 
 .ct-cover { height: 36px; background-position: center; background-size: cover; }
@@ -37,6 +37,11 @@ html[data-theme='dark'] .task-card.ct { background: var(--ui-surface-2); border-
 html[data-theme='dark'] .ct-label { background: color-mix(in srgb, var(--label) 20%, var(--ui-surface-2)); color: color-mix(in srgb, var(--label) 35%, #fff); }
 
 .ct-title-row { display: flex; align-items: flex-start; gap: 4px; }
+/* The title is the card's button; it looks like plain text, and the whole card shows its focus. */
+.ct-open { flex: 1; min-width: 0; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: inherit; }
+.ct-open:focus-visible { outline: none; }
+/* The check comes first on screen but after the title for keyboards and screen readers. */
+.ct-title-row .ct-check { order: -1; }
 .ct-title { flex: 1; min-width: 0; font-size: var(--ui-text-md); font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; }
 /* The round "complete" button appears on hover, and stays once the card is done. */
 .ct-check { display: inline-grid; flex: 0 0 auto; place-items: center; width: 0; height: 24px; margin: -2px 0 0; padding: 0; overflow: hidden; border: 0; border-radius: 50%; background: none; color: var(--ui-text-muted); cursor: pointer; opacity: 0; transition: width var(--ui-duration-fast) var(--ui-ease), opacity var(--ui-duration-fast) var(--ui-ease), margin var(--ui-duration-fast) var(--ui-ease); }
@@ -85,3 +90,8 @@ body.is-dragging-card, body.is-dragging-card * { cursor: grabbing !important; us
 }
 .ct-repeat { flex: 0 0 auto; margin-left: 1px; opacity: 0.85; }
 .ct-pending { color: var(--ui-link); }
+
+/* High-contrast modes drop shadows: the focused card gets a real outline. */
+@media (forced-colors: active) {
+	.task-card.ct:has(.ct-open:focus-visible) { outline: 2px solid CanvasText; outline-offset: 2px; }
+}

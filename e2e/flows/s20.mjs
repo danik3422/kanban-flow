@@ -143,9 +143,11 @@ await page.locator('.bc-scroll').evaluate((element) => { element.scrollLeft = 0 
 const dragFirstToIdeas = async () => {
 	const from = await column('In progress').locator('.task-card', { hasText: 'First' }).boundingBox()
 	const to = await column('Ideas').boundingBox()
-	await page.mouse.move(from.x + 20, from.y + from.height / 2)
+	// By the middle: the left edge holds the round "mark complete" button, which shows on
+	// hover and never starts a drag.
+	await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
 	await page.mouse.down()
-	await page.mouse.move(from.x + 30, from.y + from.height / 2 + 6, { steps: 3 })
+	await page.mouse.move(from.x + from.width / 2 + 10, from.y + from.height / 2 + 6, { steps: 3 })
 	await page.mouse.move(to.x + to.width / 2, to.y + 80, { steps: 12 })
 	await page.mouse.up()
 }

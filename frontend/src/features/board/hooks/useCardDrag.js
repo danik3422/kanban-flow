@@ -6,7 +6,12 @@ const TOUCH_HOLD_MS = 280
 const TOUCH_SLOP = 8
 const EDGE = 64
 
-const isControl = (target) => target instanceof Element && Boolean(target.closest('button, a, input, textarea, select, [contenteditable="true"], [data-no-drag]'))
+// Presses on a control do what the control does, never pick the card up; the card's own
+// title button (data-card-open) is the exception, since it covers most of the card.
+const isControl = (target) => {
+	const control = target instanceof Element && target.closest('button, a, input, textarea, select, [contenteditable="true"], [data-no-drag]')
+	return Boolean(control) && !control.hasAttribute('data-card-open')
+}
 
 /**
  * Dragging cards with a mouse, pen or finger. A mouse lifts the card after a few

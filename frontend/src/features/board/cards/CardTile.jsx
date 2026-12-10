@@ -22,7 +22,12 @@ const LiveClock = ({ since, base = 0 }) => {
 /**
  * A card on the board: its cover, labels, title and what is going on with it
  * (dates, checklist, comments, attachments, time, people, and whether it waits for
- * another card). The round button marks it complete without opening it.
+ * another card).
+ *
+ * The title is the card's button: keyboards and screen readers reach the card through
+ * it, named by the title and described by the badges. The round button beside it marks
+ * the card complete; it is a sibling, never inside another button. A click anywhere on
+ * the card opens it too, and dragging starts from anywhere on it.
  */
 const CardTile = ({ task, boardLabels, done, meId, canEdit, isDragSource, isFilteredOut, blocked = false, onOpen, onToggleComplete, onPointerDown }) => {
 	const { t, language } = useI18n()
@@ -39,7 +44,6 @@ const CardTile = ({ task, boardLabels, done, meId, canEdit, isDragSource, isFilt
 	const cover = task.cover
 	const fullCover = cover?.size === 'full'
 	const coverStyle = cover ? (cover.type === 'color' ? { background: CARD_COLORS[cover.key] } : { backgroundImage: cssUrl(cover.thumb || cover.url), backgroundColor: cover.color || '#5b6470' }) : null
-	const titleId = useId()
 	const detailsId = useId()
 	const dateText = [task.startDate && formatDueDate(task.startDate, undefined, intlLocale(language)), task.dueDate && formatDueDate(task.dueDate, undefined, intlLocale(language))].filter(Boolean).join(' – ')
 
@@ -107,19 +111,8 @@ const CardTile = ({ task, boardLabels, done, meId, canEdit, isDragSource, isFilt
 		<article
 			className={cx('task-card ct', complete && 'is-complete', fullCover && 'ct--full', isDragSource && 'is-drag-source', isFilteredOut && 'is-filtered-out')}
 			data-task-id={task._id}
-			tabIndex={0}
-			role='button'
-			// Named by its title and described by its labels, dates, people and progress, so a
-			// screen reader hears what the card shows, not only "open card".
-			aria-labelledby={titleId}
-			aria-describedby={detailsId}
+			// A pointer convenience: the title button below is what keyboards and screen readers use.
 			onClick={() => onOpen(task)}
-			onKeyDown={(event) => {
-				if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
-					event.preventDefault()
-					onOpen(task)
-				}
-			}}
 			onPointerDown={(event) => onPointerDown(event, task._id)}
 			style={fullCover ? coverStyle : undefined}
 		>
@@ -133,6 +126,12 @@ const CardTile = ({ task, boardLabels, done, meId, canEdit, isDragSource, isFilt
 					</div>
 				)}
 				<div className='ct-title-row'>
+					{/* Described by its labels, dates, people and progress, so a screen reader
+					    hears what the card shows, not only its title. Its click opens the card
+					    through the card's own handler. */}
+					<button type='button' className='ct-open' aria-describedby={detailsId} data-card-open>
+						<span className='ct-title' data-i18n-ignore>{task.title}</span>
+					</button>
 					{canEdit && (
 						<button
 							type='button'
@@ -147,7 +146,6 @@ const CardTile = ({ task, boardLabels, done, meId, canEdit, isDragSource, isFilt
 							{complete ? <CircleCheck size={17} aria-hidden='true' /> : <Circle size={17} aria-hidden='true' />}
 						</button>
 					)}
-					<span className='ct-title' id={titleId} data-i18n-ignore>{task.title}</span>
 				</div>
 				{badges}
 			</div>
