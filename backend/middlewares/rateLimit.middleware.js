@@ -146,6 +146,16 @@ export const copyLimiter = rateLimit({
 	keyGenerator: (req) => `user:${req.user?._id}`,
 })
 
+// "Download all my data" reads every board a person owns, so it is kept to a few a day.
+export const accountExportLimiter = rateLimit({
+	windowMs: 60 * 60 * 1000,
+	limit: 5,
+	standardHeaders: 'draft-8',
+	legacyHeaders: false,
+	message: { message: 'Too many downloads. Please wait a while and try again.' },
+	keyGenerator: (req) => `user:${req.user?._id}`,
+})
+
 // Invites send email from our domain, so cap how many one person can send.
 export const inviteLimiter = rateLimit({
 	windowMs: 15 * 60 * 1000,

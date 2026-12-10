@@ -1,4 +1,4 @@
-import { Trash2 } from 'lucide-react'
+import { Download, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -7,6 +7,7 @@ import { translateServerMessageCurrent } from '../../i18n/translate'
 import { axiosInstance } from '../../lib/axios'
 import { useAuthStore } from '../../store/useAuthStore'
 import { Button, ConfirmDialog, Field, PasswordInput } from '../../ui'
+import { useAccountExport } from './useAccountExport'
 
 const WRONG_PASSWORD = ['Current password is incorrect', 'Re-authentication failed.', 'Re-authentication required.']
 
@@ -25,6 +26,7 @@ const DeleteAccount = () => {
 	const [sharedBoards, setSharedBoards] = useState([])
 	const [isBusy, setIsBusy] = useState(false)
 	const passwordRef = useRef(null)
+	const { download, isDownloading } = useAccountExport()
 
 	const show = () => {
 		setPassword('')
@@ -104,6 +106,10 @@ const DeleteAccount = () => {
 							</ul>
 						</div>
 					)}
+					<div className='st-delete__keep'>
+						<p>{t('settings.dataExport.beforeDelete')}</p>
+						<Button variant='secondary' size='sm' icon={Download} data-action='export-before-delete' loading={isDownloading} onClick={download}>{t('settings.dataExport.button')}</Button>
+					</div>
 					{hasPassword && (
 						<Field label={t('settings.password.current')} error={error}>
 							<PasswordInput

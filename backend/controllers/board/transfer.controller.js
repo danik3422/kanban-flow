@@ -6,6 +6,7 @@ import Column from '../../models/column.model.js'
 import Task from '../../models/task.model.js'
 import TaskActivity from '../../models/taskActivity.model.js'
 import { getBoardWithRole } from '../../services/boardAccess.service.js'
+import { boardFile, collectBoard, dateOnly } from '../../services/boardExport.service.js'
 import { normalizeRepeat, todayKeyIn } from '../../services/recurrence.service.js'
 import { recordBoardActivity } from '../../services/boardActivity.service.js'
 import { boardCardLimitMessage, boardLimitMessage, MAX_CARDS_PER_BOARD, reachedBoardLimit } from '../../services/limits.service.js'
@@ -13,13 +14,10 @@ import { boardCardLimitMessage, boardLimitMessage, MAX_CARDS_PER_BOARD, reachedB
 // Moving boards in and out: a full export (JSON to bring back later, CSV for spreadsheets)
 // and an import of a board the app has already read from a Trello or KanbanHub file.
 
-export const EXPORT_FORMAT = 'kanbanhub-board'
 const MAX_IMPORTED_COMMENTS = 5000
 // A fixed sentence, so the web app can translate it.
 const importCommentLimitMessage = `An import can bring up to ${MAX_IMPORTED_COMMENTS} comments`
 
-const withArchived = { withArchived: true }
-const dateOnly = (value) => (value ? new Date(value).toISOString().slice(0, 10) : null)
 const fileName = (name, extension) => {
 	const base = String(name || 'board').normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-').toLowerCase() || 'board'
 	return `${base}-${new Date().toISOString().slice(0, 10)}.${extension}`
@@ -29,6 +27,7 @@ const attachmentHeader = (name, extension) => {
 	const unicode = `${String(name || 'board').trim() || 'board'}.${extension}`
 	return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(unicode)}`
 }
+
 const plainText = (html) => String(html || '')
 	.replace(/<\/(p|li|h\d|div)>/gi, '\n')
 	.replace(/<br\s*\/?>/gi, '\n')
@@ -42,26 +41,6 @@ const csvCell = (value) => {
 	const raw = String(value ?? '')
 	const text = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw
 	return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
-}
-
-/** Everything on a board, archived lists and cards included, in reading order. */
-const collectBoard = async (board) => {
-	const columns = await Column.find({ board: board._id }).setOptions(withArchived).sort({ archivedAt: 1, position: 1 }).lean()
-	const tasks = await Task.find({ column: { $in: columns.map((column) => column._id) } })
-		.setOptions(withArchived)
-		.populate('assignees', 'name email')
-		.sort({ position: 1 })
-		.lean()
-	const comments = await TaskActivity.find({ task: { $in: tasks.map((task) => task._id) }, type: 'comment' })
-		.populate('user', 'name email')
-		.sort({ createdAt: 1 })
-		.lean()
-	const commentsOf = Map.groupBy(comments, (comment) => comment.task.toString())
-	const tasksOf = Map.groupBy(tasks, (task) => task.column.toString())
-	return columns.map((column) => ({
-		column,
-		tasks: (tasksOf.get(column._id.toString()) || []).map((task) => ({ task, comments: commentsOf.get(task._id.toString()) || [] })),
-	}))
 }
 
 /** GET /boards/:id/export?format=json|csv: a file to keep, move or open in a spreadsheet. */
@@ -95,35 +74,7 @@ export const exportBoard = async (req, res) => {
 			return res.status(200).send(`﻿${[header, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n')}\r\n`)
 		}
 
-		const file = {
-			format: EXPORT_FORMAT,
-			version: 1,
-			exportedAt: new Date().toISOString(),
-			name: board.name,
-			description: board.description || '',
-			labels: (board.labels || []).map(({ name, color }) => ({ name, color })),
-			columns: content.map(({ column, tasks }) => ({
-				title: column.title,
-				color: column.color || null,
-				archived: Boolean(column.archivedAt),
-				cards: tasks.map(({ task, comments }) => ({
-					title: task.title,
-					description: task.description || '',
-					dueDate: dateOnly(task.dueDate),
-					startDate: dateOnly(task.startDate),
-					priority: task.priority || 'none',
-					labels: task.labels || [],
-					checklist: (task.checklist || []).map(({ text, completed }) => ({ text, completed: Boolean(completed) })),
-					completed: Boolean(task.completed),
-					archived: Boolean(task.archivedAt && !task.archivedWithColumn),
-					estimateMinutes: task.estimateMinutes || 0,
-					repeat: task.repeat?.frequency ? { frequency: task.repeat.frequency, interval: task.repeat.interval || 1, ...(task.repeat.days?.length && { days: task.repeat.days }), until: task.repeat.until || null } : null,
-					members: (task.assignees || []).map((person) => person.name || person.email),
-					attachments: (task.attachments || []).filter((item) => item.kind === 'link').map(({ url, name }) => ({ url, name })),
-					comments: comments.map((comment) => ({ text: comment.message, author: comment.user?.name || comment.user?.email || '', date: comment.createdAt })),
-				})),
-			})),
-		}
+		const file = boardFile(board, content)
 		res.setHeader('Content-Type', 'application/json; charset=utf-8')
 		res.setHeader('Content-Disposition', attachmentHeader(board.name, 'json'))
 		return res.status(200).send(JSON.stringify(file, null, 2))

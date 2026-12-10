@@ -2,6 +2,7 @@ import express from 'express'
 
 import {
 	deleteAccount,
+	exportAccount,
 	getAccountDeletionCheck,
 	getAuthUser,
 	login,
@@ -11,7 +12,7 @@ import {
 	updateSettings,
 } from '../../controllers/auth/account.controller.js'
 import { authMiddleware, verifiedAuthMiddleware } from '../../middlewares/auth.middleware.js'
-import { authLimiter, loginAccountLimiter, loginEmailLimiter, passwordChangeLimiter } from '../../middlewares/rateLimit.middleware.js'
+import { accountExportLimiter, authLimiter, loginAccountLimiter, loginEmailLimiter, passwordChangeLimiter } from '../../middlewares/rateLimit.middleware.js'
 import { validateBody } from '../../middlewares/validateBody.middleware.js'
 import { deleteAccountSchema, loginSchema, settingsSchema, setupProfileSchema, signupSchema } from '../../validation/auth.schemas.js'
 
@@ -27,6 +28,7 @@ router.patch('/setup-profile', verifiedAuthMiddleware, validateBody(setupProfile
 router.patch('/settings', authMiddleware, validateBody(settingsSchema), updateSettings)
 // Works before the email is verified too: anyone can leave.
 router.get('/account/deletion-check', authMiddleware, getAccountDeletionCheck)
+router.get('/account/export', verifiedAuthMiddleware, accountExportLimiter, exportAccount)
 router.delete('/account', authMiddleware, passwordChangeLimiter, validateBody(deleteAccountSchema), deleteAccount)
 
 export default router

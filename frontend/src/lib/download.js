@@ -15,7 +15,18 @@ const nameFrom = (header, fallback) => {
 /** Downloads a file from the API (cookies and CSRF included) under the name the server gives it. */
 export const downloadFromApi = async (path, fallbackName) => {
 	// Files are not kept in the offline cache: they are large and always wanted fresh.
-	const response = await axiosInstance.get(path, { responseType: 'blob', timeout: 120_000, cache: false })
+	const response = await axiosInstance.get(path, { responseType: 'blob', timeout: 120_000, cache: false }).catch(async (error) => {
+		// An error arrives as a Blob too; read its JSON so the server's message can be shown.
+		const data = error.response?.data
+		if (data instanceof Blob) {
+			try {
+				error.response.data = JSON.parse(await data.text())
+			} catch {
+				// not JSON: keep the generic message
+			}
+		}
+		throw error
+	})
 	const url = URL.createObjectURL(response.data)
 	const link = document.createElement('a')
 	link.href = url

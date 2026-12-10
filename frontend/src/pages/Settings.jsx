@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import '../features/settings/settings.css'
 import NotificationSettings from '../features/settings/NotificationSettings'
 import SecuritySection from '../features/settings/SecuritySection'
+import DataExport from '../features/settings/DataExport'
 import CalendarLink from '../features/calendar/CalendarLink'
 import AppSidebar from '../app/shell/AppSidebar'
 import AppTopbar from '../app/shell/AppTopbar'
@@ -164,6 +165,7 @@ const Settings = () => {
 									</span>
 									<Button as={Link} to='/profile/edit' variant='secondary' size='sm' icon={Pencil}>{t('settings.account.editProfile')}</Button>
 								</div>
+								<DataExport />
 							</Section>
 
 							<Section id='preferences' title={t('settings.sections.preferences')} text={t('settings.sectionText.preferences')}>

@@ -8,6 +8,7 @@ import { deleteImage, saveImage } from '../../services/fileStorage.service.js'
 import User from '../../models/user.model.js'
 import { publicUserFields } from '../../models/userFields.js'
 import { deleteAccountData, sharedOwnedBoardList } from '../../services/accountDeletion.service.js'
+import { buildAccountExport } from '../../services/accountExport.service.js'
 import { assertReauthenticated, getDuplicateAuthErrorMessage } from '../../services/authChecks.service.js'
 import { clearAuthCookie } from '../../services/authCookie.service.js'
 import { endSession, startSession } from '../../services/sessions.service.js'
@@ -218,6 +219,22 @@ export const getAccountDeletionCheck = async (req, res) => {
 	} catch (error) {
 		console.error('Account deletion check failed:', error)
 		return res.status(500).json({ message: 'Could not check the account' })
+	}
+}
+
+/** GET /account/export: everything the account holds, as one JSON file to keep. */
+export const exportAccount = async (req, res) => {
+	try {
+		const user = await User.findById(req.user._id).lean()
+		if (!user) return res.status(404).json({ message: 'User not found' })
+		const file = await buildAccountExport(user)
+		res.setHeader('Cache-Control', 'no-store')
+		res.setHeader('Content-Type', 'application/json; charset=utf-8')
+		res.setHeader('Content-Disposition', `attachment; filename="kanbanhub-data-${new Date().toISOString().slice(0, 10)}.json"`)
+		return res.status(200).send(JSON.stringify(file, null, 2))
+	} catch (error) {
+		console.error('Account export failed:', error)
+		return res.status(500).json({ message: 'Could not prepare your data' })
 	}
 }
 

@@ -1941,6 +1941,14 @@ const en = {
 			exists: 'This device or password manager already has a passkey for your account.',
 			addError: 'Could not add the passkey.',
 		},
+		dataExport: {
+			title: 'Download my data',
+			text: 'One file with your profile, every board you own with its cards, comments and pictures, and the time you tracked. Each board in it can be imported again.',
+			button: 'Download',
+			done: 'Your data is downloaded.',
+			error: 'Could not prepare your data. Please try again.',
+			beforeDelete: 'Want a copy first?',
+		},
 		deleteAccount: {
 			title: 'Delete account',
 			text: 'Boards only you use are deleted. On shared boards your cards and comments stay for the team, without your name.',
@@ -2521,6 +2529,8 @@ const en = {
 		'Only the board owner can change another admin': 'Only the board owner can change another admin.',
 		'A board can hold up to 5000 cards': 'A board can hold up to 5000 cards.',
 		'You can own up to 200 boards': 'You can own up to 200 boards.',
+		'Too many downloads. Please wait a while and try again.': 'Too many downloads. Please wait a while and try again.',
+		'Could not prepare your data': 'Could not prepare your data. Please try again.',
 		'Too many copies. Please wait a while and try again.': 'Too many copies. Please wait a while and try again.',
 		'Sign in again to confirm this change.': 'Sign in again to confirm this change.',
 		'The server is unavailable right now. Please try again shortly.': 'The server is unavailable right now. Please try again shortly.',
