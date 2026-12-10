@@ -10,6 +10,15 @@ import { forgetLabelInRules } from '../../services/boardCleanup.service.js'
 const MAX_LABELS_PER_BOARD = 60
 const MANAGER_ROLES = new Set(['owner', 'admin'])
 
+/** Card templates keep label names like cards do, so they follow a rename or a delete. */
+const relabelTemplates = (board, previousName, nextName) => {
+	for (const template of board.cardTemplates || []) {
+		template.labels = nextName
+			? template.labels.map((name) => (name === previousName ? nextName : name))
+			: template.labels.filter((name) => name !== previousName)
+	}
+}
+
 export const createBoardLabel = async (req, res) => {
 	try {
 		const access = await getBoardWithRole(req.params.id, req.user._id)
@@ -49,6 +58,7 @@ export const updateBoardLabel = async (req, res) => {
 			label.name = name
 		}
 		if (req.body.color !== undefined) label.color = req.body.color
+		if (label.name !== previousName) relabelTemplates(board, previousName, label.name)
 		await board.save()
 		if (label.name !== previousName) {
 			// Archived lists and cards too, so a restored card does not bring back the old name.
@@ -79,6 +89,7 @@ export const deleteBoardLabel = async (req, res) => {
 		if (!label) return res.status(404).json({ message: 'Label not found' })
 		const name = label.name
 		label.deleteOne()
+		relabelTemplates(board, name, null)
 		await board.save()
 		const columnIds = await Column.find({ board: board._id }).setOptions({ withArchived: true }).distinct('_id')
 		await Task.updateMany({ column: { $in: columnIds } }, { $pull: { labels: name } })

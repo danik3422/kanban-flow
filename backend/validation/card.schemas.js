@@ -65,6 +65,13 @@ export const createTaskSchema = z.object({
 	checklist: taskFields.checklist.default([]),
 	position: position.default(0),
 	priority: taskPriority.default('none'),
+	estimateMinutes: taskFields.estimateMinutes.default(0),
+})
+
+// A card template is taken from a card on the board; only its name is chosen.
+export const cardTemplateSchema = z.object({
+	taskId: objectId,
+	name: z.string().trim().min(1, 'Give the template a name').max(60),
 })
 
 export const updateTaskSchema = z.object({

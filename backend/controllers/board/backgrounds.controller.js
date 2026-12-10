@@ -1,4 +1,5 @@
 import { emitBoardEvent } from '../../lib/realtime.js'
+import { boardUpdateData } from '../../models/board.model.js'
 import BoardMember from '../../models/boardMember.model.js'
 import { normalizeAdjust, releaseUploadedBackground, searchBackgroundPhotos } from '../../services/boardBackgrounds.service.js'
 import { saveImage } from '../../services/fileStorage.service.js'
@@ -33,7 +34,7 @@ export const uploadBoardBackground = async (req, res) => {
 		const adjust = normalizeAdjust(req.body.adjust)
 		board.background = { type: 'upload', url, thumb, color: req.body.color || '#5b6470', ...(adjust ? { adjust } : {}) }
 		await board.save()
-		emitBoardEvent(board._id.toString(), 'board:updated', board.toObject())
+		emitBoardEvent(board._id.toString(), 'board:updated', boardUpdateData(board))
 		releaseUploadedBackground(previous)
 		return res.status(200).json(board)
 	} catch (error) {

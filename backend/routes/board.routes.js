@@ -5,6 +5,7 @@ import archiveRoutes from './board/archive.routes.js'
 import backgroundRoutes from './board/backgrounds.routes.js'
 import boardRoutes from './board/boards.routes.js'
 import cardRoutes from './board/cards.routes.js'
+import cardTemplateRoutes from './board/cardTemplates.routes.js'
 import columnRoutes from './board/columns.routes.js'
 import commentRoutes from './board/comments.routes.js'
 import inviteRoutes from './board/invites.routes.js'
@@ -33,6 +34,7 @@ router.use(commentRoutes)
 router.use(timeTrackingRoutes)
 router.use(attachmentRoutes)
 router.use(labelRoutes)
+router.use(cardTemplateRoutes)
 router.use(archiveRoutes)
 router.use(ruleRoutes)
 

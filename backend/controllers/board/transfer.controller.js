@@ -98,7 +98,7 @@ const commentText = ({ text, author, date }) => {
 export const importBoard = async (req, res) => {
 	const session = await mongoose.startSession()
 	try {
-		const { name, description, visibility, source, labels, columns } = req.body
+		const { name, description, visibility, source, labels, columns, cardTemplates } = req.body
 		const cardCount = columns.reduce((sum, column) => sum + column.cards.length, 0)
 		const commentCount = columns.reduce((sum, column) => sum + column.cards.reduce((inner, card) => inner + (card.comments?.length || 0), 0), 0)
 		if (cardCount > MAX_CARDS_PER_BOARD) return res.status(400).json({ message: boardCardLimitMessage })
@@ -111,7 +111,18 @@ export const importBoard = async (req, res) => {
 		const labelNames = new Set(boardLabels.map((label) => label.name))
 		let board
 		await session.withTransaction(async () => {
-			;[board] = await Board.create([{ name, description: description || '', visibility, createdBy: userId, labels: boardLabels }], { session })
+			;[board] = await Board.create([{
+				name,
+				description: description || '',
+				visibility,
+				createdBy: userId,
+				labels: boardLabels,
+				cardTemplates: cardTemplates.map((template) => ({
+					...template,
+					labels: (template.labels || []).filter((label) => labelNames.has(label)),
+					createdBy: userId,
+				})),
+			}], { session })
 			await BoardMember.create([{ board: board._id, user: userId, role: 'admin' }], { session })
 
 			// Open lists keep their order; archived ones go after them, out of sight.

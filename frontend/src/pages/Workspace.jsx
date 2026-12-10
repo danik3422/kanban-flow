@@ -35,6 +35,9 @@ import { BoardActions, BoardTitle } from '../features/board/header/BoardHeader'
 import BoardFilter from '../features/board/header/BoardFilter'
 import ArchiveDialog from '../features/board/header/ArchiveDialog'
 import TimeReportDialog from '../features/board/time/TimeReportDialog'
+import CardTemplatesDialog from '../features/board/templates/CardTemplatesDialog'
+import { saveCardTemplate } from '../features/board/templates/cardTemplatesApi'
+import { cardFieldsFrom } from '../features/board/templates/templateFields'
 import BoardMenu from '../features/board/header/BoardMenu'
 import ShareDialog from '../features/board/header/ShareDialog'
 import useBoardSharing from '../features/board/sharing/useBoardSharing'
@@ -110,6 +113,8 @@ const Workspace = () => {
 	const [isBoardMenuOpen, setIsBoardMenuOpen] = useState(false)
 	const [isArchiveOpen, setIsArchiveOpen] = useState(false)
 	const [isTimeReportOpen, setIsTimeReportOpen] = useState(false)
+	// The list a card from a template goes into, while the template picker is open.
+	const [templateColumnId, setTemplateColumnId] = useState(null)
 	const [isImportOpen, setIsImportOpen] = useState(false)
 	const [isShortcutsOpen, setIsShortcutsOpen] = useState(false)
 	const [isCalendarLinkOpen, setIsCalendarLinkOpen] = useState(false)
@@ -406,6 +411,7 @@ const Workspace = () => {
 		// Dialogs about one board must not stay open over the next one.
 		setIsArchiveOpen(false)
 		setIsTimeReportOpen(false)
+		setTemplateColumnId(null)
 		setIsAutomationOpen(false)
 		setIsBackgroundOpen(false)
 		setPendingVisibility(null)
@@ -929,19 +935,20 @@ const Workspace = () => {
 	}
 
 	// A card created without a connection: a temporary id, shown at once and sent later.
-	const offlineCard = (columnId, { title, dueDate = null }) => {
+	const offlineCard = (columnId, { title, dueDate = null, fields = {} }) => {
 		const tempId = makeTempId()
 		const position = columns.find((column) => column._id === columnId)?.tasks.length ?? 0
 		return {
 			tempId,
-			response: { _id: tempId, column: columnId, position, title, description: '', dueDate: dueDate ? `${dueDate}T00:00:00.000Z` : null, startDate: null, labels: [], assignees: [], checklist: [], attachments: [], watchers: [], priority: 'none', commentCount: 0, createdAt: new Date().toISOString(), pending: true },
+			response: { _id: tempId, column: columnId, position, title, description: '', dueDate: dueDate ? `${dueDate}T00:00:00.000Z` : null, startDate: null, labels: [], assignees: [], checklist: [], attachments: [], watchers: [], priority: 'none', commentCount: 0, createdAt: new Date().toISOString(), pending: true, ...fields },
 		}
 	}
 
-	const addCard = async (column, title) => {
+	// fields: the rest of a card made from a template (description, labels, checklist…).
+	const addCard = async (column, title, fields = {}) => {
 		try {
-			const local = offlineCard(column._id, { title })
-			const { data } = await axiosInstance.post(`/board/columns/${column._id}/task`, { title, clientId: local.tempId }, { offline: local })
+			const local = offlineCard(column._id, { title, fields })
+			const { data } = await axiosInstance.post(`/board/columns/${column._id}/task`, { title, clientId: local.tempId, ...fields }, { offline: local })
 			setColumns((current) => addTask(current, { ...data, column: data.column || column._id }))
 			requestAnimationFrame(() => {
 				const list = document.querySelector(`.bc-column[data-column-id="${column._id}"] .bc-tasks`)
@@ -981,6 +988,8 @@ const Workspace = () => {
 			updateColumnFields(column, { color: payload }, 'columns.errors.update')
 		} else if (type === 'pin') {
 			updateColumnFields(column, { pinned: payload }, 'columns.errors.update')
+		} else if (type === 'template') {
+			setTemplateColumnId(column._id)
 		} else if (type === 'limit') {
 			updateColumnFields(column, { wipLimit: payload }, 'columns.errors.update')
 		} else if (type === 'delete') {
@@ -1532,6 +1541,7 @@ const Workspace = () => {
 												onStartComposing={() => setActiveTaskColumn(column._id)}
 												onStopComposing={() => setActiveTaskColumn((current) => (current === column._id ? null : current))}
 												onAddCard={(title) => addCard(column, title)}
+												onOpenTemplates={() => setTemplateColumnId(column._id)}
 												onRename={(title) => renameColumn(column._id, title)}
 												onToggleCollapse={() => toggleCollapsed(column._id)}
 												onOpenMenu={(anchor) => setColumnMenu({ columnId: column._id, anchor })}
@@ -1596,6 +1606,16 @@ const Workspace = () => {
 					onRemoveAttachment={(item) => cardRequest(() => axiosInstance.delete(`/board/tasks/${openTask._id}/attachments/${item._id}`))}
 					onToggleWatch={() => cardRequest(() => axiosInstance.post(`/board/tasks/${openTask._id}/watch`))}
 					onCopyLink={() => copyText(`${window.location.origin}/workspaces/${selectedBoard?._id}?task=${openTask._id}`, tr('card.linkCopied'))}
+					onSaveTemplate={selectedBoard ? async (name) => {
+						try {
+							await saveCardTemplate(selectedBoard._id, openTask._id, name)
+							toast.success(tr('templates.saved', { name }))
+							return true
+						} catch (error) {
+							toast.error(errorText(error, 'templates.saveError'))
+							return false
+						}
+					} : undefined}
 					taskTitleOf={(taskId) => findTask(String(taskId))?.title || ''}
 				/>
 			)}
@@ -1680,6 +1700,19 @@ const Workspace = () => {
 						boardId={selectedBoard._id}
 						canManage={canManageBoard}
 						onRestored={reloadColumns}
+					/>
+					<CardTemplatesDialog
+						key={`templates-${selectedBoard._id}`}
+						open={Boolean(templateColumnId)}
+						onClose={() => setTemplateColumnId(null)}
+						boardId={selectedBoard._id}
+						column={columns.find((column) => column._id === templateColumnId)}
+						meId={authUser?._id}
+						canManage={canManageBoard}
+						onUse={(template) => {
+							const column = columns.find((item) => item._id === templateColumnId)
+							return column ? addCard(column, template.title, cardFieldsFrom(template)) : false
+						}}
 					/>
 					<TimeReportDialog
 						key={`time-${selectedBoard._id}`}

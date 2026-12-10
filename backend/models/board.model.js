@@ -16,6 +16,18 @@ const boardModel = new mongoose.Schema(
 			name: { type: String, required: true, maxlength: 40 },
 			color: { type: String, default: 'gray' },
 		}],
+		// Card templates: a starting point for cards made again and again. Kept on the board,
+		// not as cards, so they never show up in lists, My tasks, the calendar or reminders.
+		cardTemplates: [{
+			name: { type: String, required: true, maxlength: 60 },
+			title: { type: String, required: true, maxlength: 200 },
+			description: { type: String, default: '', maxlength: 20000 },
+			labels: [{ type: String, maxlength: 40 }],
+			checklist: [{ text: { type: String, required: true, maxlength: 300 } }],
+			priority: { type: String, enum: ['none', 'low', 'medium', 'high', 'urgent'], default: 'none' },
+			estimateMinutes: { type: Number, default: 0, min: 0 },
+			createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+		}],
 		// "About this board": what it is for, shown in the board menu.
 		description: { type: String, default: '', maxlength: 1000 },
 		visibility: {
@@ -76,6 +88,12 @@ const boardModel = new mongoose.Schema(
 )
 
 boardModel.index({ createdBy: 1 })
+
+/** A board as the web app gets it in updates: card templates travel only with their own requests. */
+export const boardUpdateData = (board) => {
+	const { cardTemplates: _templates, ...data } = board.toObject()
+	return data
+}
 
 const Board = mongoose.model('Board', boardModel)
 export default Board

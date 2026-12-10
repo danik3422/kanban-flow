@@ -2,6 +2,7 @@ import mongoose from 'mongoose'
 
 import { emitBoardEvent, revokeUserBoardAccess } from '../../lib/realtime.js'
 import BoardInvite from '../../models/boardInvite.model.js'
+import { boardUpdateData } from '../../models/board.model.js'
 import BoardMember from '../../models/boardMember.model.js'
 import Column from '../../models/column.model.js'
 import Notification from '../../models/notification.model.js'
@@ -105,7 +106,7 @@ export const updateBoardMemberRole = async (req, res) => {
 				await session.endSession()
 			}
 			emitBoardEvent(board._id.toString(), 'activity:new', activity)
-			emitBoardEvent(board._id.toString(), 'board:updated', board.toObject())
+			emitBoardEvent(board._id.toString(), 'board:updated', boardUpdateData(board))
 			return res.status(200).json({
 				...membership.toObject(),
 				ownershipTransferred: true,

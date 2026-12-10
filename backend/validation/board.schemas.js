@@ -157,4 +157,13 @@ export const importBoardSchema = z.object({
 		archived: z.boolean().optional(),
 		cards: z.array(importCard).max(2000).default([]),
 	})).min(1).max(100),
+	cardTemplates: z.array(z.object({
+		name: z.string().trim().min(1).max(60),
+		title: z.string().trim().min(1).max(200),
+		description: z.string().max(20000).optional(),
+		labels: z.array(z.string().trim().min(1).max(40)).max(20).optional(),
+		checklist: z.array(z.object({ text: z.string().trim().min(1).max(300) })).max(100).optional(),
+		priority: z.enum(['none', 'low', 'medium', 'high', 'urgent']).optional(),
+		estimateMinutes: z.number().int().min(0).max(100000).optional(),
+	})).max(30).default([]),
 })

@@ -44,6 +44,15 @@ export const boardFile = (board, content, { withImages = false } = {}) => ({
 	name: board.name,
 	description: board.description || '',
 	labels: (board.labels || []).map(({ name, color }) => ({ name, color })),
+	cardTemplates: (board.cardTemplates || []).map(({ name, title, description, labels, checklist, priority, estimateMinutes }) => ({
+		name,
+		title,
+		description: description || '',
+		labels: labels || [],
+		checklist: (checklist || []).map(({ text }) => ({ text })),
+		priority: priority || 'none',
+		estimateMinutes: estimateMinutes || 0,
+	})),
 	columns: content.map(({ column, tasks }) => ({
 		title: column.title,
 		color: column.color || null,

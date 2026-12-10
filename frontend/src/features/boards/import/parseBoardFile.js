@@ -156,6 +156,15 @@ const fromKanbanHub = (data) => finish({
 			})),
 		})),
 	})),
+	cardTemplates: (Array.isArray(data.cardTemplates) ? data.cardTemplates : []).slice(0, 30).map((template) => ({
+		name: clip(template.name, 60) || clip(template.title, 60) || 'Template',
+		title: clip(template.title, LIMITS.title) || 'Card',
+		description: String(template.description || '').slice(0, LIMITS.description),
+		labels: (template.labels || []).map((label) => clip(label, LIMITS.label)).filter(Boolean).slice(0, 20),
+		checklist: (template.checklist || []).map((item) => ({ text: clip(item.text, LIMITS.item) })).filter((item) => item.text).slice(0, 100),
+		priority: ['none', 'low', 'medium', 'high', 'urgent'].includes(template.priority) ? template.priority : 'none',
+		estimateMinutes: Number.isInteger(template.estimateMinutes) && template.estimateMinutes > 0 ? Math.min(template.estimateMinutes, 100000) : 0,
+	})),
 })
 
 /** The parsed board with a `summary`, or throws BoardFileError ('json', 'unknown', 'empty', 'tooLarge'). */
@@ -172,4 +181,4 @@ export const parseBoardFile = (text) => {
 }
 
 /** The request body for POST /board/boards/import. */
-export const importPayload = ({ source, name, description, labels, columns }, overrides = {}) => ({ source, name, description, labels, columns, ...overrides })
+export const importPayload = ({ source, name, description, labels, columns, cardTemplates = [] }, overrides = {}) => ({ source, name, description, labels, columns, cardTemplates, ...overrides })

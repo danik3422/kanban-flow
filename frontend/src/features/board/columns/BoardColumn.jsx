@@ -1,4 +1,4 @@
-import { ChevronsLeftRight, ChevronsRightLeft, Eye, MoreHorizontal, Pin, Plus, X } from 'lucide-react'
+import { ChevronsLeftRight, ChevronsRightLeft, Eye, LayoutTemplate, MoreHorizontal, Pin, Plus, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../../../i18n'
 import { Button, IconButton } from '../../../ui'
@@ -18,7 +18,7 @@ const AutoTextarea = ({ value, onChange, ...props }) => {
 }
 
 /** "Add a card" at the bottom of a list; stays open so several cards go in a row. */
-export const CardComposer = ({ isOpen, onOpen, onClose, onSubmit, label }) => {
+export const CardComposer = ({ isOpen, onOpen, onClose, onSubmit, onTemplates, label }) => {
 	const { t } = useI18n()
 	const [title, setTitle] = useState('')
 	const [isSaving, setIsSaving] = useState(false)
@@ -73,6 +73,7 @@ export const CardComposer = ({ isOpen, onOpen, onClose, onSubmit, label }) => {
 			<div className='bc-composer__actions'>
 				<Button type='submit' size='sm' loading={isSaving} disabled={!title.trim()}>{t('columns.addCardSubmit')}</Button>
 				<IconButton icon={X} size='sm' label={t('common.cancel')} onClick={onClose} />
+				{onTemplates && <IconButton className='bc-composer__templates' icon={LayoutTemplate} size='sm' label={t('templates.useInList')} onClick={onTemplates} />}
 			</div>
 		</form>
 	)
@@ -144,6 +145,7 @@ const BoardColumn = ({
 	onStartComposing,
 	onStopComposing,
 	onAddCard,
+	onOpenTemplates,
 	onRename,
 	onToggleCollapse,
 	onOpenMenu,
@@ -241,7 +243,7 @@ const BoardColumn = ({
 			</header>
 			<div className='bc-tasks'>{children}</div>
 			<footer className='bc-column__footer'>
-				<CardComposer isOpen={isComposing} onOpen={onStartComposing} onClose={onStopComposing} onSubmit={onAddCard} label={t('columns.cardIn', { title: column.title })} />
+				<CardComposer isOpen={isComposing} onOpen={onStartComposing} onClose={onStopComposing} onSubmit={onAddCard} onTemplates={onOpenTemplates} label={t('columns.cardIn', { title: column.title })} />
 			</footer>
 		</section>
 	)

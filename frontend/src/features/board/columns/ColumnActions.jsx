@@ -184,6 +184,7 @@ const ColumnActions = ({ open, anchor, column, columns, canManage, isWatching, i
 			<>
 				<div className='bc-menu__list'>
 					<Item onClick={() => run('addCard')}>{t('columns.menu.addCard')}</Item>
+					<Item onClick={() => run('template')}>{t('templates.useInList')}</Item>
 					{canManage && <Item onClick={() => setView('copy')}>{t('columns.menu.copy')}</Item>}
 					{canManage && <Item onClick={() => setView('move')}>{t('columns.menu.move')}</Item>}
 					{canManage && <Item onClick={() => setView('moveCards')}>{t('columns.menu.moveCards')}</Item>}

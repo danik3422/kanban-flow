@@ -1,7 +1,7 @@
 import mongoose from 'mongoose'
 
 import { emitBoardEvent } from '../../lib/realtime.js'
-import Board from '../../models/board.model.js'
+import Board, { boardUpdateData } from '../../models/board.model.js'
 import BoardActivity from '../../models/boardActivity.model.js'
 import BoardMember from '../../models/boardMember.model.js'
 import Column from '../../models/column.model.js'
@@ -125,6 +125,11 @@ export const copyBoard = async (req, res) => {
 				background: source.background || null,
 				// Copied cards keep their label names, so the labels themselves come along.
 				labels: (source.labels || []).map(({ name, color }) => ({ name, color })),
+				cardTemplates: (source.cardTemplates || []).map(({ name, title, description, labels, checklist, priority, estimateMinutes }) => ({
+					name, title, description, labels, priority, estimateMinutes,
+					checklist: checklist.map(({ text }) => ({ text })),
+					createdBy: req.user._id,
+				})),
 			}], { session })
 			await BoardMember.create([{ board: copy._id, user: req.user._id, role: 'admin' }], { session })
 			const newColumns = await Column.insertMany(columns.map((column) => ({
@@ -288,10 +293,11 @@ export const updateBoard = async (req, res) => {
 				details: `changed room visibility from ${previousVisibility} to ${visibility}. ${expiredLinkDetails}`,
 			})
 		}
-		emitBoardEvent(board._id.toString(), 'board:updated', board.toObject())
+		const boardData = boardUpdateData(board)
+		emitBoardEvent(board._id.toString(), 'board:updated', boardData)
 		if (previousBackground?.url && previousBackground.url !== board.background?.url) releaseUploadedBackground(previousBackground)
 
-		return res.status(200).json(board)
+		return res.status(200).json(boardData)
 	} catch (error) {
 		console.error('Error updating board:', error)
 		return res.status(500).json({ message: 'Internal server error' })
@@ -373,7 +379,10 @@ export const getUserBoards = async (req, res) => {
 				{ createdBy: userId },
 				{ _id: { $in: membership.map((member) => member.board) } },
 			],
-		}).lean()
+		})
+			// Card templates are loaded when their menu opens, not with every board.
+			.select('-cardTemplates')
+			.lean()
 
 		if (!boards || boards.length === 0) return res.status(200).json([])
 

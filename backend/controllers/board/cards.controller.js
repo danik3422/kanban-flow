@@ -163,6 +163,7 @@ export const createTask = async (req, res) => {
 			checklist = [],
 			dueDate = null,
 			priority = 'none',
+			estimateMinutes = 0,
 			clientId,
 		} = req.body
 
@@ -200,6 +201,7 @@ export const createTask = async (req, res) => {
 			labels,
 			checklist,
 			priority: ['none', 'low', 'medium', 'high', 'urgent'].includes(priority) ? priority : 'none',
+			estimateMinutes,
 			...(clientId && { clientId }),
 		})
 		// The list is locked while the card takes the next slot, so two cards created at once

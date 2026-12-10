@@ -1,4 +1,4 @@
-import { Archive, AlignLeft, CheckSquare, ChevronDown, Circle, CircleCheck, Clock3, Copy, Eye, EyeOff, Flag, Image as ImageIcon, Link2, MessageSquare, MoreHorizontal, MoveRight, Paperclip, Plus, Tag, Trash2, UserPlus, Repeat } from 'lucide-react'
+import { Archive, AlignLeft, CheckSquare, ChevronDown, Circle, CircleCheck, Clock3, Copy, Eye, EyeOff, Flag, Image as ImageIcon, LayoutTemplate, Link2, MessageSquare, MoreHorizontal, MoveRight, Paperclip, Plus, Tag, Trash2, UserPlus, Repeat } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import useIsPhone from '../../../hooks/useIsPhone'
 import { useI18n } from '../../../i18n'
@@ -14,6 +14,7 @@ import { describeRepeat } from '../model/recurrence'
 import CardPopover from './CardPopover'
 import { AttachmentPicker, CopyCardPicker, CoverPicker, DatesPicker, LabelsPicker, MembersPicker, MoveCardPicker } from './CardPickers'
 import { AttachmentsSection, ChecklistSection, SectionHead, TimeSection } from './CardSections'
+import SaveTemplatePicker from '../templates/SaveTemplatePicker'
 import './card-modal.css'
 import { cssUrl } from '../../../lib/runtimeConfig'
 
@@ -145,11 +146,12 @@ const CardModal = ({
 	onRemoveAttachment,
 	onToggleWatch,
 	onCopyLink,
+	onSaveTemplate,
 	taskTitleOf,
 }) => {
 	const { t, language } = useI18n()
 	const isPhone = useIsPhone()
-	const [picker, setPicker] = useState(null) // labels | dates | members | attachment | cover | copy | move
+	const [picker, setPicker] = useState(null) // labels | dates | members | attachment | cover | copy | move | template
 	const [pickerView, setPickerView] = useState(null)
 	const [showComments, setShowComments] = useState(() => !window.matchMedia('(max-width: 720px)').matches)
 	const [addChecklist, setAddChecklist] = useState(false)
@@ -193,6 +195,7 @@ const CardModal = ({
 		cover: t('card.coverTitle'),
 		copy: t('card.copy'),
 		move: t('card.move'),
+		template: t('templates.saveTitle'),
 	}[picker]
 
 	const dateText = [task.startDate && formatDueDate(task.startDate, { day: 'numeric', month: 'short' }, locale), task.dueDate && formatDueDate(task.dueDate, { day: 'numeric', month: 'short', year: 'numeric' }, locale)].filter(Boolean).join(' – ')
@@ -245,6 +248,7 @@ const CardModal = ({
 					...(canEdit ? [
 						{ label: t('card.move'), icon: MoveRight, onSelect: () => open('move', moreButton.current) },
 						{ label: t('card.copy'), icon: Copy, onSelect: () => open('copy', moreButton.current) },
+						...(onSaveTemplate ? [{ label: t('templates.saveFromCard'), icon: LayoutTemplate, onSelect: () => open('template', moreButton.current) }] : []),
 						{ separator: true },
 						{ label: t('card.archive'), icon: Archive, onSelect: onArchive },
 						{ label: t('card.delete'), icon: Trash2, tone: 'danger', onSelect: () => setConfirmDelete(true) },
@@ -408,6 +412,7 @@ const CardModal = ({
 				)}
 				{picker === 'cover' && <CoverPicker cover={cover} images={images} onChange={(next) => onPatch({ cover: next })} onUpload={uploads ? onUploadCover : undefined} />}
 				{picker === 'copy' && <CopyCardPicker task={task} columns={columns} onCopy={async (payload) => { const ok = await onCopy(payload); if (ok) close() }} />}
+				{picker === 'template' && <SaveTemplatePicker task={task} onSave={async (name) => { if (await onSaveTemplate(name)) close() }} />}
 				{picker === 'move' && <MoveCardPicker task={task} columns={columns} onMove={(columnId, index) => { onMove(columnId, index); close() }} />}
 			</CardPopover>
 
