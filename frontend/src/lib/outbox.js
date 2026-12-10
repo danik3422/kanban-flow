@@ -70,8 +70,16 @@ export const withRealIds = (value) => {
 	return typeof value === 'string' ? text : JSON.parse(text)
 }
 
-/** True when a change has to wait behind earlier ones, or names a card the server has not seen yet. */
-export const mustQueue = (config) => mine().length > 0 || /local-/.test(withRealIds(config.url) || '') || /"local-/.test(JSON.stringify(withRealIds(config.data) ?? ''))
+/**
+ * True when a change has to wait behind earlier ones, or names a card the server has not seen yet.
+ * A new card's own temporary id (its clientId) is not such a card: that request creates it.
+ */
+export const mustQueue = (config) => {
+	if (mine().length > 0) return true
+	const ownId = config.offline?.tempId
+	const others = (text) => (ownId ? text.split(ownId).join('') : text)
+	return /local-/.test(others(withRealIds(config.url) || '')) || /"local-/.test(others(JSON.stringify(withRealIds(config.data) ?? '')))
+}
 
 /** Keeps a request for later. `offline.tempId` is the id the app gave a card it created. */
 export const enqueue = (config) => {

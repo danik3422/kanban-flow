@@ -43,6 +43,16 @@ describe('outbox', () => {
 		assert.equal(withRealIds(`/x/${temp}`), '/x/real-1')
 	})
 
+	it('a new card is sent at once: its own temporary id does not hold it back', () => {
+		const temp = makeTempId()
+		const create = { url: '/board/columns/c1/task', data: { title: 'New', clientId: temp }, offline: { tempId: temp } }
+		assert.equal(mustQueue(create), false)
+		// A change that names another card the server has not seen yet still waits.
+		const other = makeTempId()
+		assert.equal(mustQueue({ url: '/board/columns/c1/task', data: { title: 'Copy', clientId: temp, source: other }, offline: { tempId: temp } }), true)
+		assert.equal(mustQueue({ url: `/board/tasks/${other}`, data: {}, offline: { tempId: temp } }), true)
+	})
+
 	it('stops when the network fails and drops what the server refuses', async () => {
 		enqueue({ method: 'patch', url: '/board/tasks/t1', data: { title: 'x' } })
 		enqueue({ method: 'patch', url: '/board/tasks/t2', data: { title: 'y' } })
