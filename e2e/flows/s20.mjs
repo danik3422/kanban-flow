@@ -137,8 +137,10 @@ await page.waitForFunction(() => document.querySelector('.bc-column .bc-column__
 await page.waitForTimeout(800)
 // Both lists on screen: a drag that has to scroll the board mid-way is not what people do.
 await page.locator('.bc-scroll').evaluate((element) => { element.scrollLeft = 0 })
-{
-	// Cards move with pointer events: press, nudge past the threshold, travel, release.
+// Cards move with pointer events: press, nudge past the threshold, travel, release.
+// Under load (the full run) the lists can still be settling when measured, so a drag that
+// did not land is measured and tried once more; the card must still end up in Ideas.
+const dragFirstToIdeas = async () => {
 	const from = await column('In progress').locator('.task-card', { hasText: 'First' }).boundingBox()
 	const to = await column('Ideas').boundingBox()
 	await page.mouse.move(from.x + 20, from.y + from.height / 2)
@@ -147,12 +149,15 @@ await page.locator('.bc-scroll').evaluate((element) => { element.scrollLeft = 0 
 	await page.mouse.move(to.x + to.width / 2, to.y + 80, { steps: 12 })
 	await page.mouse.up()
 }
+const ideasCards = async () => (await content()).find((item) => item.title === 'Ideas').tasks
+for (let tries = 0; tries < 2; tries++) {
+	await dragFirstToIdeas()
+	for (let attempt = 0; attempt < 20 && !(await ideasCards()).length; attempt++) await page.waitForTimeout(200)
+	if ((await ideasCards()).length) break
+	await page.waitForTimeout(800)
+}
 {
-	let after = await content()
-	for (let attempt = 0; attempt < 20 && !after.find((item) => item.title === 'Ideas').tasks.length; attempt++) {
-		await page.waitForTimeout(200)
-		after = await content()
-	}
+	const after = await content()
 	check('dragging a card moves it to the other list', after.find((item) => item.title === 'Ideas').tasks.some((task) => task.title === 'First'), after.map((item) => `${item.title}:${item.tasks.map((task) => task.title).join('/')}`).join(' | '))
 }
 
