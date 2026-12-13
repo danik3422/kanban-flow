@@ -85,8 +85,12 @@ const taskSchema = new mongoose.Schema(
 			default: null,
 		},
 		attachments: [{
-			kind: { type: String, enum: ['link', 'image'], default: 'link' },
-			url: { type: String, required: true },
+			kind: { type: String, enum: ['link', 'image', 'file'], default: 'link' },
+			// Links and pictures have an address; documents have a storage key instead and are
+			// downloaded through the API (services/documentStorage.service.js).
+			url: { type: String, required() { return this.kind !== 'file' } },
+			key: { type: String },
+			size: { type: Number },
 			name: { type: String, default: '' },
 			addedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
 			createdAt: { type: Date, default: Date.now },

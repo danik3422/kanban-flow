@@ -9,7 +9,7 @@ import { validateObjectIdParams } from '../../middlewares/validateObjectId.middl
 import { backgroundUploadSchema } from '../../validation/board.schemas.js'
 
 // The photo is a large body: app.js skips its 200 KB parser for this path and the
-// route reads it once the caller is signed in (see isImageUploadPath).
+// route reads it once the caller is signed in (see isUploadPath).
 const imageBody = express.json({ limit: '8mb' })
 
 const router = express.Router()

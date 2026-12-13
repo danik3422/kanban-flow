@@ -203,6 +203,11 @@ const useCardActions = ({ board, columns, setColumns, columnSortBy, setColumnSor
 	}
 	const attachLink = (task, url, name) => cardRequest(() => axiosInstance.post(`/board/tasks/${task._id}/attachments`, { url, name }))
 	const attachImage = (task, image, name) => cardRequest(() => axiosInstance.post(`/board/tasks/${task._id}/attachments/image`, { image, name }, { timeout: 60_000 }))
+	// A document goes as its own bytes, its name in a header (the server checks both).
+	const attachFile = (task, file) => cardRequest(() => axiosInstance.post(`/board/tasks/${task._id}/attachments/file`, file, {
+		headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-File-Name': encodeURIComponent(file.name) },
+		timeout: 120_000,
+	}))
 	const removeAttachment = (task, item) => cardRequest(() => axiosInstance.delete(`/board/tasks/${task._id}/attachments/${item._id}`))
 	const toggleWatch = (task) => cardRequest(() => axiosInstance.post(`/board/tasks/${task._id}/watch`))
 	// The picture is kept with the card's attachments, then shown as its cover.
@@ -268,6 +273,7 @@ const useCardActions = ({ board, columns, setColumns, columnSortBy, setColumnSor
 		deleteLabel,
 		attachLink,
 		attachImage,
+		attachFile,
 		removeAttachment,
 		toggleWatch,
 		uploadCover,

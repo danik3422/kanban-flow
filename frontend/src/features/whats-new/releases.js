@@ -1,4 +1,4 @@
-import { Download, Filter, Gauge, LayoutTemplate, Link2, ListChecks, Search, Timer, Upload } from 'lucide-react'
+import { AlarmClock, CheckSquare, Download, FileText, Filter, Gauge, LayoutTemplate, Link2, ListChecks, Search, Timer, Upload } from 'lucide-react'
 
 // What changed, release by release, newest first, in words for the people who use the
 // app (CHANGELOG.md is the full list, including self-hosting notes). Each release is
@@ -10,6 +10,14 @@ import { Download, Filter, Gauge, LayoutTemplate, Link2, ListChecks, Search, Tim
 // an icon, a colour (`tone`, as in the tips) and optionally an `action`: an app event to
 // fire or a page to open (`state` is passed to the route), like the tips.
 export const RELEASES = [
+	{
+		id: '2026-12-13',
+		items: [
+			{ key: 'bulkActions', icon: CheckSquare, tone: 'teal' },
+			{ key: 'documents', icon: FileText, tone: 'blue' },
+			{ key: 'itemReminders', icon: AlarmClock, tone: 'amber' },
+		],
+	},
 	{
 		id: '2026-12-10',
 		items: [

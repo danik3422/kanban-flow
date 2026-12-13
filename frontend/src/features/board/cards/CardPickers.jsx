@@ -1,4 +1,4 @@
-import { Check, ImagePlus, Link2, Loader2, Pencil, Repeat, Search } from 'lucide-react'
+import { Check, FilePlus2, ImagePlus, Link2, Loader2, Pencil, Repeat, Search } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useI18n } from '../../../i18n'
@@ -6,6 +6,7 @@ import { Avatar, Button, Checkbox, DateInput, Field, Input, Select } from '../..
 import { cx } from '../../../ui/utils'
 import { addDaysToKey, getDueDateKey, getLocalDateKey } from '../../../lib/dueDate'
 import { CARD_COLORS, CARD_COLOR_KEYS } from '../model/cardDisplay'
+import { DOCUMENT_ACCEPT, documentProblem } from '../model/documents'
 import { describeRepeat, FREQUENCIES, nextOccurrence, weekdayChoices, weekdayOfKey } from '../model/recurrence'
 import { BackgroundSwatch } from '../../boards/backgrounds/BackgroundPicker'
 import { usePhotoSearch } from '../../boards/backgrounds/usePhotoSearch'
@@ -220,14 +221,20 @@ export const MembersPicker = ({ people, selected, onToggle }) => {
 	)
 }
 
-/** A link (any http/https address) or, when the server allows, an image file. */
-export const AttachmentPicker = ({ uploads, onLink, onImage }) => {
+/**
+ * A link (any http/https address) or, when the server allows, a picture or a document
+ * (PDF, Office, OpenDocument, text). Documents are only ever downloaded, never opened
+ * inside the app.
+ */
+export const AttachmentPicker = ({ uploads, onLink, onImage, onFile }) => {
 	const { t } = useI18n()
 	const [url, setUrl] = useState('')
 	const [name, setName] = useState('')
 	const [error, setError] = useState('')
 	const [busy, setBusy] = useState(false)
 	const fileRef = useRef(null)
+	const documentRef = useRef(null)
+	const [fileError, setFileError] = useState('')
 	const submit = async (event) => {
 		event.preventDefault()
 		if (!/^https?:\/\/\S+\.\S+/i.test(url.trim())) {
@@ -258,6 +265,20 @@ export const AttachmentPicker = ({ uploads, onLink, onImage }) => {
 		}
 		reader.readAsDataURL(file)
 	}
+	const pickDocument = async (event) => {
+		const file = event.target.files?.[0]
+		event.target.value = ''
+		if (!file) return
+		const problem = documentProblem(file)
+		if (problem) {
+			setFileError(t(problem === 'type' ? 'card.documentType' : 'card.documentTooBig'))
+			return
+		}
+		setFileError('')
+		setBusy(true)
+		await onFile(file)
+		setBusy(false)
+	}
 	return (
 		<form className='cp-form' onSubmit={submit} noValidate>
 			<Field label={t('card.linkUrl')} error={error}>
@@ -272,6 +293,13 @@ export const AttachmentPicker = ({ uploads, onLink, onImage }) => {
 				<>
 					<input ref={fileRef} type='file' accept='image/png,image/jpeg,image/webp,image/gif' hidden onChange={pickFile} />
 					<Button variant='secondary' icon={ImagePlus} block loading={busy} onClick={() => fileRef.current?.click()}>{t('card.upload')}</Button>
+					{onFile && (
+						<>
+							<input ref={documentRef} type='file' accept={DOCUMENT_ACCEPT} hidden onChange={pickDocument} />
+							<Button variant='secondary' icon={FilePlus2} block loading={busy} onClick={() => documentRef.current?.click()}>{t('card.attachDocument')}</Button>
+							<p className={fileError ? 'cp-error' : 'cp-hint'} role={fileError ? 'alert' : undefined}>{fileError || t('card.documentHint')}</p>
+						</>
+					)}
 				</>
 			) : (
 				<p className='cp-hint'>{t('card.uploadsOff')}</p>

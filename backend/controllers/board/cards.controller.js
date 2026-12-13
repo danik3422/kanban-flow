@@ -13,7 +13,7 @@ import { normalizeRepeat, todayKeyIn } from '../../services/recurrence.service.j
 import { startNextInSeries, takeBackNextInSeries } from '../../services/repeatingCards.service.js'
 import { runCardAutomations } from '../../services/automation.service.js'
 import { boardCardLimitMessage, columnCardLimitMessage, exceedsBoardCardLimit, MAX_TASKS_PER_COLUMN } from '../../services/limits.service.js'
-import { cardImageUrls, releaseCardImages } from '../../services/cardFiles.service.js'
+import { cardFiles, releaseCardFiles } from '../../services/cardFiles.service.js'
 import { closeSlot, freshCard, openSlot } from '../../services/cardPlacement.service.js'
 import { lockColumns } from '../../services/columnLock.service.js'
 import { checkBlockers, isFinishedCard, notifyUnblocked, notifyUnblockedByMoves, releaseLinksTo } from '../../services/cardLinks.service.js'
@@ -583,7 +583,7 @@ export const deleteTask = async (req, res) => {
 		}
 
 		const columnTitle = column.title
-		const images = await cardImageUrls({ _id: task._id })
+		const files = await cardFiles({ _id: task._id })
 		const session = await mongoose.startSession()
 		let activity
 		try {
@@ -627,7 +627,7 @@ export const deleteTask = async (req, res) => {
 
 		emitBoardEvent(board._id.toString(), 'activity:new', activity)
 		emitBoardEvent(board._id.toString(), 'task:deleted', { taskId })
-		void releaseCardImages(images)
+		void releaseCardFiles(files)
 		await releaseLinksTo([taskId], board._id)
 
 		return res.status(200).json({ message: 'Task deleted successfully' })
@@ -663,7 +663,7 @@ export const copyTask = async (req, res) => {
 				labels: keep.labels === false ? [] : task.labels,
 				checklist: keep.checklist === false ? [] : copyChecklist(task.checklist, { people: keep.members !== false, dates: keep.dates !== false }),
 				assignees: keep.members === false ? [] : task.assignees,
-				attachments: keep.attachments === false ? [] : task.attachments.map(({ kind, url, name, addedBy }) => ({ kind, url, name, addedBy })),
+				attachments: keep.attachments === false ? [] : task.attachments.map(({ kind, url, key, size, name, addedBy }) => ({ kind, url, key, size, name, addedBy })),
 				dueDate: keep.dates === false ? null : task.dueDate,
 				startDate: keep.dates === false ? null : task.startDate,
 				estimateMinutes: task.estimateMinutes,

@@ -1,4 +1,4 @@
-import { CalendarClock, CheckSquare, Clock3, ExternalLink, Image as ImageIcon, Link2, Paperclip, Pause, Pencil, Play, Plus, Timer, Trash2, X } from 'lucide-react'
+import { CalendarClock, CheckSquare, Clock3, Download, ExternalLink, FileSpreadsheet, FileText, File as FileIcon, Image as ImageIcon, Link2, Presentation, Paperclip, Pause, Pencil, Play, Plus, Timer, Trash2, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { useI18n } from '../../../i18n'
@@ -12,6 +12,8 @@ import CardPopover from './CardPopover'
 import { ChecklistItemPicker } from './CardPickers'
 import { relativeTime } from '../../../lib/relativeTime'
 import { assetUrl, cssUrl } from '../../../lib/runtimeConfig'
+import { downloadFromApi } from '../../../lib/download'
+import { documentFamily, extensionOf, formatFileSize } from '../model/documents'
 
 export const SectionHead = ({ icon: Icon, title, children }) => (
 	<div className='cm-section__head'>
@@ -158,8 +160,50 @@ const hostOf = (url) => {
 	}
 }
 
-/** Links and images on the card, newest first, each with what can be done to it. */
-export const AttachmentsSection = ({ attachments, meId, canManage, onAdd, onRemove, onMakeCover }) => {
+const FAMILY_ICONS = { pdf: FileText, text: FileText, sheet: FileSpreadsheet, slides: Presentation, plain: FileIcon }
+
+/**
+ * A document on the card: its type, name and size; choosing it downloads the file
+ * (it is never opened inside the app).
+ */
+const DocumentAttachment = ({ taskId, item, canRemove, onRemove }) => {
+	const { t, language } = useI18n()
+	const [busy, setBusy] = useState(false)
+	const family = documentFamily(item.name)
+	const Icon = FAMILY_ICONS[family]
+	const download = async () => {
+		setBusy(true)
+		try {
+			await downloadFromApi(`/board/tasks/${taskId}/attachments/${item._id}/file`, item.name)
+		} catch (error) {
+			toast.error(errorText(error, 'card.downloadError'))
+		} finally {
+			setBusy(false)
+		}
+	}
+	return (
+		<li className='cm-attachment'>
+			<button type='button' className={`cm-attachment__thumb cm-doc cm-doc--${family}`} onClick={download} aria-hidden='true' tabIndex={-1}>
+				<Icon size={18} aria-hidden='true' />
+				<span className='cm-doc__ext'>{extensionOf(item.name)}</span>
+			</button>
+			<span className='cm-attachment__text'>
+				<button type='button' className='cm-attachment__name cm-doc__name' onClick={download} disabled={busy} aria-label={t('card.downloadNamed', { name: item.name })}>
+					<span data-i18n-ignore>{item.name}</span> <Download size={12} aria-hidden='true' />
+				</button>
+				<span className='cm-hint'>{[item.size && formatFileSize(item.size, intlLocale(language)), t('card.addedAgo', { time: relativeTime(item.createdAt, language, t('boards.justNow')) })].filter(Boolean).join(' · ')}</span>
+				{canRemove && (
+					<span className='cm-row'>
+						<button type='button' className='cm-link-button cp-danger' onClick={() => onRemove(item)}>{t('card.remove')}</button>
+					</span>
+				)}
+			</span>
+		</li>
+	)
+}
+
+/** Links, pictures and documents on the card, newest first, each with what can be done to it. */
+export const AttachmentsSection = ({ taskId, attachments, meId, canManage, onAdd, onRemove, onMakeCover }) => {
 	const { t, language } = useI18n()
 	const items = [...attachments].reverse()
 	return (
@@ -170,6 +214,7 @@ export const AttachmentsSection = ({ attachments, meId, canManage, onAdd, onRemo
 			<ul className='cm-attachments'>
 				{items.map((item) => {
 					const canRemove = canManage || String(item.addedBy) === String(meId)
+					if (item.kind === 'file') return <DocumentAttachment key={item._id} taskId={taskId} item={item} canRemove={canRemove} onRemove={onRemove} />
 					return (
 						<li key={item._id} className='cm-attachment'>
 							<a className={cx('cm-attachment__thumb', item.kind === 'image' && 'is-image')} href={assetUrl(item.url)} target='_blank' rel='noopener noreferrer' style={item.kind === 'image' ? { backgroundImage: cssUrl(item.url) } : undefined} aria-label={item.name || hostOf(item.url)}>

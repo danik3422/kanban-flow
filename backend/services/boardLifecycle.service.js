@@ -14,7 +14,7 @@ import TaskActivity from '../models/taskActivity.model.js'
 import TimeEntry from '../models/timeEntry.model.js'
 import { recordBoardActivity } from './boardActivity.service.js'
 import { releaseUploadedBackground } from './boardBackgrounds.service.js'
-import { cardImageUrls, releaseCardImages } from './cardFiles.service.js'
+import { cardFiles, releaseCardFiles } from './cardFiles.service.js'
 
 // Deleting a board and taking a person off one, shared by the board screens and by
 // deleting an account.
@@ -24,7 +24,7 @@ export const deleteBoardForGood = async (board, actorId) => {
 	const boardId = board._id
 	const memberIds = await BoardMember.find({ board: boardId }).distinct('user')
 	const boardColumnIds = await Column.find({ board: boardId }).setOptions({ withArchived: true }).distinct('_id')
-	const images = await cardImageUrls({ column: { $in: boardColumnIds } })
+	const files = await cardFiles({ column: { $in: boardColumnIds } })
 	// One transaction, so a failure never leaves orphans.
 	await mongoose.connection.transaction(async (session) => {
 		const columnIds = await Column.find({ board: boardId }).setOptions({ withArchived: true }).distinct('_id').session(session)
@@ -46,7 +46,7 @@ export const deleteBoardForGood = async (board, actorId) => {
 		revokeUserBoardAccess(memberId, boardId, { reason: 'board-deleted', boardName: board.name })
 	}
 	releaseUploadedBackground(board.background)
-	void releaseCardImages(images)
+	void releaseCardFiles(files)
 }
 
 /** Takes a person off every card of a board: assignee, watcher and checklist items. */

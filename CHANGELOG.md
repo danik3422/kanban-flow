@@ -39,7 +39,19 @@ A release people will notice also gets an entry in
   shows it again any time. A page left open while a new version is installed offers to
   reload; changes made offline are kept.
 
+- Reminders for checklist items: the person on an item hears a day before its date, under
+  the bell and by email (following the "Due dates" email setting).
+- Change many cards at once: Ctrl/⌘ or Shift and a click, X, or "Select cards" in the
+  board menu selects cards; a bar then completes, moves, dates, archives, or adds and takes
+  off people on all of them. The table uses the same bar.
+- Documents on cards: PDF, Word, Excel, PowerPoint, OpenDocument, RTF and text files up to
+  10 MB. They are checked by their content, only people on the board can get them, and
+  they always download, never open inside the app.
+
 ### Better
+- Date fields look and work the same on iPhone, Mac and everywhere else: the chosen day in
+  words, or "Pick a day", and the system's own picker on a tap. Choice sheets on phones no
+  longer scroll sideways.
 - New cards are sent straight away instead of through the offline queue, so a new card
   no longer flickers twice for a moment.
 - Cards created, moved, copied, archived or restored at the same moment always keep
@@ -60,6 +72,9 @@ A release people will notice also gets an entry in
 - `TRUST_PROXY` now defaults to 0 outside Docker too: set it to 1 behind a reverse proxy.
 - The server stops cleanly on `docker compose down` and `/health` reports a lost database.
 - Restoring a backup stops the app first (see SELF_HOSTING.md).
+- Documents attached to cards are kept in `FILES_DIR` (`/data/files` in Docker, inside the
+  same volume, so the backup in SELF_HOSTING.md already includes them). They are never
+  served from `/uploads`.
 
 ### Security
 - The example `JWT_SECRET` is refused at start.

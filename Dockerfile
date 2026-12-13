@@ -25,6 +25,7 @@ ENV NODE_ENV=production \
 	PORT=5001 \
 	FRONTEND_DIST=/app/web \
 	UPLOADS_DIR=/data/uploads \
+	FILES_DIR=/data/files \
 	DATA_DIR=/data
 WORKDIR /app/backend
 COPY backend/package.json backend/package-lock.json ./
@@ -32,7 +33,7 @@ RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY backend/ ./
 COPY --from=web /build/frontend/dist /app/web
 COPY docker/entrypoint.mjs /app/entrypoint.mjs
-RUN mkdir -p /data/uploads && chown -R node:node /data
+RUN mkdir -p /data/uploads /data/files && chown -R node:node /data
 USER node
 VOLUME ["/data"]
 EXPOSE 5001

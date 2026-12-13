@@ -13,7 +13,7 @@ import { runCardAutomations } from '../../services/automation.service.js'
 import { recordBoardActivity } from '../../services/boardActivity.service.js'
 import { forgetListInRules } from '../../services/boardCleanup.service.js'
 import { lockColumns } from '../../services/columnLock.service.js'
-import { cardImageUrls, releaseCardImages } from '../../services/cardFiles.service.js'
+import { cardFiles, releaseCardFiles } from '../../services/cardFiles.service.js'
 import { notifyUnblockedByMoves, releaseLinksTo } from '../../services/cardLinks.service.js'
 import { copyChecklist } from '../../services/checklist.service.js'
 import { boardCardLimitMessage, boardListLimitMessage, columnCardLimitMessage, exceedsBoardCardLimit, MAX_COLUMNS_PER_BOARD, MAX_TASKS_PER_COLUMN } from '../../services/limits.service.js'
@@ -389,7 +389,7 @@ export const deleteColumn = async (req, res) => {
 				message: 'Access denied: Only board admins can delete columns.',
 			})
 		}
-		const images = await cardImageUrls({ column: columnId })
+		const files = await cardFiles({ column: columnId })
 		let rulesTurnedOff = 0
 		let taskIds = []
 		const session = await mongoose.startSession()
@@ -431,7 +431,7 @@ export const deleteColumn = async (req, res) => {
 		emitBoardEvent(board._id.toString(), 'activity:new', activity)
 		emitBoardEvent(column.board.toString(), 'column:deleted', { columnId })
 		if (rulesTurnedOff) emitBoardEvent(column.board.toString(), 'board:rules-changed', {})
-		void releaseCardImages(images)
+		void releaseCardFiles(files)
 		await releaseLinksTo(taskIds, board._id)
 
 		return res.status(200).json({ message: 'Column deleted successfully' })

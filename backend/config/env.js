@@ -74,6 +74,9 @@ export const env = {
 	// Uploaded pictures (avatars, card images, board backgrounds) go to Cloudinary when it
 	// is configured, otherwise to this folder on the server.
 	uploadsDir: path.resolve(process.env.UPLOADS_DIR || fileURLToPath(new URL('../uploads', import.meta.url))),
+	// Documents attached to cards (PDF, Office, text) are never served publicly: they live
+	// beside the pictures folder by default (inside the same Docker volume), not in it.
+	filesDir: path.resolve(process.env.FILES_DIR || path.join(path.dirname(path.resolve(process.env.UPLOADS_DIR || fileURLToPath(new URL('../uploads', import.meta.url)))), 'files')),
 	// The built web app to serve from this server (self-hosting: one container, one address).
 	frontendDist: process.env.FRONTEND_DIST ? path.resolve(process.env.FRONTEND_DIST) : '',
 	// Secure cookies need HTTPS; a self-hosted server on plain http (home network) turns this off.

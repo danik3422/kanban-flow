@@ -991,6 +991,7 @@ const Workspace = () => {
 					onLabelDelete={cards.deleteLabel}
 					onAttachLink={(url, name) => cards.attachLink(openTask, url, name)}
 					onAttachImage={(image, name) => cards.attachImage(openTask, image, name)}
+					onAttachFile={(file) => cards.attachFile(openTask, file)}
 					onUploadCover={(image, name, size) => cards.uploadCover(openTask, image, name, size)}
 					onRemoveAttachment={(item) => cards.removeAttachment(openTask, item)}
 					onToggleWatch={() => cards.toggleWatch(openTask)}

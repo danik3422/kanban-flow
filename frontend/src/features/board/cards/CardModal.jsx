@@ -143,6 +143,7 @@ const CardModal = ({
 	onLabelDelete,
 	onAttachLink,
 	onAttachImage,
+	onAttachFile,
 	onUploadCover,
 	onRemoveAttachment,
 	onToggleWatch,
@@ -362,6 +363,7 @@ const CardModal = ({
 			{linkIndex && <LinksSection task={task} index={linkIndex} canEdit={canEdit} onAdd={opener('links')} onOpenCard={onOpenCard} onPatchCard={onPatchCard} />}
 			{task.attachments?.length > 0 && (
 				<AttachmentsSection
+					taskId={task._id}
 					attachments={task.attachments}
 					meId={meId}
 					canManage={canManage}
@@ -415,7 +417,7 @@ const CardModal = ({
 				)}
 				{picker === 'members' && <MembersPicker people={people} selected={memberIds} onToggle={toggleMember} />}
 				{picker === 'attachment' && (
-					<AttachmentPicker uploads={uploads} onLink={async (url, name) => { const ok = await onAttachLink(url, name); if (ok) close(); return ok }} onImage={async (image, name) => { const ok = await onAttachImage(image, name); if (ok) close(); return ok }} />
+					<AttachmentPicker uploads={uploads} onLink={async (url, name) => { const ok = await onAttachLink(url, name); if (ok) close(); return ok }} onImage={async (image, name) => { const ok = await onAttachImage(image, name); if (ok) close(); return ok }} onFile={onAttachFile && (async (file) => { const ok = await onAttachFile(file); if (ok) close(); return ok })} />
 				)}
 				{picker === 'cover' && <CoverPicker cover={cover} images={images} onChange={(next) => onPatch({ cover: next })} onUpload={uploads ? onUploadCover : undefined} />}
 				{picker === 'copy' && <CopyCardPicker task={task} columns={columns} onCopy={async (payload) => { const ok = await onCopy(payload); if (ok) close() }} />}

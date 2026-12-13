@@ -12,7 +12,7 @@ import { csrfProtection } from './middlewares/csrf.middleware.js'
 import { apiNotFound, errorHandler } from './middlewares/error.middleware.js'
 import { apiLimiter } from './middlewares/rateLimit.middleware.js'
 import authRoutes from './routes/auth.routes.js'
-import { isImageUploadPath } from './routes/board/attachments.routes.js'
+import { isUploadPath } from './routes/board/attachments.routes.js'
 import boardRoutes from './routes/board.routes.js'
 import calendarRoutes from './routes/calendar.routes.js'
 import devRoutes from './routes/dev.routes.js'
@@ -99,7 +99,7 @@ app.use('/api', apiLimiter)
 // are the one upload that needs more room; that route parses its own body once the
 // caller is signed in (routes/board/attachments.routes.js).
 const jsonBody = express.json({ limit: '200kb' })
-app.use((req, res, next) => (isImageUploadPath(req.path) ? next() : jsonBody(req, res, next)))
+app.use((req, res, next) => (isUploadPath(req.path) ? next() : jsonBody(req, res, next)))
 
 app.use('/api/auth', authRoutes)
 app.use('/api/board', boardRoutes)
