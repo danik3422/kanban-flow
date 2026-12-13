@@ -8,7 +8,7 @@ import { Button, Chip, SegmentedControl, Select, Switch } from '../../ui'
 import { cx } from '../../ui/utils'
 import { describeRule } from '../board/automation/ruleModel'
 import { SHORTCUT_GROUPS } from '../board/header/shortcutGroups'
-import { describeRepeat, nextOccurrence, weekdayChoices } from '../board/model/recurrence'
+import { describeRepeat, nextOccurrence, weekdayChoices, weekdayOfKey } from '../board/model/recurrence'
 import DemoBoard from '../site/DemoBoard'
 import { GUIDE_ICONS } from './guideIcons'
 import { parseRich, PLAY_CARDS, PLAY_LISTS, playRules, runPlayRules } from './guideModel'
@@ -123,7 +123,10 @@ export const RepeatDemo = ({ copy }) => {
 	const first = frequency === 'monthly' ? `${today.slice(0, 8)}${String(Math.min(dayOfMonth, new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0)).getUTCDate())).padStart(2, '0')}` : today
 	// A handful of dates: cheap enough to work out on every render.
 	const dates = []
-	for (let key = first < today ? nextOccurrence(repeat, first) : first, guard = 0; key && dates.length < 6 && guard < 50; guard++) {
+	// The first date must fit the rule too: on a Sunday, "weekdays" starts on Monday.
+	const weekday = weekdayOfKey(first)
+	const fits = frequency === 'weekdays' ? weekday <= 5 : frequency === 'weekly' ? days.includes(weekday) : true
+	for (let key = first < today || !fits ? nextOccurrence(repeat, first) : first, guard = 0; key && dates.length < 6 && guard < 50; guard++) {
 		dates.push(key)
 		key = nextOccurrence(repeat, key)
 	}
