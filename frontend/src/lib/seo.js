@@ -18,6 +18,7 @@ const NOT_FOUND = 'noindex,follow'
 // Signed-in or one-off account pages, mirroring the routes in App.jsx.
 const PRIVATE_PAGES = {
 	'/workspaces': 'boards',
+	'/today': 'today',
 	'/my-tasks': 'myTasks',
 	'/calendar': 'calendar',
 	'/team': 'team',
@@ -70,6 +71,7 @@ const STRINGS = {
 		},
 		private: {
 			boards: 'Boards',
+			today: 'Today',
 			myTasks: 'My tasks',
 			calendar: 'Calendar',
 			team: 'Team',
@@ -119,6 +121,7 @@ const STRINGS = {
 		},
 		private: {
 			boards: 'Дошки',
+			today: 'Сьогодні',
 			myTasks: 'Мої завдання',
 			calendar: 'Календар',
 			team: 'Команда',
@@ -168,6 +171,7 @@ const STRINGS = {
 		},
 		private: {
 			boards: 'Доски',
+			today: 'Сегодня',
 			myTasks: 'Мои задачи',
 			calendar: 'Календарь',
 			team: 'Команда',

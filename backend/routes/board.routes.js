@@ -9,6 +9,7 @@ import cardTemplateRoutes from './board/cardTemplates.routes.js'
 import columnRoutes from './board/columns.routes.js'
 import commentRoutes from './board/comments.routes.js'
 import inviteRoutes from './board/invites.routes.js'
+import focusRoutes from './board/focus.routes.js'
 import labelRoutes from './board/labels.routes.js'
 import memberRoutes from './board/members.routes.js'
 import personalViewRoutes from './board/personalViews.routes.js'
@@ -25,6 +26,7 @@ const router = express.Router()
 router.use(transferRoutes)
 router.use(boardRoutes)
 router.use(personalViewRoutes)
+router.use(focusRoutes)
 router.use(publicLinkRoutes)
 router.use(backgroundRoutes)
 router.use(memberRoutes)

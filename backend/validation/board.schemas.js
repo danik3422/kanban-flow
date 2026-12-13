@@ -183,3 +183,12 @@ export const savedFilterSchema = z.object({
 		blocked: z.boolean().default(false),
 	}),
 })
+
+export const FOCUS_PLAN_LIMIT = 5
+const dayKey = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid day')
+
+// Today's focus: the local day it is for and up to five picks (a card, or one of its checklist items).
+export const focusPlanSchema = z.object({
+	day: dayKey,
+	items: z.array(z.object({ task: objectId, item: objectId.nullable().default(null) })).max(FOCUS_PLAN_LIMIT, 'Pick up to five things for today'),
+})

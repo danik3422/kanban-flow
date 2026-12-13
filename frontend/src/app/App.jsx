@@ -28,6 +28,7 @@ const PAGES = {
 	Calendar: () => import('../pages/Calendar'),
 	Home: () => import('../pages/Home'),
 	Login: () => import('../pages/Login'),
+	Today: () => import('../pages/Today'),
 	MyTasks: () => import('../pages/MyTasks'),
 	NotFound: () => import('../pages/NotFound'),
 	Profile: () => import('../pages/Profile'),
@@ -47,6 +48,7 @@ const BoardInvite = lazy(PAGES.BoardInvite)
 const CalendarPage = lazy(PAGES.Calendar)
 const Home = lazy(PAGES.Home)
 const Login = lazy(PAGES.Login)
+const Today = lazy(PAGES.Today)
 const MyTasks = lazy(PAGES.MyTasks)
 const NotFound = lazy(PAGES.NotFound)
 const Profile = lazy(PAGES.Profile)
@@ -71,6 +73,7 @@ const EXACT_PAGES = {
 	'/verify-email': 'VerifyEmail',
 	'/setup-profile': 'SetupProfile',
 	'/workspaces': 'Workspace',
+	'/today': 'Today',
 	'/my-tasks': 'MyTasks',
 	'/calendar': 'Calendar',
 	'/team': 'Team',
@@ -266,6 +269,10 @@ export const App = () => {
 						<Route
 							path='/workspaces'
 							element={authUser ? <Workspace /> : signInFirst}
+						/>
+						<Route
+							path='/today'
+							element={authUser ? <Today /> : signInFirst}
 						/>
 						<Route
 							path='/my-tasks'

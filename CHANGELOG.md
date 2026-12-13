@@ -9,6 +9,11 @@ A release people will notice also gets an entry in
 ## Unreleased
 
 ### New
+- Today: a page for the day (sidebar, phone bar, or as the start page). Pick up to five cards or
+  checklist items, tick them off and run their timers from there; overdue, due-today and urgent
+  work is suggested. A side panel shows which of your cards others wait for and what holds yours
+  up, and what the day added up to: cards finished and time tracked. The plan is kept on the
+  server, so it is the same on every device, and starts empty each day.
 - Search (Ctrl/⌘ K) finds cards on all your boards by title or label, and opens them.
 - Download all your data (Settings → Account): your profile, every board you own with its
   cards, comments and pictures, and your tracked time, in one file. Each board in it can

@@ -68,6 +68,20 @@ const userSchema = new mongoose.Schema(
 		passkeyRegistrationChallengeExpiresAt: { type: Date, default: null },
 		// Set when the person deleted their account; the record keeps nothing personal after that.
 		deletedAt: { type: Date, default: null },
+		// Today's focus: up to five cards or checklist items picked for one local day.
+		focusPlan: {
+			type: new mongoose.Schema({
+				day: { type: String, default: '' },
+				items: {
+					type: [new mongoose.Schema({
+						task: { type: mongoose.Schema.Types.ObjectId, ref: 'Task', required: true },
+						item: { type: mongoose.Schema.Types.ObjectId, default: null },
+					}, { _id: false })],
+					default: [],
+				},
+			}, { _id: false }),
+			default: () => ({ day: '', items: [] }),
+		},
 	},
 	{ timestamps: true }
 )

@@ -4,7 +4,7 @@ import { weekStartFor } from './calendarDates'
 const START_PAGE_KEY = 'kh:start-page'
 const WEEK_START_KEY = 'kh:week-start'
 
-export const START_PAGES = { boards: '/workspaces', myTasks: '/my-tasks', calendar: '/calendar' }
+export const START_PAGES = { boards: '/workspaces', today: '/today', myTasks: '/my-tasks', calendar: '/calendar' }
 export const WEEK_STARTS = ['auto', '1', '7']
 
 const read = (key, allowed, fallback) => {

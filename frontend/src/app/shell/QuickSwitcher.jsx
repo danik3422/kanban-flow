@@ -1,4 +1,4 @@
-import { Bell, CalendarDays, CircleCheck, CircleUser, ClipboardList, LayoutGrid, Search, Settings, ShieldCheck, SlidersHorizontal, SquareKanban, UserCog, Users } from 'lucide-react'
+import { Bell, CalendarDays, CircleCheck, CircleUser, ClipboardList, LayoutGrid, Search, Settings, ShieldCheck, SlidersHorizontal, SquareKanban, Sunrise, UserCog, Users } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useI18n } from '../../i18n'
@@ -26,6 +26,7 @@ const highlight = (label, query) => {
 
 const PAGES = [
 	{ key: 'boards', to: '/workspaces', icon: LayoutGrid },
+	{ key: 'today', to: '/today', icon: Sunrise },
 	{ key: 'myTasks', to: '/my-tasks', icon: ClipboardList },
 	{ key: 'calendar', to: '/calendar', icon: CalendarDays },
 	{ key: 'team', to: '/team', icon: Users },

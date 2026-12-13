@@ -1,4 +1,4 @@
-import { CalendarDays, ClipboardList, LayoutGrid, Plus, Users } from 'lucide-react'
+import { CalendarDays, ClipboardList, LayoutGrid, Plus, Sunrise, Users } from 'lucide-react'
 import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -27,10 +27,13 @@ const isRailWidth = () => window.matchMedia(RAIL_QUERY).matches
 
 const NAV_ITEMS = [
 	{ key: 'boards', to: '/workspaces', icon: LayoutGrid },
+	{ key: 'today', to: '/today', icon: Sunrise },
 	{ key: 'myTasks', to: '/my-tasks', icon: ClipboardList },
 	{ key: 'calendar', to: '/calendar', icon: CalendarDays },
 	{ key: 'team', to: '/team', icon: Users },
 ]
+// Phones: four pages around "+"; Team stays in the side menu.
+const BOTTOM_NAV = NAV_ITEMS.filter((item) => ['boards', 'today', 'myTasks', 'calendar'].includes(item.key))
 
 const useNavigationData = (boards) => {
 	const authUser = useAuthStore((state) => state.authUser)
@@ -154,7 +157,7 @@ const AppSidebar = ({ boards = [], selectedBoardId, onBoardSelect, onCreateBoard
 			</aside>
 
 			<nav className='app-bottom-nav' aria-label={t('app.nav.label')}>
-				{NAV_ITEMS.slice(0, 2).map(({ key, to, icon: Icon }) => (
+				{BOTTOM_NAV.slice(0, 2).map(({ key, to, icon: Icon }) => (
 					<Link key={key} to={to} className={cx('app-bottom-nav__item', isActive(to) && 'is-active')} aria-current={isActive(to) ? 'page' : undefined}>
 						<span className='app-bottom-nav__icon'>
 							<Icon size={22} aria-hidden='true' />
@@ -167,9 +170,12 @@ const AppSidebar = ({ boards = [], selectedBoardId, onBoardSelect, onCreateBoard
 				<button type='button' className='app-bottom-nav__primary' onClick={primaryAction?.onClick || createBoard} aria-label={primaryAction?.label || t('app.nav.newBoard')}>
 					<Plus size={24} aria-hidden='true' />
 				</button>
-				{NAV_ITEMS.slice(2).map(({ key, to, icon: Icon }) => (
+				{BOTTOM_NAV.slice(2).map(({ key, to, icon: Icon }) => (
 					<Link key={key} to={to} className={cx('app-bottom-nav__item', isActive(to) && 'is-active')} aria-current={isActive(to) ? 'page' : undefined}>
-						<span className='app-bottom-nav__icon'><Icon size={22} aria-hidden='true' /></span>
+						<span className='app-bottom-nav__icon'>
+							<Icon size={22} aria-hidden='true' />
+							{key === 'myTasks' && myOpenTasks > 0 && <span className='app-bottom-nav__badge' aria-hidden='true'>{myOpenTasks > 9 ? '9+' : myOpenTasks}</span>}
+						</span>
 						<span className='app-bottom-nav__label'>{t(`app.nav.${key}`)}</span>
 					</Link>
 				))}

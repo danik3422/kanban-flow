@@ -42,6 +42,8 @@ const boards = [
 	{ name: 'Личные задачи', columns: { Сегодня: [{ title: 'Ответить на письма', mine: true, dueDate: day(0) }], Потом: [], Готово: [] } },
 ]
 
+// Titles to ids, for the links between cards made after the boards.
+const cardIds = {}
 for (const board of boards) {
 	// Each demo board wears a different background so the feature is visible at a glance.
 	const backgrounds = {
@@ -58,12 +60,21 @@ for (const board of boards) {
 		for (const [position, task] of tasks.entries()) {
 			const { mine, team, checklist = [], ...fields } = task
 			const assignees = [mine && demo.id, team && teammate.id].filter(Boolean)
-			await demo
+			const created = await demo
 				.call('POST', `/board/columns/${columnId}/task`, { ...fields, position, assignees, checklist: checklist.map((text, i) => ({ text, completed: i === 0 })) })
 				.catch(() => demo.call('POST', `/board/columns/${columnId}/task`, { ...fields, position, checklist: [] }))
+			cardIds[task.title] = created?._id
 		}
 	}
 }
+
+// Links between cards, so Today shows what waits on the demo account and what holds it up:
+// the teammate's push work waits for the demo's onboarding mock-ups, and the demo's dark
+// theme waits for that push work.
+const link = (title, waitsFor) => cardIds[title] && cardIds[waitsFor]
+	&& demo.call('PATCH', `/board/tasks/${cardIds[title]}`, { blockedBy: [cardIds[waitsFor]] }).catch((error) => console.warn('link failed:', error.message))
+await link('Push-уведомления', 'Макеты онбординга')
+await link('Тёмная тема', 'Push-уведомления')
 
 // A board the teammate owns and shares with the demo account, so "Shared" has something in it.
 {

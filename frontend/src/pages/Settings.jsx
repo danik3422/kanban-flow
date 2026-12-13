@@ -20,7 +20,7 @@ import { applyTheme, useThemeStore } from '../lib/theme'
 
 const SECTIONS = ['account', 'preferences', 'notifications', 'calendar', 'security']
 const THEME_ICONS = { light: Sun, dark: Moon, system: Monitor }
-const START_PAGE_LABELS = { boards: 'app.nav.boards', myTasks: 'app.nav.myTasks', calendar: 'app.nav.calendar' }
+const START_PAGE_LABELS = { boards: 'app.nav.boards', today: 'app.nav.today', myTasks: 'app.nav.myTasks', calendar: 'app.nav.calendar' }
 
 const Section = ({ id, title, text, children }) => (
 	<section id={id} className='st-section' aria-labelledby={`${id}-title`}>
