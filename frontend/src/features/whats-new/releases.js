@@ -1,4 +1,4 @@
-import { AlarmClock, CheckSquare, Download, FileText, Filter, Gauge, LayoutTemplate, Link2, ListChecks, Search, Sunrise, Timer, Upload } from 'lucide-react'
+import { AlarmClock, CheckSquare, Download, FileText, Filter, Gauge, GitFork, LayoutTemplate, Link2, ListChecks, Mail, PlayCircle, Search, Sunrise, Timer, Upload } from 'lucide-react'
 
 // What changed, release by release, newest first, in words for the people who use the
 // app (CHANGELOG.md is the full list, including self-hosting notes). Each release is
@@ -14,6 +14,9 @@ export const RELEASES = [
 		id: '2026-12-13',
 		items: [
 			{ key: 'today', icon: Sunrise, tone: 'amber', action: { to: '/today' } },
+			{ key: 'dependencyMap', icon: GitFork, tone: 'violet' },
+			{ key: 'weeklySummary', icon: Mail, tone: 'blue', action: { to: '/settings#notifications' } },
+			{ key: 'startReminders', icon: PlayCircle, tone: 'teal' },
 			{ key: 'bulkActions', icon: CheckSquare, tone: 'teal' },
 			{ key: 'documents', icon: FileText, tone: 'blue' },
 			{ key: 'itemReminders', icon: AlarmClock, tone: 'amber' },

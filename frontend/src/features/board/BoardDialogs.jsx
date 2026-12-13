@@ -10,11 +10,12 @@ import ShortcutsDialog from './header/ShortcutsDialog'
 import { boardLabels } from './model/cardFilter'
 import { cardFieldsFrom } from './templates/templateFields'
 import CardTemplatesDialog from './templates/CardTemplatesDialog'
+import DependencyMapDialog from './links/DependencyMapDialog'
 import TimeReportDialog from './time/TimeReportDialog'
 
 /**
  * The open board's dialogs: sharing, the board menu and what it opens (automation,
- * archive, card templates, time tracked, calendar link, shortcuts), the card filter, and
+ * archive, card templates, time tracked, dependency map, calendar link, shortcuts), the card filter, and
  * the confirmations for deleting, leaving and making it public. Which are open comes
  * from useBoardDialogs; what they change, from the workspace's hooks.
  */
@@ -103,6 +104,7 @@ const BoardDialogs = ({
 				onCalendar={() => dialogs.open('calendar')}
 				onAutomation={() => dialogs.open('automation')}
 				onTimeReport={() => dialogs.open('timeReport')}
+				onDependencyMap={() => dialogs.open('dependencyMap')}
 				onSelectCards={onSelectCards}
 			/>
 			<ShortcutsDialog open={dialogs.isOpen('shortcuts')} onClose={closer('shortcuts')} />
@@ -144,6 +146,15 @@ const BoardDialogs = ({
 				boardId={board._id}
 				onOpenCard={(taskId) => {
 					dialogs.close('timeReport')
+					onOpenCard(taskId)
+				}}
+			/>
+			<DependencyMapDialog
+				open={dialogs.isOpen('dependencyMap')}
+				onClose={closer('dependencyMap')}
+				columns={columns}
+				onOpenCard={(taskId) => {
+					dialogs.close('dependencyMap')
 					onOpenCard(taskId)
 				}}
 			/>

@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react'
 // Dialogs that are about the open board: they close when another board opens, so none
 // stays over a board it was not opened for. The others (import, keyboard shortcuts,
 // calendar link) are not tied to one board's content and stay as they are.
-const BOARD_DIALOGS = ['menu', 'share', 'filter', 'archive', 'timeReport', 'automation', 'background', 'deleteBoard', 'leaveBoard', 'publicConfirm']
+const BOARD_DIALOGS = ['menu', 'share', 'filter', 'archive', 'timeReport', 'dependencyMap', 'automation', 'background', 'deleteBoard', 'leaveBoard', 'publicConfirm']
 
 /**
  * Which of the workspace's dialogs are open, by name. More than one can be open at a

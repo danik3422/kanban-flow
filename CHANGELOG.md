@@ -13,7 +13,16 @@ A release people will notice also gets an entry in
   checklist items, tick them off and run their timers from there; overdue, due-today and urgent
   work is suggested. A side panel shows which of your cards others wait for and what holds yours
   up, and what the day added up to: cards finished and time tracked. The plan is kept on the
-  server, so it is the same on every device, and starts empty each day.
+  server, so it is the same on every device, and starts empty each day. The plan can be put in
+  order (drag a handle, or arrow keys); in the evening one button moves what is still open to
+  tomorrow's plan; a daily time goal fills an inner ring; and "Your week" shows the cards done
+  and time tracked on each of the last seven days, only to you.
+- Dependency map (board menu): every chain of cards waiting for each other, left to right,
+  with the cards that hold up the most named first. Pointing at a card lights its chain.
+- Monday summary email for the boards you own: cards done in the last week, overdue cards, and
+  what is stuck (started and untouched for a week, or a list over its limit). Off until
+  switched on in Settings → Notifications; nothing is sent for a quiet week.
+- Start date reminders: the people on a card hear when its start date arrives.
 - Search (Ctrl/⌘ K) finds cards on all your boards by title or label, and opens them.
 - Download all your data (Settings → Account): your profile, every board you own with its
   cards, comments and pictures, and your tracked time, in one file. Each board in it can
@@ -52,6 +61,10 @@ A release people will notice also gets an entry in
 - Documents on cards: PDF, Word, Excel, PowerPoint, OpenDocument, RTF and text files up to
   10 MB. They are checked by their content, only people on the board can get them, and
   they always download, never open inside the app.
+
+### Fixed
+- A card ticked done on the board but still in an earlier list showed as open in My tasks
+  and the calendar, and Today suggested it again.
 
 ### Better
 - Drop-downs are the app's own list on every device, with full keyboard use, instead of the
