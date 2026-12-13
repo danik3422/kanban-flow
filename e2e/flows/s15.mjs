@@ -1,7 +1,7 @@
 // Settings: inside the app shell, instant preferences (theme, language, start page,
 // week start), notification switches that persist, the password dialog, signing
 // out other devices across two live sessions, and the phone layout.
-import { APP, check, createVerifiedUser, done, launch, uiLogin, watch } from '../lib.mjs'
+import { APP, check, choose, createVerifiedUser, done, launch, uiLogin, watch } from '../lib.mjs'
 
 const stamp = Date.now()
 const ME = { email: `settings-${stamp}@example.com`, password: 'Password123!', name: 'Sam Settings' }
@@ -39,18 +39,18 @@ check('email stays off after a reload', await page.getByRole('radio', { name: /N
 check('the bell switch stayed on', await page.getByRole('switch', { name: /Notifications under the bell/ }).isChecked())
 
 // Week start drives the calendar; start page drives where sign-in lands.
-await page.getByRole('combobox', { name: 'Week starts on' }).selectOption('7')
-await page.getByRole('combobox', { name: 'Start page' }).selectOption('calendar')
+await choose(page, page.getByRole('combobox', { name: 'Week starts on' }), '7')
+await choose(page, page.getByRole('combobox', { name: 'Start page' }), 'calendar')
 await page.goto(`${APP}/calendar`); await page.waitForSelector('.cal-grid, [role=grid]')
 const firstDay = await page.locator('[role=columnheader]').first().innerText()
 check('the calendar week starts on Sunday', /^sun/i.test(firstDay.trim()), firstDay)
 
 // Language switches the page at once.
 await page.goto(`${APP}/settings`); await page.waitForSelector('.st-section')
-await page.getByRole('combobox', { name: 'Language' }).selectOption('uk')
+await choose(page, page.getByRole('combobox', { name: 'Language' }), 'uk')
 await page.waitForTimeout(300)
 check('changing the language translates the page', (await page.locator('.app-topbar__title').innerText()) === 'Налаштування')
-await page.getByRole('combobox', { name: 'Мова' }).selectOption('en')
+await choose(page, page.getByRole('combobox', { name: 'Мова' }), 'en')
 
 // The password dialog validates before sending anything.
 const passwordCalls = []

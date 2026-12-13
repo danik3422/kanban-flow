@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import useIsPhone from '../../../hooks/useIsPhone'
 import { useI18n } from '../../../i18n'
-import { IconButton, Modal } from '../../../ui'
+import { IconButton, isInFloatingLayer, Modal } from '../../../ui'
 import { isTextEntry, isTouchScreen } from '../../../lib/autoFocus'
 
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
@@ -46,14 +46,14 @@ const CardPopover = ({ open, anchor, onClose, onBack, title, children, width = 3
 		const first = panelRef.current?.querySelector(FOCUSABLE)
 		if (first && !(isTouchScreen() && isTextEntry(first))) first.focus({ preventScroll: true })
 		const onKey = (event) => {
-			if (event.key !== 'Escape') return
+			if (event.key !== 'Escape' || isInFloatingLayer(event.target)) return
 			event.stopPropagation()
 			event.preventDefault()
 			if (onBack) onBack()
 			else onClose()
 		}
 		const onDown = (event) => {
-			if (!panelRef.current?.contains(event.target) && !anchor?.contains(event.target) && !event.target.closest?.('.ui-menu')) onClose()
+			if (!panelRef.current?.contains(event.target) && !anchor?.contains(event.target) && !isInFloatingLayer(event.target)) onClose()
 		}
 		document.addEventListener('keydown', onKey, true)
 		document.addEventListener('pointerdown', onDown, true)

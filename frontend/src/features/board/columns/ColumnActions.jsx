@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import useIsPhone from '../../../hooks/useIsPhone'
 import { useI18n } from '../../../i18n'
-import { Button, Field, IconButton, Input, Modal, Select } from '../../../ui'
+import { Button, Field, IconButton, Input, isInFloatingLayer, Modal, Select } from '../../../ui'
 import { cx } from '../../../ui/utils'
 import { COLUMN_COLOR_KEYS, COLUMN_COLORS } from '../model/columnColors'
 import { SORT_OPTIONS } from '../model/taskSorting'
@@ -44,9 +44,10 @@ const AnchoredPanel = ({ anchor, label, onClose, onEscape, children }) => {
 	useEffect(() => {
 		const previous = document.activeElement
 		const onDown = (event) => {
-			if (!panelRef.current?.contains(event.target) && !anchor?.contains(event.target)) onClose()
+			if (!panelRef.current?.contains(event.target) && !anchor?.contains(event.target) && !isInFloatingLayer(event.target)) onClose()
 		}
 		const onKey = (event) => {
+			if (isInFloatingLayer(event.target)) return
 			if (event.key === 'Escape') {
 				event.stopPropagation()
 				onEscape()

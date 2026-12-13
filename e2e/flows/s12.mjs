@@ -1,6 +1,6 @@
 // My tasks: sections by due date, status chips, ticking a task done (and undo),
 // boards without a Done column, opening a task, quick due/priority edits, filters.
-import { APP, check, createVerifiedUser, done, launch, uiLogin, watch } from '../lib.mjs'
+import { APP, check, choose, createVerifiedUser, done, launch, uiLogin, watch } from '../lib.mjs'
 
 const stamp = Date.now()
 const ME = { email: `mytasks-${stamp}@example.com`, password: 'Password123!', name: 'Tia Tasks' }
@@ -82,7 +82,7 @@ const mobile = await phone.newPage(); watch(mobile, 'phone')
 await mobile.goto(`${APP}/my-tasks`); await mobile.waitForSelector('.mt-row:not(.is-loading)')
 check('phones hide the filter selects behind a button', !(await mobile.isVisible('.mt-toolbar__selects')) && (await mobile.isVisible('.mt-toolbar__sheet-trigger button')))
 await mobile.locator('.mt-toolbar__sheet-trigger button').tap()
-await mobile.locator('#mt-sheet-board').selectOption({ label: 'Notes' })
+await choose(mobile, mobile.locator('#mt-sheet-board'), { label: 'Notes' })
 await mobile.getByRole('button', { name: 'Show tasks' }).tap()
 await mobile.waitForTimeout(900)
 check('the board filter applies from the sheet', (await mobile.locator('.mt-row').count()) === 1 && (await mobile.locator('.mt-toolbar__dot').count()) === 1)

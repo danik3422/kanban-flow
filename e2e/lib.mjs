@@ -109,3 +109,18 @@ export const createVerifiedUser = async ({ email, password, name }, jobTitle) =>
 	const { _id } = await call('GET', '/auth/get-user')
 	return { call, id: _id }
 }
+
+/**
+ * Picks a choice in the app's own Select (ui/Select.jsx): opens it like a person would
+ * and clicks the option. `choice` is the option's value, or { label } to match its text.
+ */
+export const choose = async (page, trigger, choice) => {
+	await trigger.click()
+	const id = await trigger.getAttribute('aria-controls')
+	const list = page.locator(`[id="${id}"]`)
+	const option = typeof choice === 'object'
+		? list.getByRole('option', { name: choice.label, exact: true })
+		: list.locator(`[role="option"][data-value="${String(choice).replace(/"/g, '\\"')}"]`)
+	await option.click()
+	await list.waitFor({ state: 'detached' })
+}

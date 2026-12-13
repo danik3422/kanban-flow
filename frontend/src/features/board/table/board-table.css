@@ -48,11 +48,14 @@
 .bt-input:hover:not(:disabled):not([readonly]), .bt-select:hover:not(:disabled) { border-color: var(--ui-border); background: var(--ui-surface); }
 .bt-input:focus, .bt-select:focus { outline: none; border-color: var(--ui-accent); background: var(--ui-surface); box-shadow: var(--ui-focus-ring); }
 .bt-input--title { font-weight: 550; }
-.bt-input--date { min-width: 128px; color-scheme: light dark; }
+.bt-input--date { min-width: 128px; }
 /* An empty date shows only its calendar icon until it is used. */
 .bt-input--date.is-empty:not(:focus) { color: var(--ui-text-muted); }
 .bt-input--date.is-empty:not(:focus)::-webkit-datetime-edit { opacity: 0; }
-.bt-select { cursor: pointer; }
+.bt-select { cursor: pointer; text-align: left; }
+.bt-select .ui-select__chevron { opacity: 0; }
+.bt-select:hover .ui-select__chevron, .bt-select:focus-visible .ui-select__chevron, .bt-select.is-open .ui-select__chevron, .bt-add .bt-select .ui-select__chevron, .bt-phone-sort .ui-select__chevron { opacity: 1; }
+.bt-select:disabled { cursor: default; }
 .bt-priority--urgent { color: var(--ui-danger); font-weight: 600; }
 .bt-priority--high { color: var(--ui-warning, #b54708); font-weight: 600; }
 .bt-priority--none { color: var(--ui-text-muted); }

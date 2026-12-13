@@ -93,18 +93,6 @@ export const Textarea = forwardRef(function Textarea({ className, ...props }, re
 	return <textarea ref={ref} className={cx('ui-control', className)} {...props} />
 })
 
-export const Select = forwardRef(function Select({ className, options, children, ...props }, ref) {
-	return (
-		<select ref={ref} className={cx('ui-control', className)} {...props}>
-			{options
-				? options.map((option) => (
-						<option key={option.value} value={option.value}>{option.label}</option>
-					))
-				: children}
-		</select>
-	)
-})
-
 export const Checkbox = forwardRef(function Checkbox({ label, className, ...props }, ref) {
 	return (
 		<label className={cx('ui-check', className)}>

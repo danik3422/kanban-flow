@@ -1,7 +1,7 @@
 // Board lists, Trello-style: rename in place, add cards in a row, fold a list,
 // list actions (copy, move, move all cards, sort, watch, pin, colour, delete),
 // what members may do, dragging lists and cards, and the phone layout.
-import { APP, check, createVerifiedUser, done, launch, uiLogin, watch } from '../lib.mjs'
+import { APP, check, choose, createVerifiedUser, done, launch, uiLogin, watch } from '../lib.mjs'
 
 const stamp = Date.now()
 const OWNER = { email: `cols-owner-${stamp}@example.com`, password: 'Password123!', name: 'Cora Owner' }
@@ -100,7 +100,7 @@ const afterMove = await content()
 check('moving all cards empties the list into another', afterMove.find((item) => item.title === 'Backlog copy').tasks.length === 0 && afterMove.find((item) => item.title === 'Done').tasks.length === 2)
 await openMenu('Backlog copy')
 await menuItem('Move list').click()
-await page.locator('.bc-panel select').selectOption({ label: '4' })
+await choose(page, page.locator('.bc-panel .ui-select').last(), { label: '4' })
 await page.locator('.bc-panel').getByRole('button', { name: 'Move', exact: true }).click()
 await page.waitForTimeout(800)
 check('moving a list puts it at the chosen position', (await content()).at(-1).title === 'Backlog copy')

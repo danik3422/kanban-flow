@@ -1,6 +1,6 @@
 // Team: me pinned first, workload per person, filters, the person panel with role
 // changes, inviting to another board, removing from a board, and phones.
-import { APP, check, createVerifiedUser, done, launch, uiLogin, watch } from '../lib.mjs'
+import { APP, check, choose, createVerifiedUser, done, launch, uiLogin, watch } from '../lib.mjs'
 
 const stamp = Date.now()
 const ME = { email: `team-${stamp}@example.com`, password: 'Password123!', name: 'Tess Lead' }
@@ -50,7 +50,7 @@ const panel = page.locator('.tm-panel')
 check('the panel shows per-board workload', (await panel.locator('.tm-board', { hasText: 'Product' }).innerText()).includes('1 overdue'))
 
 // Role change on a board I own.
-await panel.getByRole('combobox', { name: 'Role on Product' }).selectOption('admin')
+await choose(page, panel.getByRole('combobox', { name: 'Role on Product' }), 'admin')
 await page.waitForTimeout(800)
 const members = await me.call('GET', `/board/boards/${product._id}/members`)
 const bobMember = (Array.isArray(members) ? members : members.members || []).find((member) => (member.user?.email || member.email) === BOB.email)

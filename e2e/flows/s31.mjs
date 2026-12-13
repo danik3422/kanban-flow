@@ -1,7 +1,7 @@
 // Board automation: a rule made from an idea answers a card dragged into "Done" for
 // everyone at once; a scheduled rule creates a card when run by hand; a switched-off
 // rule stays quiet; the editor points at what is missing; it fits a phone.
-import { APP, check, createVerifiedUser, done, launch, SHOTS, uiLogin, watch } from '../lib.mjs'
+import { APP, check, choose, createVerifiedUser, done, launch, SHOTS, uiLogin, watch } from '../lib.mjs'
 
 const stamp = Date.now()
 const ME = { email: `rules-${stamp}@example.com`, password: 'Password123!', name: 'Rita Rules' }
@@ -44,9 +44,9 @@ await openAutomation(matePage)
 // From an idea: in "Готово" means complete; add a label too.
 await page.locator('.am-idea', { hasText: 'В «Готово» — значит выполнено' }).click()
 await page.waitForSelector('.am-editor')
-check('an idea opens filled in: trigger, list and action', (await page.locator('.am-editor select').first().inputValue()) === 'card_added' && (await page.locator('.am-action').count()) === 1)
+check('an idea opens filled in: trigger, list and action', (await page.locator('.am-editor .ui-select').first().getAttribute('data-value')) === 'card_added' && (await page.locator('.am-action').count()) === 1)
 await page.getByRole('button', { name: 'Добавить действие' }).click()
-await page.locator('.am-action').nth(1).locator('.am-action__type').selectOption('add_label')
+await choose(page, page.locator('.am-action').nth(1).locator('.am-action__type'), 'add_label')
 await page.screenshot({ path: `${SHOTS}s31-editor.png` })
 await page.getByRole('button', { name: 'Сохранить правило' }).click()
 await page.waitForSelector('.am-rule')
@@ -135,8 +135,8 @@ const listOverflow = await overflow()
 check('on a phone the rules list does not scroll sideways', listOverflow <= 0, `${listOverflow}px`)
 await mobile.screenshot({ path: `${SHOTS}s31-phone-list.png` })
 await mobile.locator('.am-modal').getByRole('button', { name: 'Новое правило' }).click(); await mobile.waitForSelector('.am-editor')
-await mobile.locator('.am-editor select').first().selectOption('schedule'); await mobile.waitForTimeout(200)
-await mobile.locator('.am-editor select').nth(1).selectOption('weekly'); await mobile.waitForTimeout(200)
+await choose(mobile, mobile.locator('.am-editor .ui-select').first(), 'schedule'); await mobile.waitForTimeout(200)
+await choose(mobile, mobile.locator('.am-editor .ui-select').nth(1), 'weekly'); await mobile.waitForTimeout(200)
 const editorOverflow = await overflow()
 check('on a phone the editor does not scroll sideways', editorOverflow <= 0, `${editorOverflow}px`)
 await mobile.screenshot({ path: `${SHOTS}s31-phone-editor.png`, fullPage: false })

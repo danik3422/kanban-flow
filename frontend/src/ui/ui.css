@@ -151,20 +151,48 @@
 .ui-date__icon { flex: 0 0 auto; color: var(--ui-text-muted); }
 .ui-date__text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-date__text.is-empty { color: var(--ui-text-muted); }
-.ui-date__input { position: absolute; inset: 0; width: 100%; min-width: 0; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; font-size: 16px; cursor: pointer; -webkit-appearance: none; appearance: none; color-scheme: light dark; }
+.ui-date__input { position: absolute; inset: 0; width: 100%; min-width: 0; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; font-size: 16px; cursor: pointer; -webkit-appearance: none; appearance: none; }
 .ui-date__input:disabled { cursor: not-allowed; }
 .ui-date__input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
 .ui-date__clear { position: relative; z-index: 1; display: grid; flex: 0 0 auto; place-items: center; width: 28px; height: 28px; margin-right: -6px; border: 0; border-radius: var(--ui-radius-sm); background: none; color: var(--ui-text-muted); cursor: pointer; }
 .ui-date__clear:hover { background: var(--ui-surface-2); color: var(--ui-text); }
 .ui-date__clear:focus-visible { outline: none; box-shadow: var(--ui-focus-ring); }
 textarea.ui-control.ui-control { min-height: 96px; padding: var(--ui-space-3); resize: vertical; line-height: 1.5; }
-select.ui-control.ui-control {
-	appearance: none;
-	padding-right: 40px;
-	background-image: var(--ui-select-chevron);
-	background-position: right 12px center;
-	background-size: 16px;
-	background-repeat: no-repeat;
+/* Select: the app's own drop-down (ui/Select.jsx). */
+.ui-select { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; text-align: left; cursor: pointer; }
+.ui-select:disabled { cursor: not-allowed; }
+.ui-select.ui-control { padding-right: var(--ui-space-3); }
+.ui-select__value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-select__value.is-empty { color: var(--ui-text-muted); }
+.ui-select__chevron { flex: 0 0 auto; color: var(--ui-text-muted); transition: transform var(--ui-duration) var(--ui-ease); }
+.ui-select.is-open .ui-select__chevron { transform: rotate(180deg); }
+.ui-select__list {
+	position: fixed;
+	z-index: 1150;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: var(--ui-space-1);
+	border: 1px solid var(--ui-border);
+	border-radius: var(--ui-radius-lg);
+	background: var(--ui-surface);
+	color: var(--ui-text);
+	box-shadow: var(--ui-shadow-md);
+	font-family: var(--ui-font-body);
+	outline: none;
+	animation: ui-pop-in var(--ui-duration-fast, 120ms) var(--ui-ease-out);
+}
+.ui-select__option { display: flex; align-items: center; gap: var(--ui-space-2); min-height: 36px; padding: 6px var(--ui-space-3); border-radius: var(--ui-radius-md); font-size: var(--ui-text-md); cursor: pointer; user-select: none; }
+.ui-select__option.is-active { background: var(--ui-surface-2); }
+.ui-select__list:focus-visible .ui-select__option.is-active { box-shadow: inset 0 0 0 2px var(--ui-accent); }
+.ui-select__option.is-selected { color: var(--ui-link); font-weight: 600; }
+.ui-select__option[aria-disabled='true'] { opacity: 0.5; cursor: default; }
+.ui-select__label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ui-select__check { flex: 0 0 auto; color: var(--ui-link); }
+@media (pointer: coarse) {
+	.ui-select__option { min-height: 44px; font-size: var(--ui-text-lg); }
+}
+@media (forced-colors: active) {
+	.ui-select__option.is-active { outline: 2px solid Highlight; }
 }
 
 .ui-input-group { position: relative; display: flex; align-items: center; }

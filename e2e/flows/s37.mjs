@@ -1,6 +1,6 @@
 // The board's time report: board menu → Time tracked shows the total, each person and
 // the cards that took the most for this week; a card in it opens on the board.
-import { APP, check, createVerifiedUser, done, launch, SHOTS, uiLogin, watch } from '../lib.mjs'
+import { APP, check, choose, createVerifiedUser, done, launch, SHOTS, uiLogin, watch } from '../lib.mjs'
 
 const email = `tracker-${Date.now()}@example.com`
 const password = 'Password123!'
@@ -36,11 +36,11 @@ check('a card shows its estimate', (await dialog.locator('.tr-row__estimate').fi
 check('cards come biggest first', rows.join('|') === 'Дизайн главной|Тексты', rows.join('|'))
 await page.screenshot({ path: `${SHOTS}s37-time-report.png` })
 
-await dialog.getByLabel('Период').selectOption('lastWeek')
+await choose(page, dialog.getByRole('combobox', { name: 'Период' }), 'lastWeek')
 await dialog.getByText('За этот период время не записано').waitFor()
 check('an empty period says so', true)
 
-await dialog.getByLabel('Период').selectOption('week')
+await choose(page, dialog.getByRole('combobox', { name: 'Период' }), 'week')
 await dialog.getByRole('button', { name: /Тексты/ }).click()
 await page.getByRole('dialog').filter({ has: page.locator('text=Тексты') }).first().waitFor()
 check('a card in the report opens on the board', !(await dialog.isVisible()))

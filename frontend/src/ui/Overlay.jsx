@@ -3,7 +3,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { createPortal } from 'react-dom'
 import { useI18n } from '../i18n'
 import { Button, IconButton } from './Button'
-import { cx } from './utils'
+import { cx, isInFloatingLayer } from './utils'
 import { Field, Input } from './Form'
 import { isTextEntry, isTouchScreen } from '../lib/autoFocus'
 
@@ -53,7 +53,7 @@ export const Modal = ({ open, onClose, onBack, title, description, size = 'md', 
 		focusTarget?.focus({ preventScroll: true })
 
 		const handleKeyDown = (event) => {
-			if (modalStack.at(-1) !== token) return
+			if (modalStack.at(-1) !== token || isInFloatingLayer(event.target)) return
 			if (event.key === 'Escape') {
 				event.stopPropagation()
 				// A sub-view steps back first; the dialog closes from its main view.

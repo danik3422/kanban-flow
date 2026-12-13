@@ -4,7 +4,7 @@ import useIsPhone from '../../../hooks/useIsPhone'
 import { useI18n } from '../../../i18n'
 import { intlLocale } from '../../../i18n/translate'
 import { formatDueDate, getDueDateKey, getDueDateState } from '../../../lib/dueDate'
-import { AvatarGroup, Button, EmptyState, IconButton, Input } from '../../../ui'
+import { AvatarGroup, Button, EmptyState, IconButton, Input, Select } from '../../../ui'
 import { cx } from '../../../ui/utils'
 import CardBulkBar from '../bulk/CardBulkBar'
 import CardPopover from '../cards/CardPopover'
@@ -110,13 +110,14 @@ const BoardTable = ({ columns, lastColumnId, cardPasses, labels, people, canEdit
 		<CardBulkBar tasks={selectedRows.map(({ task }) => task)} columns={columns} people={people} bulk={bulk} onClear={() => setSelected([])} compact={isPhone} />
 	)
 
+	const columnOptions = columns.map((column) => ({ value: column._id, label: column.title }))
+	const priorityOptions = PRIORITIES.map((value) => ({ value, label: t(`myTasks.priority.${value}`) }))
+
 	const addForm = canEdit && columns.length > 0 && (
 		<form className='bt-add' onSubmit={addCard}>
 			<Plus size={16} aria-hidden='true' className='bt-add__icon' />
 			<input className='bt-input bt-add__title' value={newTitle} onChange={(event) => setNewTitle(event.target.value)} placeholder={t('table.addPlaceholder')} aria-label={t('table.addPlaceholder')} maxLength={200} />
-			<select className='bt-select' value={targetColumnId} onChange={(event) => setNewColumnId(event.target.value)} aria-label={t('table.columns.list')}>
-				{columns.map((column) => <option key={column._id} value={column._id}>{column.title}</option>)}
-			</select>
+			<Select bare className='bt-select' value={targetColumnId} onChange={(event) => setNewColumnId(event.target.value)} aria-label={t('table.columns.list')} options={columnOptions} />
 			{isPhone ? <Button type='submit' size='sm' icon={Plus} aria-label={t('table.add')} title={t('table.add')} disabled={!newTitle.trim()} /> : <Button type='submit' size='sm' disabled={!newTitle.trim()}>{t('table.add')}</Button>}
 		</form>
 	)
@@ -130,10 +131,14 @@ const BoardTable = ({ columns, lastColumnId, cardPasses, labels, people, canEdit
 				<div className='bt-toolbar'>
 					<Input icon={Search} type='search' value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('table.search')} aria-label={t('table.search')} className='bt-search' />
 					<div className='bt-phone-tools'>
-						<select className='bt-select bt-phone-sort' value={sort.key || ''} onChange={(event) => setSort({ key: event.target.value || null, direction: sort.direction })} aria-label={t('table.sortBy')}>
-							<option value=''>{t('table.boardOrder')}</option>
-							{SORTABLE.filter(([key]) => key !== 'start').map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}
-						</select>
+						<Select
+							bare
+							className='bt-select bt-phone-sort'
+							value={sort.key || ''}
+							onChange={(event) => setSort({ key: event.target.value || null, direction: sort.direction })}
+							aria-label={t('table.sortBy')}
+							options={[{ value: '', label: t('table.boardOrder') }, ...SORTABLE.filter(([key]) => key !== 'start').map(([key, label]) => ({ value: key, label: t(label) }))]}
+						/>
 						<IconButton icon={sort.direction === 'asc' ? ArrowUp : ArrowDown} size='sm' variant='outline' label={sort.direction === 'asc' ? t('table.ascending') : t('table.descending')} disabled={!sort.key} onClick={() => setSort((current) => ({ ...current, direction: current.direction === 'asc' ? 'desc' : 'asc' }))} />
 						<IconButton icon={hideDone ? EyeOff : Eye} size='sm' variant='outline' label={hideDone ? t('table.showDone') : t('table.hideDone')} aria-pressed={hideDone} onClick={() => setHideDone((value) => !value)} />
 						{canEdit && <IconButton icon={ListChecks} size='sm' variant='outline' label={t('table.selectMode')} aria-pressed={selecting} onClick={() => { setSelecting((value) => !value); setSelected([]) }} />}
@@ -235,9 +240,7 @@ const BoardTable = ({ columns, lastColumnId, cardPasses, labels, people, canEdit
 									</td>
 									<td className='bt-col-title'><TitleCell key={task.title} task={task} canEdit={canEdit} onSave={(title) => onPatch(task, { title })} /></td>
 									<td className='bt-col-list'>
-										<select className='bt-select' value={column._id} disabled={!canEdit} onChange={(event) => moveTo(task, event.target.value)} aria-label={t('table.columns.list')}>
-											{columns.map((item) => <option key={item._id} value={item._id}>{item.title}</option>)}
-										</select>
+										<Select bare className='bt-select' value={column._id} disabled={!canEdit} onChange={(event) => moveTo(task, event.target.value)} aria-label={t('table.columns.list')} options={columnOptions} />
 									</td>
 									<td className='bt-col-labels'>
 										<button type='button' className='bt-cell-button' disabled={!canEdit} onClick={(event) => setPicker({ kind: 'labels', taskId: task._id, anchor: event.currentTarget })} aria-label={t('card.labels')}>
@@ -264,9 +267,7 @@ const BoardTable = ({ columns, lastColumnId, cardPasses, labels, people, canEdit
 										</span>
 									</td>
 									<td className='bt-col-priority'>
-										<select className={cx('bt-select', `bt-priority--${task.priority || 'none'}`)} value={task.priority || 'none'} disabled={!canEdit} onChange={(event) => onPatch(task, { priority: event.target.value })} aria-label={t('table.columns.priority')}>
-											{PRIORITIES.map((value) => <option key={value} value={value}>{t(`myTasks.priority.${value}`)}</option>)}
-										</select>
+										<Select bare className={cx('bt-select', `bt-priority--${task.priority || 'none'}`)} value={task.priority || 'none'} disabled={!canEdit} onChange={(event) => onPatch(task, { priority: event.target.value })} aria-label={t('table.columns.priority')} options={priorityOptions} />
 									</td>
 									<td className='bt-col-checklist'>
 										{checklist.length ? (

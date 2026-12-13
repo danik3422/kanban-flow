@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { useI18n } from '../../../i18n'
 import { getLocalDateKey } from '../../../lib/dueDate'
 import { addDays } from '../../../lib/calendarDates'
-import { AvatarGroup, Button, IconButton } from '../../../ui'
+import { AvatarGroup, Button, IconButton, Select } from '../../../ui'
 import { cx } from '../../../ui/utils'
 import { CARD_COLORS } from '../model/cardDisplay'
 import { dayLabel, NO_DATE, plannerGroups, weekOf, weekTitle } from './plannerModel'
@@ -133,9 +133,7 @@ const QuickAdd = ({ columns, onAdd, onDone }) => {
 				}}
 			/>
 			{columns.length > 1 && (
-				<select className='pl-add__list' value={columnId} onChange={(event) => setColumnId(event.target.value)} aria-label={t('planner.addToList')}>
-					{columns.map((column) => <option key={column._id} value={column._id}>{column.title}</option>)}
-				</select>
+				<Select bare className='pl-add__list' value={columnId} onChange={(event) => setColumnId(event.target.value)} aria-label={t('planner.addToList')} options={columns.map((column) => ({ value: column._id, label: column.title }))} />
 			)}
 			<div className='pl-add__actions'>
 				<Button type='submit' size='sm' loading={busy} disabled={!title.trim()}>{t('planner.add')}</Button>
