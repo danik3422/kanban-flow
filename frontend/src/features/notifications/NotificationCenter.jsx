@@ -26,6 +26,7 @@ const TYPE_LOOK = {
 	task_due_soon: { icon: AlarmClock, tone: 'warning' },
 	task_due_changed: { icon: CalendarClock, tone: 'warning' },
 	task_item_assigned: { icon: ListChecks, tone: 'accent' },
+	task_item_due_soon: { icon: AlarmClock, tone: 'warning' },
 	task_unblocked: { icon: LockOpen, tone: 'accent' },
 }
 

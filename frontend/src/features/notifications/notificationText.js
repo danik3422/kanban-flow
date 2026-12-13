@@ -1,4 +1,4 @@
-const KNOWN_TYPES = new Set(['task_assigned', 'task_unassigned', 'task_commented', 'task_mentioned', 'task_moved', 'task_updated', 'task_due_soon', 'task_due_changed', 'list_card_added', 'task_item_assigned', 'task_unblocked'])
+const KNOWN_TYPES = new Set(['task_assigned', 'task_unassigned', 'task_commented', 'task_mentioned', 'task_moved', 'task_updated', 'task_due_soon', 'task_due_changed', 'list_card_added', 'task_item_assigned', 'task_item_due_soon', 'task_unblocked'])
 
 // Due dates are calendar days stored at midnight UTC.
 const dueLabel = (translate, value, locale) => translate('app.notifications.due', { date: new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(value)) })
@@ -18,7 +18,7 @@ export const describeNotification = (translate, notification, locale) => {
 		? translate('app.notifications.moved', { from: data.fromColumn, to: data.toColumn })
 		: notification.type === 'list_card_added' && data.toColumn
 			? [data.boardName, translate('app.notifications.inList', { list: data.toColumn })].filter(Boolean).join(' · ')
-			: notification.type === 'task_item_assigned' && data.comment
+			: (notification.type === 'task_item_assigned' || notification.type === 'task_item_due_soon') && data.comment
 				? [translate('app.notifications.item', { item: data.comment }), data.dueDate && dueLabel(translate, data.dueDate, locale)].filter(Boolean).join(' · ')
 				: notification.type === 'task_unblocked' && data.comment
 					? translate('app.notifications.unblockedBy', { task: data.comment })

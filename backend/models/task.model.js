@@ -45,6 +45,9 @@ const taskSchema = new mongoose.Schema(
 				completed: { type: Boolean, default: false },
 				assignee: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
 				dueDate: { type: Date, default: null },
+				// When its person was reminded that the date is close (cleared when the date
+				// or the person changes).
+				reminderSentAt: { type: Date, default: null },
 			},
 		],
 		// Cards on the same board this one waits for ("blocked by"); the other direction,
@@ -118,6 +121,8 @@ taskSchema.index({ column: 1, position: 1 })
 taskSchema.index({ assignees: 1 })
 // My tasks lists checklist items assigned to me; deleting a card frees the cards it blocked.
 taskSchema.index({ 'checklist.assignee': 1 }, { sparse: true })
+// Checklist reminders scan items due in the next day.
+taskSchema.index({ 'checklist.dueDate': 1 }, { sparse: true })
 taskSchema.index({ blockedBy: 1 }, { sparse: true })
 taskSchema.index({ clientId: 1 }, { sparse: true })
 // Due-date reminders scan cards due in the next day; the calendar and my tasks read a

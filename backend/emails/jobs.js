@@ -59,18 +59,17 @@ export const runEmailDigests = async ({ now = new Date(), force = false } = {}) 
 	return sent
 }
 
+const DAY = 24 * 60 * MINUTE
+
+/** Cards due within a day either side of now. */
+const dueWindow = (now) => ({ $gte: new Date(now.getTime() - DAY), $lte: new Date(now.getTime() + DAY) })
+
 /**
- * Reminds assignees once when a card's due date is within a day. Cards in a board's
- * last list count as done and are left alone.
+ * The lists, boards and each board's last ("done") list for a batch of cards, read
+ * once for the whole batch. boardOf(task) is null when the card's list or board is
+ * gone or the card sits in the last list (it counts as done).
  */
-export const runDueReminders = async ({ now = new Date() } = {}) => {
-	const tasks = await Task.find({
-		dueDate: { $ne: null, $lte: new Date(now.getTime() + 24 * 60 * MINUTE), $gte: new Date(now.getTime() - 24 * 60 * MINUTE) },
-		dueReminderSentAt: null,
-		'assignees.0': { $exists: true },
-	}).select('title dueDate assignees column').limit(500).lean()
-	let reminded = 0
-	// Lists, boards and each board's last ("done") list, read once for the whole batch.
+const placesOf = async (tasks) => {
 	const columns = await Column.find({ _id: { $in: [...new Set(tasks.map((task) => task.column.toString()))] } }).select('board').lean()
 	const columnById = new Map(columns.map((column) => [column._id.toString(), column]))
 	const boardIds = [...new Set(columns.map((column) => column.board.toString()))].map((id) => new mongoose.Types.ObjectId(id))
@@ -84,14 +83,33 @@ export const runDueReminders = async ({ now = new Date() } = {}) => {
 	])
 	const boardById = new Map(boards.map((board) => [board._id.toString(), board]))
 	const lastColumnByBoard = new Map(lastColumns.map((row) => [row._id.toString(), row.last.toString()]))
+	return {
+		boardOf: (task) => {
+			const column = columnById.get(task.column.toString())
+			if (!column) return null
+			const boardId = column.board.toString()
+			if (lastColumnByBoard.get(boardId) === task.column.toString()) return null
+			return boardById.get(boardId) || null
+		},
+	}
+}
+
+/**
+ * Reminds assignees once when a card's due date is within a day. Cards in a board's
+ * last list count as done and are left alone.
+ */
+export const runDueReminders = async ({ now = new Date() } = {}) => {
+	const tasks = await Task.find({
+		dueDate: { $ne: null, ...dueWindow(now) },
+		dueReminderSentAt: null,
+		'assignees.0': { $exists: true },
+	}).select('title dueDate assignees column').limit(500).lean()
+	const { boardOf } = await placesOf(tasks)
+	let reminded = 0
 	for (const task of tasks) {
-		const column = columnById.get(task.column.toString())
-		if (!column) continue
-		const boardId = column.board.toString()
 		// Claim first, so a second server never reminds twice.
 		const claimed = await Task.findOneAndUpdate({ _id: task._id, dueReminderSentAt: null }, { $set: { dueReminderSentAt: now } })
-		if (!claimed || lastColumnByBoard.get(boardId) === task.column.toString()) continue
-		const board = boardById.get(boardId)
+		const board = claimed && boardOf(task)
 		if (!board) continue
 		await notifyTaskRecipients({
 			userIds: task.assignees,
@@ -108,14 +126,55 @@ export const runDueReminders = async ({ now = new Date() } = {}) => {
 	return reminded
 }
 
+/**
+ * Reminds the person on a checklist item once when its date is within a day. Ticked
+ * items, finished cards and cards in a board's last list are left alone.
+ */
+export const runChecklistReminders = async ({ now = new Date() } = {}) => {
+	const window = dueWindow(now)
+	const isDue = (item) => item.assignee && !item.completed && !item.reminderSentAt && item.dueDate
+		&& item.dueDate >= window.$gte && item.dueDate <= window.$lte
+	const tasks = await Task.find({
+		completed: { $ne: true },
+		checklist: { $elemMatch: { dueDate: window, completed: { $ne: true }, assignee: { $ne: null }, reminderSentAt: null } },
+	}).select('title column checklist').limit(500).lean()
+	const { boardOf } = await placesOf(tasks)
+	let reminded = 0
+	for (const task of tasks) {
+		const board = boardOf(task)
+		for (const item of task.checklist.filter(isDue)) {
+			// Claim the item first, so a second server never reminds twice.
+			const claimed = await Task.updateOne(
+				{ _id: task._id, checklist: { $elemMatch: { _id: item._id, reminderSentAt: null } } },
+				{ $set: { 'checklist.$[item].reminderSentAt': now } },
+				{ arrayFilters: [{ 'item._id': item._id }] },
+			)
+			if (!claimed.modifiedCount || !board) continue
+			await notifyTaskRecipients({
+				userIds: [item.assignee],
+				task,
+				board,
+				actorId: null,
+				type: 'task_item_due_soon',
+				title: 'Checklist item due soon',
+				message: `“${item.text}” on “${task.title}” is due soon.`,
+				details: { comment: item.text, dueDate: item.dueDate },
+			})
+			reminded += 1
+		}
+	}
+	return reminded
+}
+
 let timer = null
 
-/** Every few minutes: due reminders, then digests. Not started in tests. */
+/** Every few minutes: due reminders for cards and checklist items, then digests. Not started in tests. */
 export const startEmailJobs = () => {
 	if (timer || !env.mailEnabled) return
 	const tick = async () => {
 		try {
 			await runDueReminders()
+			await runChecklistReminders()
 			await runEmailDigests()
 		} catch (error) {
 			console.error('Email jobs failed:', error.message)

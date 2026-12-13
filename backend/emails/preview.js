@@ -21,6 +21,7 @@ const SAMPLE_ACTIVITY = {
 	task_due_changed: sample('task_due_changed', { dueDate: new Date(tomorrow + 3 * day) }),
 	list_card_added: sample('list_card_added', { toColumn: 'Ideas', taskTitle: 'Dark mode for widgets' }),
 	task_item_assigned: sample('task_item_assigned', { comment: 'Write the release notes', dueDate: new Date(tomorrow) }),
+	task_item_due_soon: sample('task_item_due_soon', { comment: 'Write the release notes', dueDate: new Date(tomorrow) }),
 	task_unblocked: sample('task_unblocked', { comment: 'Approve the new logo' }),
 }
 

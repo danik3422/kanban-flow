@@ -692,6 +692,7 @@ const ru = {
 				task_updated: { title: 'Задача обновлена' },
 				list_card_added: { title: 'Новая карточка в отслеживаемом списке' },
 				task_item_assigned: { title: 'Пункт чеклиста для вас' },
+				task_item_due_soon: { title: 'Срок вашего пункта скоро' },
 				task_unblocked: { title: 'Можно начинать' },
 			},
 		},

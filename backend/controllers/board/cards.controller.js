@@ -715,17 +715,19 @@ export const updateChecklistItem = async (req, res) => {
 			return res.status(400).json({ message: 'Checklist items can only go to board members' })
 		}
 		const previousAssignee = before.assignee ? before.assignee.toString() : null
+		const dateChanged = dueDate !== undefined && (dueDate ? new Date(dueDate).getTime() : null) !== (before.dueDate ? before.dueDate.getTime() : null)
+		const personChanged = assignee !== undefined && (assignee || null) !== previousAssignee
 		const set = {
 			...(completed !== undefined && { 'checklist.$[item].completed': completed }),
 			...(assignee !== undefined && { 'checklist.$[item].assignee': assignee || null }),
 			...(dueDate !== undefined && { 'checklist.$[item].dueDate': dueDate || null }),
+			// A new date or a new person gets a fresh reminder.
+			...((dateChanged || personChanged) && { 'checklist.$[item].reminderSentAt': null }),
 		}
 		await Task.updateOne({ _id: task._id }, { $set: set }, { arrayFilters: [{ 'item._id': before._id }] })
 		const updated = await populatedTask(task._id)
 		const item = updated.checklist.find((entry) => entry._id.toString() === req.params.itemId)
-		const changed = (completed !== undefined && completed !== Boolean(before.completed))
-			|| (assignee !== undefined && (assignee || null) !== previousAssignee)
-			|| (dueDate !== undefined && (dueDate ? new Date(dueDate).getTime() : null) !== (before.dueDate ? before.dueDate.getTime() : null))
+		const changed = (completed !== undefined && completed !== Boolean(before.completed)) || personChanged || dateChanged
 		if (changed) {
 			await recordTaskActivity({ taskId: task._id, boardId: board._id, userId: req.user._id, type: 'updated', message: 'updated the checklist', fields: ['checklist'] })
 		}

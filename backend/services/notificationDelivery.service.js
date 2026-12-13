@@ -20,6 +20,7 @@ const EMAIL_CATEGORY = {
 	task_updated: 'cardsMoved',
 	// A checklist item for you is an assignment, like being added to a card.
 	task_item_assigned: null,
+	task_item_due_soon: 'dueDates',
 	task_unblocked: 'cardsMoved',
 }
 

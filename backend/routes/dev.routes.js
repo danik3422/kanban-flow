@@ -1,6 +1,6 @@
 import express from 'express'
 
-import { runDueReminders, runEmailDigests } from '../emails/jobs.js'
+import { runChecklistReminders, runDueReminders, runEmailDigests } from '../emails/jobs.js'
 import { PREVIEW_NAMES, renderPreview } from '../emails/preview.js'
 
 // Development helpers: look at every email, and run the email jobs without waiting.
@@ -16,7 +16,7 @@ router.get('/api/dev/emails/:name', (req, res) => {
 	return req.query.format === 'text' ? res.type('text').send(`${email.subject}\n\n${email.text}`) : res.type('html').send(email.html)
 })
 router.post('/api/dev/run-email-jobs', async (req, res) => {
-	const reminded = await runDueReminders()
+	const reminded = await runDueReminders() + await runChecklistReminders()
 	const digests = await runEmailDigests({ force: true })
 	res.json({ reminded, digests })
 })

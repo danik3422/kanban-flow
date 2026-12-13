@@ -7,7 +7,7 @@ import { after, before, beforeEach, describe, it } from 'node:test'
 
 import { env } from '../config/env.js'
 import { app } from '../index.js'
-import { runDueReminders, runEmailDigests } from '../emails/jobs.js'
+import { runChecklistReminders, runDueReminders, runEmailDigests } from '../emails/jobs.js'
 import { PREVIEW_NAMES, renderPreview } from '../emails/preview.js'
 import Board from '../models/board.model.js'
 import BoardMember from '../models/boardMember.model.js'
@@ -167,6 +167,53 @@ describe('due date reminders', () => {
 		assert.equal(sent.length, 1)
 		assert.match(sent[0].subject, /“Due soon” is due/)
 		assert.equal(await runDueReminders(), 0, 'only once')
+	})
+})
+
+describe('checklist item reminders', () => {
+	it('remind the item\'s person once, not for ticked items, finished cards or far-off dates', async () => {
+		const { owner, member, todo, done } = await setup()
+		const soon = new Date(Date.now() + 6 * 60 * 60 * 1000)
+		const later = new Date(Date.now() + 30 * 86400000)
+		const card = await Task.create({
+			column: todo._id,
+			title: 'Release',
+			checklist: [
+				{ text: 'Write the notes', assignee: member._id, dueDate: soon },
+				{ text: 'Already ticked', assignee: member._id, dueDate: soon, completed: true },
+				{ text: 'Nobody on it', dueDate: soon },
+				{ text: 'Next month', assignee: member._id, dueDate: later },
+			],
+		})
+		await Task.create({ column: todo._id, title: 'Finished', completed: true, checklist: [{ text: 'Done card', assignee: member._id, dueDate: soon }] })
+		await Task.create({ column: done._id, title: 'In done', checklist: [{ text: 'Done list', assignee: member._id, dueDate: soon }] })
+		assert.equal(await runChecklistReminders(), 1)
+		await settled()
+		assert.equal(sent.length, 1)
+		assert.equal(sent[0].to[0].email, member.email)
+		assert.match(sent[0].subject, /Your item on “Release” is due/)
+		const notice = await Notification.findOne({ type: 'task_item_due_soon' }).lean()
+		assert.equal(notice.data.comment, 'Write the notes')
+		assert.equal(await runChecklistReminders(), 0, 'only once')
+
+		// A new date brings a new reminder; saving the card without changes does not.
+		const item = (await Task.findById(card._id).lean()).checklist[0]
+		const items = (await Task.findById(card._id).lean()).checklist.map((entry) => ({ _id: String(entry._id), text: entry.text, completed: entry.completed }))
+		await request(app).patch(`/api/board/tasks/${card._id}`).set('Cookie', cookie(owner)).send({ checklist: items })
+		assert.equal(await runChecklistReminders(), 0, 'unchanged items stay reminded')
+		const tomorrow = new Date(Date.now() + 20 * 60 * 60 * 1000).toISOString()
+		const moved = await request(app).patch(`/api/board/tasks/${card._id}/checklist/${item._id}`).set('Cookie', cookie(owner)).send({ dueDate: tomorrow })
+		assert.equal(moved.status, 200)
+		assert.equal(await runChecklistReminders(), 1)
+	})
+
+	it('respect the due date email preference', async () => {
+		const { member, todo } = await setup({ emailPreferences: { dueDates: false } })
+		await Task.create({ column: todo._id, title: 'Quiet', checklist: [{ text: 'Item', assignee: member._id, dueDate: new Date(Date.now() + 3600000) }] })
+		assert.equal(await runChecklistReminders(), 1)
+		await settled()
+		assert.equal(sent.length, 0)
+		assert.equal(await Notification.countDocuments({ type: 'task_item_due_soon', user: member._id }), 1, 'still under the bell')
 	})
 })
 

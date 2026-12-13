@@ -695,6 +695,7 @@ const en = {
 				task_updated: { title: 'Task updated' },
 				list_card_added: { title: 'New card in a list you watch' },
 				task_item_assigned: { title: 'A checklist item for you' },
+				task_item_due_soon: { title: 'Your checklist item is due soon' },
 				task_unblocked: { title: 'Ready to start' },
 			},
 		},
