@@ -1,4 +1,4 @@
-import { Archive, ArrowDown, ArrowUp, ArrowUpDown, CheckCheck, Eye, EyeOff, Flag, ListChecks, Maximize2, Plus, Repeat, Search, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, CheckCheck, Eye, EyeOff, Flag, ListChecks, Maximize2, Plus, Repeat, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import useIsPhone from '../../../hooks/useIsPhone'
 import { useI18n } from '../../../i18n'
@@ -6,6 +6,7 @@ import { intlLocale } from '../../../i18n/translate'
 import { formatDueDate, getDueDateKey, getDueDateState } from '../../../lib/dueDate'
 import { AvatarGroup, Button, EmptyState, IconButton, Input } from '../../../ui'
 import { cx } from '../../../ui/utils'
+import CardBulkBar from '../bulk/CardBulkBar'
 import CardPopover from '../cards/CardPopover'
 import { LabelsPicker, MembersPicker } from '../cards/CardPickers'
 import { CARD_COLORS, formatDuration } from '../model/cardDisplay'
@@ -60,9 +61,9 @@ const TitleCell = ({ task, canEdit, onSave }) => {
 /**
  * The board as a table: every card a row, sortable by any column, edited right in the
  * cells. Works with the board's filter, finds cards by title, and changes many cards at
- * once (complete, move, due date, archive). Cards are added at the bottom.
+ * once (complete, move, due date, people, archive). Cards are added at the bottom.
  */
-const BoardTable = ({ columns, lastColumnId, cardPasses, labels, people, canEdit, canManageLabels, onPatch, onMove, onMoveMany, onArchiveMany, onOpen, onAddCard, onLabelCreate, onLabelUpdate, onLabelDelete }) => {
+const BoardTable = ({ columns, lastColumnId, cardPasses, labels, people, canEdit, canManageLabels, onPatch, onMove, bulk, onOpen, onAddCard, onLabelCreate, onLabelUpdate, onLabelDelete }) => {
 	const { t, language } = useI18n()
 	const isPhone = useIsPhone()
 	const [selecting, setSelecting] = useState(false)
@@ -75,7 +76,6 @@ const BoardTable = ({ columns, lastColumnId, cardPasses, labels, people, canEdit
 	const [labelView, setLabelView] = useState(null) // the label form inside the labels picker
 	const [newTitle, setNewTitle] = useState('')
 	const [newColumnId, setNewColumnId] = useState('')
-	const [bulkDue, setBulkDue] = useState('')
 	const units = { h: t('card.units.h'), m: t('card.units.m') }
 	const labelColor = useMemo(() => new Map(labels.map((label) => [label.name.toLowerCase(), label.color])), [labels])
 
@@ -97,10 +97,6 @@ const BoardTable = ({ columns, lastColumnId, cardPasses, labels, people, canEdit
 		const column = columns.find((item) => item._id === columnId)
 		if (column && String(task.column) !== columnId) onMove(task._id, columnId, column.tasks.length)
 	}
-	const bulk = (action) => {
-		for (const { task } of selectedRows) action(task)
-		setSelected([])
-	}
 	const addCard = async (event) => {
 		event.preventDefault()
 		const column = columns.find((item) => item._id === targetColumnId)
@@ -110,21 +106,8 @@ const BoardTable = ({ columns, lastColumnId, cardPasses, labels, people, canEdit
 
 	const sortIcon = (key) => (sort.key !== key ? ArrowUpDown : sort.direction === 'asc' ? ArrowUp : ArrowDown)
 
-	const bulkBar = selectedRows.length > 0 && canEdit && (
-		<div className='bt-bulk' role='region' aria-label={t('table.bulk', { count: selectedRows.length })}>
-			<span className='bt-bulk__count'>{t('table.bulk', { count: selectedRows.length })}</span>
-			<Button size='sm' variant='secondary' icon={CheckCheck} className='bt-bulk__done' onClick={() => bulk((task) => !task.completed && onPatch(task, { completed: true }))}>{isPhone ? t('table.markDoneShort') : t('table.markDone')}</Button>
-			<select className='bt-select bt-bulk__select' value='' onChange={(event) => { const columnId = event.target.value; if (!columnId) return; onMoveMany(selectedRows.filter(({ task }) => String(task.column) !== columnId).map(({ task }) => task._id), columnId); setSelected([]) }} aria-label={t('table.moveTo')}>
-				<option value=''>{t('table.moveTo')}</option>
-				{columns.map((column) => <option key={column._id} value={column._id}>{column.title}</option>)}
-			</select>
-			<span className='bt-bulk__due'>
-				<input type='date' className='bt-input bt-input--date' value={bulkDue} onChange={(event) => setBulkDue(event.target.value)} aria-label={t('table.setDue')} />
-				<Button size='sm' variant='secondary' disabled={!bulkDue} onClick={() => { bulk((task) => onPatch(task, { dueDate: bulkDue })); setBulkDue('') }}>{t('table.setDue')}</Button>
-			</span>
-			<Button size='sm' variant='secondary' icon={Archive} className='bt-bulk__archive' onClick={() => { onArchiveMany(selectedRows.map(({ task }) => task)); setSelected([]) }}>{t('table.archive')}</Button>
-			<IconButton icon={X} size='sm' label={t('table.clearSelection')} onClick={() => setSelected([])} />
-		</div>
+	const bulkBar = canEdit && (
+		<CardBulkBar tasks={selectedRows.map(({ task }) => task)} columns={columns} people={people} bulk={bulk} onClear={() => setSelected([])} compact={isPhone} />
 	)
 
 	const addForm = canEdit && columns.length > 0 && (

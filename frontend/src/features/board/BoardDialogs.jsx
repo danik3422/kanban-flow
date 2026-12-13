@@ -37,6 +37,7 @@ const BoardDialogs = ({
 	reloadColumns,
 	onToggleStar,
 	onOpenCard,
+	onSelectCards,
 }) => {
 	const { t: tr } = useI18n()
 	const { canManage, isOwner, isStarred } = access
@@ -102,6 +103,7 @@ const BoardDialogs = ({
 				onCalendar={() => dialogs.open('calendar')}
 				onAutomation={() => dialogs.open('automation')}
 				onTimeReport={() => dialogs.open('timeReport')}
+				onSelectCards={onSelectCards}
 			/>
 			<ShortcutsDialog open={dialogs.isOpen('shortcuts')} onClose={closer('shortcuts')} />
 			<AutomationDialog

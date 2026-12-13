@@ -25,7 +25,10 @@ import useIsPhone from '../hooks/useIsPhone'
 import useColumnDrag from '../features/board/hooks/useColumnDrag'
 import useBoardDialogs from '../features/board/hooks/useBoardDialogs'
 import useBoardSettings from '../features/board/hooks/useBoardSettings'
+import useBulkCardActions from '../features/board/hooks/useBulkCardActions'
 import useCardActions from '../features/board/hooks/useCardActions'
+import useCardSelection from '../features/board/hooks/useCardSelection'
+import CardBulkBar from '../features/board/bulk/CardBulkBar'
 import useColumnActions from '../features/board/hooks/useColumnActions'
 import BoardDialogs from '../features/board/BoardDialogs'
 import useCreateBoard from '../features/boards/useCreateBoard'
@@ -691,6 +694,10 @@ const Workspace = () => {
 		patchBoard: settings.patchBoard,
 		announce: setAnnouncement,
 	})
+	// Many cards at once: selected on the board, or ticked in the table.
+	const selection = useCardSelection(selectedBoard?._id, columns)
+	const bulk = useBulkCardActions({ columns, setColumns, people: boardPeople, reloadColumns, onArchived: selection.forget })
+	const selectedIdSet = new Set(selection.ids)
 	const lists = useColumnActions({
 		board: selectedBoard,
 		meId,
@@ -715,10 +722,18 @@ const Workspace = () => {
 	// only the cards it touched, not the whole board.
 	const cardActionsRef = useRef(null)
 	useLayoutEffect(() => {
-		cardActionsRef.current = { cardDrag, patchTask: cards.patchTask }
+		cardActionsRef.current = { cardDrag, patchTask: cards.patchTask, selection }
 	})
-	const openCard = useCallback((task) => {
-		if (!cardActionsRef.current.cardDrag.consumeClick()) setTaskDetails(task)
+	// Ctrl/⌘ or Shift and a click, or any click while selecting, selects the card instead.
+	const openCard = useCallback((task, event) => {
+		const { cardDrag: drag, selection: picked } = cardActionsRef.current
+		if (drag.consumeClick()) return
+		if (picked.selecting || event?.metaKey || event?.ctrlKey || event?.shiftKey) {
+			event?.preventDefault()
+			picked.toggle(task._id)
+			return
+		}
+		setTaskDetails(task)
 	}, [])
 	const toggleCardComplete = useCallback((task) => {
 		cardActionsRef.current.patchTask(task, { completed: !task.completed })
@@ -750,6 +765,8 @@ const Workspace = () => {
 					isDragSource={isSource}
 					isFilteredOut={!cardPasses(task, column)}
 					blocked={isCardBlocked(task, linkIndex)}
+					selecting={selection.selecting}
+					selected={selectedIdSet.has(task._id)}
 					onOpen={openCard}
 					onToggleComplete={toggleCardComplete}
 					onPointerDown={startCardDrag}
@@ -774,6 +791,9 @@ const Workspace = () => {
 		setCardFilter,
 		startNewCard: setActiveTaskColumn,
 		openCard: setTaskDetails,
+		toggleSelected: selection.toggle,
+		hasSelection: selection.selecting,
+		clearSelection: selection.clear,
 	})
 
 	return (
@@ -885,8 +905,7 @@ const Workspace = () => {
 										canEdit
 										onPatch={cards.patchTask}
 										onMove={cards.moveCard}
-										onMoveMany={cards.moveCardsTo}
-										onArchiveMany={cards.archiveTasks}
+										bulk={bulk}
 										onOpen={setTaskDetails}
 										onAddCard={cards.addCard}
 										canManageLabels={canManageBoard}
@@ -930,7 +949,9 @@ const Workspace = () => {
 						)}
 					</div>
 				)}
-				{boardId && selectedBoard && !isBoardContentLoading && (
+				{boardId && selectedBoard && !isBoardContentLoading && boardShown && mainView === 'board' && selection.selecting ? (
+					<CardBulkBar tasks={selection.tasks} columns={columns} people={boardPeople} bulk={bulk} onClear={selection.clear} floating compact={isPhone} />
+				) : boardId && selectedBoard && !isBoardContentLoading && (
 					<BoardDock plannerOpen={plannerShown} boardVisible={boardShown && mainView === 'board'} tableVisible={boardShown && mainView === 'table'} onTogglePlanner={togglePlanner} onToggleBoard={toggleBoard} onToggleTable={toggleTable} onSwitchBoards={openSwitcher} />
 				)}
 			</main>
@@ -1002,6 +1023,10 @@ const Workspace = () => {
 					reloadColumns={reloadColumns}
 					onToggleStar={() => toggleBoardStar(selectedBoard._id)}
 					onOpenCard={(taskId) => navigate(`${location.pathname}?task=${taskId}`)}
+					onSelectCards={() => {
+						if (mainView !== 'board' || !boardShown) toggleBoard()
+						selection.start()
+					}}
 				/>
 			)}
 

@@ -1,4 +1,4 @@
-import { Activity, Archive, CalendarDays, ChevronsLeftRight, ChevronsRightLeft, Copy, Download, FileJson, FileSpreadsheet, Image as ImageIcon, Info, Keyboard, Link2, LogOut, Star, Timer, Trash2, UserPlus, Zap } from 'lucide-react'
+import { Activity, Archive, CalendarDays, CheckSquare, ChevronsLeftRight, ChevronsRightLeft, Copy, Download, FileJson, FileSpreadsheet, Image as ImageIcon, Info, Keyboard, Link2, LogOut, Star, Timer, Trash2, UserPlus, Zap } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { useI18n } from '../../../i18n'
@@ -50,6 +50,7 @@ const BoardMenu = ({
 	onCalendar,
 	onAutomation,
 	onTimeReport,
+	onSelectCards,
 	listCount = 0,
 	collapsedCount = 0,
 	onCollapseAll,
@@ -140,6 +141,7 @@ const BoardMenu = ({
 					</div>
 					<div className='bh-menu-group'>
 						<Item icon={Star} label={isStarred ? t('boardHeader.unstar') : t('boardHeader.star')} onClick={onToggleStar} />
+						{onSelectCards && <Item icon={CheckSquare} label={t('bulk.selectCards')} hint={t('bulk.selectHint')} onClick={closeAnd(onSelectCards)} />}
 						{listCount > 0 && collapsedCount < listCount && <Item icon={ChevronsRightLeft} label={t('boardHeader.collapseAll')} onClick={closeAnd(onCollapseAll)} />}
 						{collapsedCount > 0 && <Item icon={ChevronsLeftRight} label={t('boardHeader.expandAll')} onClick={closeAnd(onExpandAll)} />}
 						<Item icon={Copy} label={t('boardHeader.copy')} onClick={() => go('copy')} />

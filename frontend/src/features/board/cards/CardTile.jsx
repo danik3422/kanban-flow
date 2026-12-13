@@ -28,8 +28,11 @@ const LiveClock = ({ since, base = 0 }) => {
  * it, named by the title and described by the badges. The round button beside it marks
  * the card complete; it is a sibling, never inside another button. A click anywhere on
  * the card opens it too, and dragging starts from anywhere on it.
+ *
+ * While cards are being selected (selecting), the title button selects the card instead
+ * and says whether it is selected; onOpen gets the click to tell the two apart.
  */
-const CardTile = ({ task, boardLabels, done, meId, canEdit, isDragSource, isFilteredOut, blocked = false, onOpen, onToggleComplete, onPointerDown }) => {
+const CardTile = ({ task, boardLabels, done, meId, canEdit, isDragSource, isFilteredOut, blocked = false, selecting = false, selected = false, onOpen, onToggleComplete, onPointerDown }) => {
 	const { t, language } = useI18n()
 	const units = { h: t('card.units.h'), m: t('card.units.m') }
 	const complete = Boolean(task.completed)
@@ -109,10 +112,10 @@ const CardTile = ({ task, boardLabels, done, meId, canEdit, isDragSource, isFilt
 
 	return (
 		<article
-			className={cx('task-card ct', complete && 'is-complete', fullCover && 'ct--full', isDragSource && 'is-drag-source', isFilteredOut && 'is-filtered-out')}
+			className={cx('task-card ct', complete && 'is-complete', fullCover && 'ct--full', isDragSource && 'is-drag-source', isFilteredOut && 'is-filtered-out', selected && 'is-selected')}
 			data-task-id={task._id}
 			// A pointer convenience: the title button below is what keyboards and screen readers use.
-			onClick={() => onOpen(task)}
+			onClick={(event) => onOpen(task, event)}
 			onPointerDown={(event) => onPointerDown(event, task._id)}
 			style={fullCover ? coverStyle : undefined}
 		>
@@ -129,7 +132,7 @@ const CardTile = ({ task, boardLabels, done, meId, canEdit, isDragSource, isFilt
 					{/* Described by its labels, dates, people and progress, so a screen reader
 					    hears what the card shows, not only its title. Its click opens the card
 					    through the card's own handler. */}
-					<button type='button' className='ct-open' aria-describedby={detailsId} data-card-open>
+					<button type='button' className='ct-open' aria-describedby={detailsId} aria-pressed={selecting ? selected : undefined} data-card-open>
 						<span className='ct-title' data-i18n-ignore>{task.title}</span>
 					</button>
 					{canEdit && (

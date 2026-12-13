@@ -44,34 +44,6 @@ const useCardActions = ({ board, columns, setColumns, columnSortBy, setColumnSor
 		}
 	}
 
-	// The table's batch actions: several cards to one list, or into the archive, with one message.
-	const moveCardsTo = async (taskIds, columnId) => {
-		if (!taskIds.length) return
-		setColumns((current) => taskIds.reduce((next, taskId) => moveCardInColumns(next, taskId, columnId, Number.MAX_SAFE_INTEGER), current))
-		try {
-			for (const taskId of taskIds) await axiosInstance.patch(`/board/tasks/${taskId}`, { column: columnId }, { offline: { response: {} } })
-			toast.success(tr('table.moved', { count: taskIds.length }))
-		} catch (error) {
-			cardError(error)
-			reloadColumns()
-		}
-	}
-	const archiveTasks = async (tasks) => {
-		if (!tasks.length) return
-		const done = []
-		for (const task of tasks) {
-			try {
-				await axiosInstance.post(`/board/tasks/${task._id}/archive`, null, { offline: { response: {} } })
-				done.push(task._id)
-			} catch (error) {
-				cardError(error)
-				break
-			}
-		}
-		setColumns((current) => done.reduce((next, taskId) => removeTask(next, taskId), current))
-		if (done.length) toast.success(tr('table.archived', { count: done.length }))
-	}
-
 	const deleteTask = async (taskId) => {
 		const drop = () => {
 			setColumns((current) => removeTask(current, taskId))
@@ -287,8 +259,6 @@ const useCardActions = ({ board, columns, setColumns, columnSortBy, setColumnSor
 	return {
 		restoreArchived,
 		archiveTask,
-		archiveTasks,
-		moveCardsTo,
 		deleteTask,
 		addCard,
 		moveCard,

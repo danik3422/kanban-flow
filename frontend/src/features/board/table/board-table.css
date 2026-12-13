@@ -6,10 +6,6 @@
 .bt-toolbar .ui-input-group, .bt-search { flex: 0 1 300px; min-width: 180px; }
 .bt-count { margin-left: auto; color: var(--ui-text-muted); font-size: var(--ui-text-sm); }
 
-.bt-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-2) var(--ui-space-4); border-bottom: 1px solid var(--ui-border); background: var(--ui-accent-soft); }
-.bt-bulk__count { margin-right: var(--ui-space-2); font-size: var(--ui-text-sm); font-weight: 600; }
-.bt-bulk__due { display: inline-flex; align-items: center; gap: 4px; }
-.bt-bulk .bt-bulk__select { width: auto; min-width: 180px; border-color: var(--ui-border); background: var(--ui-surface); }
 
 .bt-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
 .bt-table { width: 100%; min-width: 1560px; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: var(--ui-text-sm); }
@@ -93,11 +89,6 @@
 .bt-phone-tools { display: flex; align-items: center; gap: 6px; }
 .bt-phone-sort { flex: 1; min-width: 0; border-color: var(--ui-border); background: var(--ui-surface); }
 .bt--phone .bt-count { width: auto; margin: 0; }
-.bt--phone .bt-bulk { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 8px 12px; }
-.bt--phone .bt-bulk__count { align-self: center; margin: 0; }
-.bt--phone .bt-bulk > .ui-icon-btn { grid-row: 1; grid-column: 2; justify-self: end; }
-.bt--phone .bt-bulk .bt-bulk__select, .bt--phone .bt-bulk__due { grid-column: 1 / -1; width: 100%; min-width: 0; }
-.bt--phone .bt-bulk__due .bt-input--date { flex: 1; min-width: 0; border-color: var(--ui-border); background: var(--ui-surface); }
 .btm-list { flex: 1; min-height: 0; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
 .btm-row { display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 6px 12px; border-bottom: 1px solid var(--ui-border); }
 .btm-row.is-selected { background: var(--ui-accent-soft); }
@@ -118,6 +109,3 @@
 .bt--phone .bt-add .bt-select { flex: 0 0 104px; min-width: 0; }
 .bt--phone .bt-add .ui-btn { flex: 0 0 auto; }
 .bt-phone-tools .ui-icon-btn[aria-pressed='true'] { border-color: var(--ui-accent); background: var(--ui-accent-soft); color: var(--ui-accent-soft-text); }
-.bt--phone .bt-bulk .bt-bulk__done, .bt--phone .bt-bulk .bt-bulk__archive { grid-row: 2; width: 100%; justify-content: center; }
-.bt--phone .bt-bulk .bt-bulk__done { grid-column: 1; }
-.bt--phone .bt-bulk .bt-bulk__archive { grid-column: 2; }

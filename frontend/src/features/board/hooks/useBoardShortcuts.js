@@ -9,7 +9,8 @@ import { toggleMine } from '../model/cardFilter'
  * Listens once per board; everything else is read fresh from `latest` on each key.
  *
  * latest: { columns, findTask, patchTask, archiveTask, moveCard, meId, announce,
- *   openShortcuts, openFilter, setCardFilter, startNewCard, openCard }
+ *   openShortcuts, openFilter, setCardFilter, startNewCard, openCard, toggleSelected,
+ *   hasSelection, clearSelection }
  */
 const useBoardShortcuts = (boardId, latest) => {
 	const actions = useRef(latest)
@@ -95,9 +96,12 @@ const useBoardShortcuts = (boardId, latest) => {
 			}
 			if (event.altKey) return
 			const key = shortcutKey(event)
-			const { findTask, patchTask, archiveTask, meId, openShortcuts, openFilter, setCardFilter, startNewCard, openCard } = actions.current
+			const { findTask, patchTask, archiveTask, meId, openShortcuts, openFilter, setCardFilter, startNewCard, openCard, toggleSelected, hasSelection, clearSelection } = actions.current
 			const task = findTask(focusedId || hoveredCardId.current)
-			if (key === '?') {
+			if (event.key === 'Escape' && hasSelection) {
+				event.preventDefault()
+				clearSelection()
+			} else if (key === '?') {
 				event.preventDefault()
 				openShortcuts()
 			} else if (key === 'f') {
@@ -124,6 +128,9 @@ const useBoardShortcuts = (boardId, latest) => {
 			} else if (task && key === 'a') {
 				event.preventDefault()
 				archiveTask(task)
+			} else if (task && key === 'x') {
+				event.preventDefault()
+				toggleSelected(task._id)
 			}
 		}
 		document.addEventListener('mouseover', onOver, { passive: true })
