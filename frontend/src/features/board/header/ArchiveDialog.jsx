@@ -5,11 +5,12 @@ import { useI18n } from '../../../i18n'
 import { errorText } from '../../../i18n/translate'
 import { axiosInstance } from '../../../lib/axios'
 import { relativeTime } from '../../../lib/relativeTime'
-import { Button, ConfirmDialog, EmptyState, IconButton, Input, Modal, SegmentedControl, Skeleton } from '../../../ui'
+import { Button, Checkbox, ConfirmDialog, EmptyState, IconButton, Input, Modal, SegmentedControl, Skeleton } from '../../../ui'
 
 /**
  * The board's archive: cards and lists put away instead of deleted. Anything here can
- * come back to the board, or be deleted for good (lists only by admins).
+ * come back to the board, or be deleted for good (lists only by admins). Several cards
+ * can be ticked and brought back at once.
  */
 const ArchiveDialog = ({ open, onClose, boardId, canManage, onRestored }) => {
 	const { t, language } = useI18n()
@@ -18,6 +19,8 @@ const ArchiveDialog = ({ open, onClose, boardId, canManage, onRestored }) => {
 	const [archive, setArchive] = useState(null)
 	const [busyId, setBusyId] = useState(null)
 	const [removing, setRemoving] = useState(null) // { kind, item }
+	const [picked, setPicked] = useState([]) // archived cards ticked to bring back together
+	const [restoringMany, setRestoringMany] = useState(false)
 
 	const load = useCallback(async () => {
 		try {
@@ -35,6 +38,7 @@ const ArchiveDialog = ({ open, onClose, boardId, canManage, onRestored }) => {
 		if (open) {
 			setArchive(null)
 			setQuery('')
+			setPicked([])
 		}
 	}
 	useEffect(() => {
@@ -66,12 +70,37 @@ const ArchiveDialog = ({ open, onClose, boardId, canManage, onRestored }) => {
 
 	const needle = query.trim().toLowerCase()
 	const tasks = (archive?.tasks || []).filter((task) => !needle || task.title.toLowerCase().includes(needle))
+	// Only cards still in the archive and shown by the search count as ticked.
+	const pickedShown = tasks.filter((task) => picked.includes(task._id))
+	const allPicked = tasks.length > 0 && pickedShown.length === tasks.length
+	const togglePick = (taskId) => setPicked((current) => (current.includes(taskId) ? current.filter((id) => id !== taskId) : [...current, taskId]))
+	const restorePicked = async () => {
+		setRestoringMany(true)
+		let restored = 0
+		let reason = null
+		for (const task of pickedShown) {
+			try {
+				await axiosInstance.post(`/board/tasks/${task._id}/restore`)
+				restored += 1
+			} catch (error) {
+				reason ||= error
+			}
+		}
+		setRestoringMany(false)
+		setPicked([])
+		if (reason) toast.error(t('bulk.partial', { done: restored, total: pickedShown.length }), { description: errorText(reason, 'archive.actionError') })
+		else toast.success(t('bulk.restored', { count: restored }))
+		await load()
+		if (restored) onRestored?.()
+	}
 	const columns = (archive?.columns || []).filter((column) => !needle || column.title.toLowerCase().includes(needle))
 	const when = (item) => [item.archivedBy?.name || item.archivedBy?.email, relativeTime(item.archivedAt, language, t('boards.justNow'))].filter(Boolean).join(' · ')
 
-	const row = ({ id, icon: Icon, title, meta, onRestore, onDelete }) => (
+	const row = ({ id, icon: Icon, title, meta, onRestore, onDelete, pick }) => (
 		<li key={id} className='ar-row'>
-			<span className='ar-row__icon' aria-hidden='true'><Icon size={16} /></span>
+			{pick
+				? <Checkbox className='ar-row__pick' checked={pick.checked} onChange={pick.onChange} aria-label={t('archive.pick', { title })} />
+				: <span className='ar-row__icon' aria-hidden='true'><Icon size={16} /></span>}
 			<span className='ar-row__text'>
 				<span className='ar-row__title' data-i18n-ignore>{title}</span>
 				<span className='ar-row__meta' data-i18n-ignore>{meta}</span>
@@ -88,6 +117,13 @@ const ArchiveDialog = ({ open, onClose, boardId, canManage, onRestored }) => {
 		body = <ul className='ar-list'>{[0, 1, 2].map((index) => <li key={index} className='ar-row'><Skeleton height={40} radius={10} /></li>)}</ul>
 	} else if (tab === 'cards') {
 		body = tasks.length ? (
+			<>
+			<div className='ar-bulk'>
+				<Checkbox checked={allPicked} onChange={() => setPicked(allPicked ? [] : tasks.map((task) => task._id))} label={t('archive.pickAll')} />
+				{pickedShown.length > 0 && (
+					<Button size='sm' icon={ArchiveRestore} loading={restoringMany} onClick={restorePicked}>{t('archive.restorePicked', { count: pickedShown.length })}</Button>
+				)}
+			</div>
 			<ul className='ar-list'>
 				{tasks.map((task) => row({
 					id: task._id,
@@ -96,8 +132,10 @@ const ArchiveDialog = ({ open, onClose, boardId, canManage, onRestored }) => {
 					meta: [task.columnTitle, when(task)].filter(Boolean).join(' · '),
 					onRestore: () => restoreTask(task),
 					onDelete: () => setRemoving({ kind: 'card', item: task }),
+					pick: { checked: picked.includes(task._id), onChange: () => togglePick(task._id) },
 				}))}
 			</ul>
+			</>
 		) : <EmptyState icon={Archive} title={needle ? t('archive.nothingFound') : t('archive.noCards')} description={needle ? undefined : t('archive.noCardsText')} />
 	} else {
 		body = columns.length ? (

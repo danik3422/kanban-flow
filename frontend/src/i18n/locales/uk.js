@@ -2126,6 +2126,9 @@ const uk = {
 		reload: 'Перезавантажити',
 	},
 	archive: {
+		pickAll: 'Вибрати всі',
+		restorePicked: 'Повернути ({count})',
+		pick: 'Вибрати «{title}»',
 		title: 'Архів',
 		cards: 'Картки',
 		lists: 'Списки',
@@ -2361,6 +2364,12 @@ const uk = {
 		},
 	},
 	bulk: {
+		restored: {
+			one: '{count} картка знову на дошці',
+			few: '{count} картки знову на дошці',
+			many: '{count} карток знову на дошці',
+			other: '{count} картки знову на дошці',
+		},
 		reopen: 'Зняти позначку',
 		reopenShort: 'Не виконано',
 		reopened: {

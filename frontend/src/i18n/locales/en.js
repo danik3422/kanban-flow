@@ -2111,6 +2111,9 @@ const en = {
 		reload: 'Reload page',
 	},
 	archive: {
+		pickAll: 'Select all',
+		restorePicked: 'Bring back {count}',
+		pick: 'Select “{title}”',
 		title: 'Archive',
 		cards: 'Cards',
 		lists: 'Lists',
@@ -2346,6 +2349,12 @@ const en = {
 		},
 	},
 	bulk: {
+		restored: {
+			one: '{count} card is back on the board',
+			few: '{count} cards are back on the board',
+			many: '{count} cards are back on the board',
+			other: '{count} cards are back on the board',
+		},
 		reopen: 'Mark not complete',
 		reopenShort: 'Not done',
 		reopened: {

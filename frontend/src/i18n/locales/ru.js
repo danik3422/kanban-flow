@@ -2126,6 +2126,9 @@ const ru = {
 		reload: 'Перезагрузить',
 	},
 	archive: {
+		pickAll: 'Выбрать все',
+		restorePicked: 'Вернуть ({count})',
+		pick: 'Выбрать «{title}»',
 		title: 'Архив',
 		cards: 'Карточки',
 		lists: 'Списки',
@@ -2361,6 +2364,12 @@ const ru = {
 		},
 	},
 	bulk: {
+		restored: {
+			one: '{count} карточка снова на доске',
+			few: '{count} карточки снова на доске',
+			many: '{count} карточек снова на доске',
+			other: '{count} карточки снова на доске',
+		},
 		reopen: 'Снять отметку',
 		reopenShort: 'Не выполнено',
 		reopened: {

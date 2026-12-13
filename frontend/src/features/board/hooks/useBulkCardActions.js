@@ -43,9 +43,9 @@ const useBulkCardActions = ({ columns, setColumns, people, reloadColumns, onArch
 		return { failed, reason }
 	}
 
-	const report = ({ total, failed, reason, success }) => {
+	const report = ({ total, failed, reason, success, undo }) => {
 		if (!failed.length) {
-			toast.success(success)
+			toast.success(success, undo && { action: { label: t('archive.undo'), onClick: undo } })
 			return
 		}
 		const done = total - failed.length
@@ -108,10 +108,19 @@ const useBulkCardActions = ({ columns, setColumns, people, reloadColumns, onArch
 		})
 		setColumns((current) => archived.reduce((next, taskId) => removeTask(next, taskId), current))
 		onArchived?.(archived)
-		report({ total: tasks.length, failed, reason, success: t('table.archived', { count: archived.length }) })
+		// The message can bring them all back, like archiving one card.
+		report({ total: tasks.length, failed, reason, success: t('table.archived', { count: archived.length }), undo: () => restore(archived) })
 	}
 
-	return { complete, reopen, setDue, assign, unassign, move, archive }
+	/** Brings archived cards back to the board (their lists and places as before). */
+	const restore = async (taskIds) => {
+		if (!taskIds.length) return
+		const { failed, reason } = await sendEach(taskIds, (taskId) => axiosInstance.post(`/board/tasks/${taskId}/restore`))
+		reloadColumns()
+		report({ total: taskIds.length, failed, reason, success: t('bulk.restored', { count: taskIds.length - failed.length }) })
+	}
+
+	return { complete, reopen, setDue, assign, unassign, move, archive, restore }
 }
 
 export default useBulkCardActions
