@@ -1,4 +1,4 @@
-import { Bell, BellRing, Clock3, Info, MailX, Monitor, Zap } from 'lucide-react'
+import { Bell, BellRing, CalendarRange, Clock3, Info, MailX, Monitor, Zap } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useI18n } from '../../i18n'
@@ -166,6 +166,23 @@ const NotificationSettings = () => {
 				</div>
 			)}
 			<p className='st-prefs-always'>{t('settings.notify.always')}</p>
+
+			<h3 className='st-subtitle'>{t('settings.notify.weeklyHeading')}</h3>
+			<div className='st-card'>
+				<div className='st-row'>
+					<span className='st-row__lead'>
+						<span className='st-row__icon' aria-hidden='true'><CalendarRange size={16} /></span>
+						<Switch
+							className='st-row__switch'
+							label={t('settings.notify.weeklyTitle')}
+							description={t('settings.notify.weeklyText')}
+							checked={Boolean(authUser?.weeklyDigest)}
+							disabled={saving}
+							onChange={(event) => save({ weeklyDigest: event.target.checked })}
+						/>
+					</span>
+				</div>
+			</div>
 		</>
 	)
 }

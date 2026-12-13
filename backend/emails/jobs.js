@@ -5,9 +5,10 @@ import Column from '../models/column.model.js'
 import Notification from '../models/notification.model.js'
 import Task from '../models/task.model.js'
 import User from '../models/user.model.js'
-import { sendDigestEmail } from './mailer.js'
+import { sendDigestEmail, sendWeeklySummaryEmail } from './mailer.js'
 import { emailFrequencyOf, notifyTaskRecipients, wantsEmailFor } from '../services/notificationDelivery.service.js'
 import { env } from '../config/env.js'
+import { isSummaryTime, WEEK, weeklySummaryFor } from '../services/weeklySummary.service.js'
 
 const MINUTE = 60 * 1000
 const DIGEST_INTERVAL = (Number(process.env.EMAIL_DIGEST_MINUTES) || 60) * MINUTE
@@ -200,6 +201,36 @@ export const runStartReminders = async ({ now = new Date() } = {}) => {
 	return reminded
 }
 
+/**
+ * Monday from 08:00 in each person's time zone: one email about the boards they own,
+ * for those who turned it on. At most one a week; a week with nothing to say sends none.
+ * `force` skips the day and the waiting (used by the dev trigger and tests).
+ */
+export const runWeeklySummaries = async ({ now = new Date(), force = false } = {}) => {
+	const lastWeek = new Date(now.getTime() - WEEK + 12 * 60 * MINUTE)
+	const users = await User.find({
+		weeklyDigest: true,
+		emailVerified: true,
+		deletedAt: null,
+		$or: [{ weeklyDigestSentAt: null }, { weeklyDigestSentAt: { $lt: lastWeek } }],
+	}).select('email language timezone weeklyDigestSentAt').limit(500).lean()
+	let sent = 0
+	for (const user of users) {
+		if (!force && !isSummaryTime(now, user.timezone)) continue
+		// Claim first, so a second server never sends twice.
+		const claimed = await User.findOneAndUpdate(
+			{ _id: user._id, weeklyDigestSentAt: user.weeklyDigestSentAt ?? null },
+			{ $set: { weeklyDigestSentAt: now } },
+		)
+		if (!claimed) continue
+		const boards = await weeklySummaryFor(user, { now })
+		if (!boards.length) continue
+		await sendWeeklySummaryEmail({ email: user.email, language: user.language, boards })
+		sent += 1
+	}
+	return sent
+}
+
 let timer = null
 
 /** Every few minutes: due and start reminders for cards and checklist items, then digests. Not started in tests. */
@@ -211,6 +242,7 @@ export const startEmailJobs = () => {
 			await runChecklistReminders()
 			await runStartReminders()
 			await runEmailDigests()
+			await runWeeklySummaries()
 		} catch (error) {
 			console.error('Email jobs failed:', error.message)
 		}

@@ -96,3 +96,7 @@ export const sendActivityEmail = ({ email, language, timezone, notification, url
 /** Everything since the last digest, grouped by board. */
 export const sendDigestEmail = ({ email, language, timezone, notifications, since }) =>
 	sendEmail({ email, ...templates.digestEmail({ lang: language, timezone, notifications, since, url: env.frontendUrl, manageUrl: `${env.frontendUrl}/settings#notifications` }) })
+
+/** Monday's summary of the boards someone owns. */
+export const sendWeeklySummaryEmail = ({ email, language, boards }) =>
+	sendEmail({ email, ...templates.weeklySummaryEmail({ lang: language, boards, url: env.frontendUrl, manageUrl: `${env.frontendUrl}/settings#notifications` }) })

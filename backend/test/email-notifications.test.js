@@ -7,7 +7,7 @@ import { after, before, beforeEach, describe, it } from 'node:test'
 
 import { env } from '../config/env.js'
 import { app } from '../index.js'
-import { runChecklistReminders, runDueReminders, runEmailDigests, runStartReminders } from '../emails/jobs.js'
+import { runChecklistReminders, runDueReminders, runEmailDigests, runStartReminders, runWeeklySummaries } from '../emails/jobs.js'
 import { PREVIEW_NAMES, renderPreview } from '../emails/preview.js'
 import Board from '../models/board.model.js'
 import BoardMember from '../models/boardMember.model.js'
@@ -204,6 +204,60 @@ describe('start date reminders', () => {
 		await settled()
 		assert.equal(sent.length, 0)
 		assert.equal(await Notification.countDocuments({ type: 'task_starts' }), 1, 'still in the app')
+	})
+})
+
+describe('weekly board summary', () => {
+	const MONDAY = new Date('2026-12-14T09:00:00Z')
+	const daysBefore = (days) => new Date(MONDAY.getTime() - days * 86400000)
+
+	it('emails owners who asked for it on Monday morning: done, overdue and stuck', async () => {
+		const { owner, member, board, todo, done } = await setup()
+		await User.updateOne({ _id: owner._id }, { weeklyDigest: true, timezone: 'UTC' })
+		await User.updateOne({ _id: member._id }, { weeklyDigest: true, timezone: 'UTC' })
+		const doing = await Column.create({ board: board._id, title: 'Doing', position: 0.5, wipLimit: 1 })
+		await Task.create({ column: todo._id, title: 'Shipped', completed: true, completedAt: daysBefore(2) })
+		await Task.create({ column: todo._id, title: 'Long ago', completed: true, completedAt: daysBefore(20) })
+		await Task.create({ column: done._id, title: 'Moved to done' })
+		await Task.create({ column: todo._id, title: 'Late report', dueDate: new Date('2026-12-10T00:00:00Z') })
+		await Task.create({ column: todo._id, title: 'Due today', dueDate: new Date('2026-12-14T00:00:00Z') })
+		await Task.create({ column: doing._id, title: 'Stalled' })
+		await Task.create({ column: doing._id, title: 'Fresh' })
+		await Task.create({ column: todo._id, title: 'Waiting in to do' })
+		await Task.collection.updateMany({ title: { $in: ['Stalled', 'Waiting in to do'] } }, { $set: { updatedAt: daysBefore(10) } })
+
+		assert.equal(await runWeeklySummaries({ now: new Date('2026-12-13T09:00:00Z') }), 0, 'not on Sunday')
+		assert.equal(await runWeeklySummaries({ now: new Date('2026-12-14T07:00:00Z') }), 0, 'not before eight')
+		assert.equal(await runWeeklySummaries({ now: MONDAY }), 1, 'only the owner, who has a board')
+		await settled()
+		assert.equal(sent.length, 1)
+		assert.equal(sent[0].to[0].email, owner.email)
+		assert.equal(sent[0].subject, 'Your week: 2 cards done, 1 overdue')
+		const html = sent[0].htmlContent
+		for (const text of ['Shipped', 'Moved to done', 'Late report', 'Stalled', 'untouched for 10 days', 'List “Doing” is over its limit']) {
+			assert.ok(html.includes(text), text)
+		}
+		for (const text of ['Long ago', 'Due today', 'Waiting in to do']) assert.ok(!html.includes(text), text)
+		assert.equal(await runWeeklySummaries({ now: new Date(MONDAY.getTime() + 3600000) }), 0, 'once a week')
+		assert.equal(await runWeeklySummaries({ now: new Date(MONDAY.getTime() + 7 * 86400000) }), 1, 'and again next Monday')
+	})
+
+	it('stays quiet when it is off or there is nothing to say', async () => {
+		const { owner, todo } = await setup()
+		await Task.create({ column: todo._id, title: 'Late', dueDate: new Date('2026-12-01T00:00:00Z') })
+		assert.equal(await runWeeklySummaries({ now: MONDAY }), 0, 'off by default')
+		await Task.deleteMany({})
+		await User.updateOne({ _id: owner._id }, { weeklyDigest: true, timezone: 'UTC' })
+		assert.equal(await runWeeklySummaries({ now: MONDAY }), 0, 'a quiet week sends nothing')
+		await settled()
+		assert.equal(sent.length, 0)
+	})
+
+	it('can be turned on in settings', async () => {
+		const { owner } = await setup()
+		const response = await request(app).patch('/api/auth/settings').set('Cookie', cookie(owner)).send({ weeklyDigest: true })
+		assert.equal(response.status, 200)
+		assert.equal((await User.findById(owner._id).lean()).weeklyDigest, true)
 	})
 })
 

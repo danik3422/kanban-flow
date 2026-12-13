@@ -250,3 +250,66 @@ export const digestEmail = ({ lang, timezone, notifications, since, url, manageU
 		}),
 	}
 }
+
+/** The Monday summary of the boards someone owns: done, overdue, stuck. */
+export const weeklySummaryEmail = ({ lang, boards, url, manageUrl }) => {
+	const t = translator(lang)
+	const done = boards.reduce((sum, board) => sum + board.done, 0)
+	const overdue = boards.reduce((sum, board) => sum + board.overdueCount, 0)
+	const stuck = boards.reduce((sum, board) => sum + board.stuckCount, 0)
+	const shortDay = (value) => new Intl.DateTimeFormat(localeOf(lang), { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(value))
+	const stat = (value, text, tone) => `<td width="33%" valign="top" style="padding:0 4px;">
+		<div class="kh-soft" style="padding:12px 12px 10px;border-radius:12px;background:${TONES[tone].bg};">
+			<div style="color:${TONES[tone].fg};font-size:22px;font-weight:800;line-height:1.1;">${value}</div>
+			<div style="margin:4px 0 0;color:${TONES[tone].fg};font-size:12px;font-weight:600;">${esc(text)}</div>
+		</div>
+	</td>`
+	const line = (title, detail) => `<div class="kh-rule" style="padding:8px 0;border-bottom:1px solid #e8efec;">
+		<div class="kh-text" style="color:#10201d;font-size:14px;font-weight:600;line-height:1.4;">${esc(title)}</div>
+		${detail ? `<div class="kh-muted" style="margin:2px 0 0;color:#6b7b77;font-size:13px;">${esc(detail)}</div>` : ''}
+	</div>`
+	const group = (heading, tone, rows, rest) => rows.length ? `
+		<div style="margin:16px 0 0;">${label(heading, tone)}</div>
+		<div style="margin:4px 0 0;">${rows.join('')}</div>
+		${rest > 0 ? `<div class="kh-muted" style="padding:8px 0 0;color:#6b7b77;font-size:13px;">${esc(t('weekly.more', { count: rest }))}</div>` : ''}` : ''
+	const sections = boards.map((board) => `
+		<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:26px 0 0;">
+			<tr><td style="padding:0 0 10px;"><a href="${esc(`${url}/workspaces/${board.id}`)}" class="kh-text" style="color:#10201d;font-size:16px;font-weight:800;text-decoration:none;">${esc(board.name)}</a></td></tr>
+			<tr><td><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 -4px;"><tr>
+				${stat(board.done, t('weekly.done', { count: board.done }), 'accent')}
+				${stat(board.overdueCount, t('weekly.overdue', { count: board.overdueCount }), board.overdueCount ? 'red' : 'gray')}
+				${stat(board.stuckCount, t('weekly.stuck', { count: board.stuckCount }), board.stuckCount ? 'amber' : 'gray')}
+			</tr></table></td></tr>
+			<tr><td>
+				${group(t('weekly.overdueHeading'), 'red', board.overdue.map((task) => line(task.title, [task.list, t('weekly.dueOn', { date: shortDay(task.dueDate) })].filter(Boolean).join(' · '))), board.overdueCount - board.overdue.length)}
+				${group(t('weekly.stuckHeading'), 'amber', [
+					...board.overLimit.map((list) => line(t('weekly.overLimit', { list: list.list }), t('weekly.overLimitDetail', { count: list.count, limit: list.limit }))),
+					...board.stuck.map((task) => line(task.title, [task.list, t('weekly.untouched', { count: task.days })].filter(Boolean).join(' · '))),
+				], board.stuckCount - board.stuck.length)}
+				${group(t('weekly.doneHeading'), 'accent', board.doneTitles.map((title) => line(title, '')), board.done - board.doneTitles.length)}
+			</td></tr>
+		</table>`).join('')
+	const subject = t('weekly.subject', { count: done, done, overdue })
+	const textLines = boards.flatMap((board) => [
+		`${board.name}: ${board.done} ${t('weekly.done', { count: board.done })} · ${board.overdueCount} ${t('weekly.overdue', { count: board.overdueCount })} · ${board.stuckCount} ${t('weekly.stuck', { count: board.stuckCount })}`,
+		...board.overdue.map((task) => `• ${t('weekly.overdueHeading')}: ${task.title}`),
+		...board.overLimit.map((list) => `• ${t('weekly.overLimit', { list: list.list })}`),
+		...board.stuck.map((task) => `• ${t('weekly.stuckHeading')}: ${task.title}`),
+	])
+	return {
+		subject,
+		text: plain(t('weekly.intro'), textLines.join('\n'), url, `${t('common.manage')}: ${manageUrl}`),
+		html: renderEmail({
+			lang,
+			title: subject,
+			preheader: t('weekly.preheader', { done, overdue, stuck }),
+			eyebrow: t('weekly.eyebrow'),
+			heading: t('weekly.title'),
+			intro: esc(t('weekly.intro')),
+			content: sections,
+			cta: { label: t('weekly.cta'), url },
+			after: note(esc(t('weekly.note'))),
+			footer: activityFooter(t, manageUrl),
+		}),
+	}
+}

@@ -41,7 +41,9 @@ const userSchema = new mongoose.Schema(
 		desktopNotifications: { type: Boolean, default: true },
 		taskNotifications: { type: Boolean, default: true },
 		taskNotificationEmailLastSentAt: { type: Date, default: null },
+		// Monday email about the boards the person owns; off unless they turn it on.
 		weeklyDigest: { type: Boolean, default: false },
+		weeklyDigestSentAt: { type: Date, default: null },
 		language: { type: String, enum: ['en', 'uk', 'ru'], default: 'en' },
 		avatar: { type: String, default: '' },
 		provider: {

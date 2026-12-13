@@ -51,9 +51,30 @@ export const renderPreview = (name, lang = 'en') => {
 			],
 		})
 	}
+	if (name === 'weekly') {
+		return templates.weeklySummaryEmail({
+			lang,
+			url: base,
+			manageUrl: `${base}/settings#notifications`,
+			boards: [
+				{
+					id: 'b1',
+					name: 'Mobile app launch',
+					done: 7,
+					doneTitles: ['Onboarding screens', 'Push notifications', 'App Store copy'],
+					overdueCount: 2,
+					overdue: [{ title: 'Payment API', list: 'In progress', dueDate: new Date(tomorrow - 3 * day) }, { title: 'Privacy policy', list: 'To do', dueDate: new Date(tomorrow - 2 * day) }],
+					stuckCount: 1,
+					stuck: [{ title: 'Dark mode', list: 'Review', days: 9 }],
+					overLimit: [{ list: 'In progress', count: 6, limit: 4 }],
+				},
+				{ id: 'b2', name: 'Marketing site', done: 3, doneTitles: ['Pricing page copy', 'Hero image', 'FAQ'], overdueCount: 0, overdue: [], stuckCount: 0, stuck: [], overLimit: [] },
+			],
+		})
+	}
 	const activity = SAMPLE_ACTIVITY[name]
 	if (activity) return templates.activityEmail({ lang, timezone: 'Europe/Kyiv', notification: activity, url: `${base}/workspaces/b1`, manageUrl: `${base}/settings#notifications` })
 	return null
 }
 
-export const PREVIEW_NAMES = ['verify', 'reset', 'password-added', 'provider-linked', 'passkey-added', 'account-exists', 'invite', ...Object.keys(SAMPLE_ACTIVITY), 'digest']
+export const PREVIEW_NAMES = ['verify', 'reset', 'password-added', 'provider-linked', 'passkey-added', 'account-exists', 'invite', ...Object.keys(SAMPLE_ACTIVITY), 'digest', 'weekly']
