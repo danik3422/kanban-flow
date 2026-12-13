@@ -7,7 +7,7 @@ import { moveCardInColumns } from '../model/cardOrdering'
 import { assigneeIds, bulkPatch } from '../model/bulkCards'
 
 /**
- * Changes to many cards at once, from the board's selection or the table: complete,
+ * Changes to many cards at once, from the board's selection or the table: complete or reopen,
  * move, set a due date, add or take off a person, archive.
  *
  * Each card goes to the server on its own, through the same route as a single change,
@@ -72,6 +72,7 @@ const useBulkCardActions = ({ columns, setColumns, people, reloadColumns, onArch
 	}
 
 	const complete = (tasks) => patchEach(tasks, (task) => (task.completed ? null : { completed: true }), (count) => t('bulk.completed', { count }))
+	const reopen = (tasks) => patchEach(tasks, (task) => (task.completed ? { completed: false } : null), (count) => t('bulk.reopened', { count }))
 
 	// No date also ends a repeating card's series, as it does on one card.
 	const setDue = (tasks, dueDate) => patchEach(tasks, (task) => ({ dueDate, ...(!dueDate && task.repeat ? { repeat: null } : {}) }), (count) => t('bulk.updated', { count }))
@@ -110,7 +111,7 @@ const useBulkCardActions = ({ columns, setColumns, people, reloadColumns, onArch
 		report({ total: tasks.length, failed, reason, success: t('table.archived', { count: archived.length }) })
 	}
 
-	return { complete, setDue, assign, unassign, move, archive }
+	return { complete, reopen, setDue, assign, unassign, move, archive }
 }
 
 export default useBulkCardActions

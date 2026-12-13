@@ -2346,6 +2346,14 @@ const en = {
 		},
 	},
 	bulk: {
+		reopen: 'Mark not complete',
+		reopenShort: 'Not done',
+		reopened: {
+			one: '{count} card reopened',
+			few: '{count} cards reopened',
+			many: '{count} cards reopened',
+			other: '{count} cards reopened',
+		},
 		move: 'Move',
 		people: 'People',
 		due: 'Due date',

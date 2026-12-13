@@ -1,4 +1,4 @@
-import { Archive, CalendarDays, Check, CheckCheck, ChevronDown, Columns3, Users, X } from 'lucide-react'
+import { Archive, CalendarDays, Check, CheckCheck, ChevronDown, Columns3, RotateCcw, Users, X } from 'lucide-react'
 import { useState } from 'react'
 import { useI18n } from '../../../i18n'
 import { addDaysToKey, getLocalDateKey } from '../../../lib/dueDate'
@@ -89,7 +89,7 @@ const DueChoices = ({ tasks, onSave }) => {
 }
 
 /**
- * What can be done to the selected cards at once: complete, move to a list, add or take
+ * What can be done to the selected cards at once: complete or reopen, move to a list, add or take
  * off people, set a due date, archive. Choices open in the same panels as on a card (a
  * popover on wide screens, a sheet on phones), not in the browser's own pickers.
  * Shared by the board (floating where the dock is) and the table (a band above the rows).
@@ -125,13 +125,21 @@ const CardBulkBar = ({ tasks, columns, people, bulk, onClear, floating = false, 
 		</Button>
 	)
 	const titles = { move: t('table.moveTo'), people: t('bulk.people'), due: t('table.setDue') }
+	// Complete what is open; once every selected card is complete, the same button reopens them.
+	const allDone = tasks.every((task) => task.completed)
 
 	return (
 		<div className={cx('cbb', floating && 'cbb--floating', compact && 'cbb--compact')} role='region' aria-label={t('table.bulk', { count: tasks.length })}>
 			<span className='cbb__count' aria-live='polite'>{t('table.bulk', { count: tasks.length })}</span>
-			<Button size='sm' variant='secondary' icon={CheckCheck} className='cbb__done' onClick={() => bulk.complete(tasks)}>
-				{compact ? t('table.markDoneShort') : t('table.markDone')}
-			</Button>
+			{allDone ? (
+				<Button size='sm' variant='secondary' icon={RotateCcw} className='cbb__done' onClick={() => bulk.reopen(tasks)}>
+					{compact ? t('bulk.reopenShort') : t('bulk.reopen')}
+				</Button>
+			) : (
+				<Button size='sm' variant='secondary' icon={CheckCheck} className='cbb__done' onClick={() => bulk.complete(tasks)}>
+					{compact ? t('table.markDoneShort') : t('table.markDone')}
+				</Button>
+			)}
 			{choice('move', Columns3, t('bulk.move'))}
 			{choice('people', Users, t('bulk.people'))}
 			{choice('due', CalendarDays, t('bulk.due'))}

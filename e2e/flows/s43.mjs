@@ -77,6 +77,16 @@ await page.locator(`.bc-column[data-column-id="${todo._id}"] [data-task-id="${ic
 check('the refused card is back in its list', (await saved(icons)).column === todo._id)
 check('the selection stays for the next action', /Выбрано 3/.test(await bar.textContent()))
 
+// Complete all three, then the same button takes the mark off again.
+await bar.getByRole('button', { name: 'Отметить выполненными' }).click()
+await page.getByText(/3 карточки выполнены/).waitFor()
+check('all selected cards are complete', (await Promise.all([texts, icons, shots].map(saved))).every((task) => task.completed))
+await bar.getByRole('button', { name: 'Снять отметку' }).click()
+await page.getByText(/3 карточки возвращены в работу/).waitFor()
+check('the button reopens them once all are complete', (await Promise.all([texts, icons, shots].map(saved))).every((task) => !task.completed))
+await bar.getByRole('button', { name: 'Отметить выполненными' }).waitFor()
+check('then it offers to complete them again', true)
+
 // A due date for all, then archive them.
 await bar.getByRole('button', { name: 'Срок' }).click()
 const duePanel = page.getByRole('dialog', { name: 'Задать срок' })
