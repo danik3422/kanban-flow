@@ -3,7 +3,7 @@ import BoardMember from '../../models/boardMember.model.js'
 import Column from '../../models/column.model.js'
 import Task from '../../models/task.model.js'
 import { getAccessibleBoardIds } from '../../services/boardAccess.service.js'
-import { blockedTaskIds } from '../../services/cardLinks.service.js'
+import { blockedTaskIds, isFinishedCard } from '../../services/cardLinks.service.js'
 import { finishedColumnIdsOf } from '../../services/finishedColumns.service.js'
 
 // Views across all of a person's boards: my tasks, the calendar and the team.
@@ -85,7 +85,8 @@ export const getMyTasks = async (req, res) => {
 			const boardId = (task.column?.board?._id || task.column?.board)?.toString()
 			return {
 				...task,
-				isDone: finishedColumnIds.has((task.column?._id || task.column).toString()),
+				// Done when ticked on the board or sitting in its last list, as everywhere else.
+				isDone: isFinishedCard(task, finishedColumnIds),
 				doneColumnId: doneColumnByBoard.get(boardId) || null,
 				// assigned: on the card itself; myItems: checklist items given to me (shown as their own rows).
 				assigned: task.assignees.some((person) => person?._id?.toString() === me),
@@ -123,7 +124,7 @@ export const searchCards = async (req, res) => {
 			column: { $in: columns.map((column) => column._id) },
 			$or: [{ title: pattern }, { labels: pattern }],
 		})
-			.select('title column dueDate priority')
+			.select('title column dueDate priority completed')
 			.sort({ updatedAt: -1 })
 			.limit(SEARCH_LIMIT)
 			.lean()
@@ -138,7 +139,7 @@ export const searchCards = async (req, res) => {
 				boardId,
 				boardName: boardName.get(boardId) || '',
 				columnTitle: column.title,
-				isDone: finishedColumnIds.has(column._id.toString()),
+				isDone: isFinishedCard({ ...task, column: column._id }, finishedColumnIds),
 			}
 		}))
 	} catch (error) {
@@ -189,7 +190,7 @@ export const getCalendarTasks = async (req, res) => {
 			...(scope === 'mine' && { assignees: req.user._id }),
 		}
 		const tasks = await Task.find(query)
-			.select('title dueDate priority labels checklist assignees column position')
+			.select('title dueDate priority labels checklist assignees column position completed')
 			.populate({ path: 'column', select: 'title board', populate: { path: 'board', select: 'name' } })
 			.populate('assignees', 'name avatar')
 			.sort({ dueDate: 1, position: 1 })
@@ -200,7 +201,7 @@ export const getCalendarTasks = async (req, res) => {
 			const boardId = (task.column?.board?._id || task.column?.board)?.toString()
 			return {
 				...task,
-				isDone: finishedColumnIds.has((task.column?._id || task.column).toString()),
+				isDone: isFinishedCard(task, finishedColumnIds),
 				doneColumnId: doneColumnByBoard.get(boardId) || null,
 				isMine: (task.assignees || []).some((person) => (person._id || person).toString() === req.user._id.toString()),
 			}

@@ -57,6 +57,12 @@ const useTaskActions = ({ setTasks, onChanged }) => {
 			toggleItem(task)
 			return
 		}
+		if (task.isDone && task.completed && !previousColumns[task._id]) {
+			// Ticked on the board: take the tick off. Still done if it also sits in the last list.
+			const inDoneColumn = Boolean(task.doneColumnId) && String(task.column?._id || task.column) === String(task.doneColumnId)
+			if (await updateTask(task, { completed: false }, { completed: false, isDone: inDoneColumn })) toast.success(t('myTasks.reopenToast', { task: task.title }))
+			return
+		}
 		if (task.isDone) {
 			reopen(task)
 			return
@@ -103,7 +109,7 @@ const useTaskActions = ({ setTasks, onChanged }) => {
 	const setPriority = (task, priority) => updateTask(task, { priority }, { priority })
 
 	// An item on a finished card stays done with its card; otherwise items tick both ways.
-	const canToggle = (task) => (task.kind === 'item' ? !(task.isDone && !task.completed) : task.isDone ? Boolean(previousColumns[task._id]) : Boolean(task.doneColumnId))
+	const canToggle = (task) => (task.kind === 'item' ? !(task.isDone && !task.completed) : task.isDone ? Boolean(previousColumns[task._id]) || Boolean(task.completed) : Boolean(task.doneColumnId))
 	const toggleHint = (task) => (task.kind === 'item' ? t('myTasks.itemOnDoneCard') : task.isDone ? t('myTasks.reopenOnBoard') : t('myTasks.noDoneColumn'))
 
 	const boardIdOf = (task) => task.column?.board?._id || task.column?.board

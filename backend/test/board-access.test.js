@@ -1981,7 +1981,7 @@ describe('notification facts', () => {
 })
 
 describe('my tasks done state', () => {
-	it('marks tasks in the last column as done, like the board list counts them', async () => {
+	it('marks ticked tasks and tasks in the last column as done, like the board counts them', async () => {
 		const { owner, board } = await createBoardWithOwner()
 		const [todo, done] = await Column.create([
 			{ board: board._id, title: 'To do', position: 0 },
@@ -1990,11 +1990,13 @@ describe('my tasks done state', () => {
 		await Task.create([
 			{ column: todo._id, title: 'Open one', assignees: [owner._id] },
 			{ column: done._id, title: 'Finished one', assignees: [owner._id] },
+			{ column: todo._id, title: 'Ticked one', completed: true, assignees: [owner._id] },
 		])
 		const response = await request(app).get('/api/board/my-tasks').set('Cookie', authCookie(owner._id))
 		assert.equal(response.status, 200)
 		const byTitle = Object.fromEntries(response.body.map((task) => [task.title, task.isDone]))
-		assert.deepEqual(byTitle, { 'Open one': false, 'Finished one': true })
+		// A card ticked on the board is done too, wherever it sits.
+		assert.deepEqual(byTitle, { 'Open one': false, 'Finished one': true, 'Ticked one': true })
 		assert.ok(response.body.every((task) => task.doneColumnId === done._id.toString()), 'each task knows where Done is')
 	})
 })
