@@ -1,4 +1,4 @@
-import { AlarmClock, ArrowRightLeft, AtSign, Bell, CalendarClock, BellOff, Check, CheckCheck, ClipboardList, ListChecks, LockOpen, MessageCircle, MoreHorizontal, PencilLine, Trash2, UserMinus, X } from 'lucide-react'
+import { AlarmClock, ArrowRightLeft, AtSign, Bell, BellOff, CalendarClock, Check, CheckCheck, ClipboardList, ListChecks, LockOpen, MessageCircle, MoreHorizontal, PencilLine, PlayCircle, Trash2, UserMinus, X } from 'lucide-react'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -28,6 +28,7 @@ const TYPE_LOOK = {
 	task_item_assigned: { icon: ListChecks, tone: 'accent' },
 	task_item_due_soon: { icon: AlarmClock, tone: 'warning' },
 	task_unblocked: { icon: LockOpen, tone: 'accent' },
+	task_starts: { icon: PlayCircle, tone: 'accent' },
 }
 
 const PHONE_QUERY = '(max-width: 720px)'

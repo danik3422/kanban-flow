@@ -23,6 +23,7 @@ const SAMPLE_ACTIVITY = {
 	task_item_assigned: sample('task_item_assigned', { comment: 'Write the release notes', dueDate: new Date(tomorrow) }),
 	task_item_due_soon: sample('task_item_due_soon', { comment: 'Write the release notes', dueDate: new Date(tomorrow) }),
 	task_unblocked: sample('task_unblocked', { comment: 'Approve the new logo' }),
+	task_starts: sample('task_starts', { dueDate: new Date(tomorrow) }),
 }
 
 export const renderPreview = (name, lang = 'en') => {

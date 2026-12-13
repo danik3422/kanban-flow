@@ -22,6 +22,7 @@ const EMAIL_CATEGORY = {
 	task_item_assigned: null,
 	task_item_due_soon: 'dueDates',
 	task_unblocked: 'cardsMoved',
+	task_starts: 'dueDates',
 }
 
 // "Instantly" still has a ceiling; anything past it waits for the next digest.

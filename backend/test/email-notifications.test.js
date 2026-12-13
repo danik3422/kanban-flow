@@ -7,7 +7,7 @@ import { after, before, beforeEach, describe, it } from 'node:test'
 
 import { env } from '../config/env.js'
 import { app } from '../index.js'
-import { runChecklistReminders, runDueReminders, runEmailDigests } from '../emails/jobs.js'
+import { runChecklistReminders, runDueReminders, runEmailDigests, runStartReminders } from '../emails/jobs.js'
 import { PREVIEW_NAMES, renderPreview } from '../emails/preview.js'
 import Board from '../models/board.model.js'
 import BoardMember from '../models/boardMember.model.js'
@@ -167,6 +167,43 @@ describe('due date reminders', () => {
 		assert.equal(sent.length, 1)
 		assert.match(sent[0].subject, /“Due soon” is due/)
 		assert.equal(await runDueReminders(), 0, 'only once')
+	})
+})
+
+describe('start date reminders', () => {
+	it('tell assignees once when work starts, not for finished cards or far-off dates', async () => {
+		const { owner, member, todo, done } = await setup()
+		const today = new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`)
+		const card = await Task.create({ column: todo._id, title: 'Kick-off', startDate: today, assignees: [member._id] })
+		await Task.create({ column: todo._id, title: 'Finished', startDate: today, completed: true, assignees: [member._id] })
+		await Task.create({ column: done._id, title: 'In done', startDate: today, assignees: [member._id] })
+		await Task.create({ column: todo._id, title: 'Nobody', startDate: today })
+		await Task.create({ column: todo._id, title: 'Next month', startDate: new Date(Date.now() + 30 * 86400000), assignees: [member._id] })
+		assert.equal(await runStartReminders(), 1)
+		await settled()
+		assert.equal(sent.length, 1)
+		assert.equal(sent[0].to[0].email, member.email)
+		assert.match(sent[0].subject, /“Kick-off” starts today/)
+		const notice = await Notification.findOne({ type: 'task_starts' }).lean()
+		assert.equal(notice.data.dueDate.toISOString(), today.toISOString())
+		assert.equal(await runStartReminders(), 0, 'only once')
+
+		// Saving the same start date keeps it reminded; a new one earns a new reminder.
+		await request(app).patch(`/api/board/tasks/${card._id}`).set('Cookie', cookie(owner)).send({ startDate: today.toISOString() })
+		assert.equal(await runStartReminders(), 0)
+		const tomorrow = new Date(today.getTime() + 86400000).toISOString()
+		const moved = await request(app).patch(`/api/board/tasks/${card._id}`).set('Cookie', cookie(owner)).send({ startDate: tomorrow })
+		assert.equal(moved.status, 200)
+		assert.equal(await runStartReminders(), 1)
+	})
+
+	it('respect the due date email preference', async () => {
+		const { member, todo } = await setup({ emailPreferences: { dueDates: false } })
+		await Task.create({ column: todo._id, title: 'Quiet', startDate: new Date(), assignees: [member._id] })
+		assert.equal(await runStartReminders(), 1)
+		await settled()
+		assert.equal(sent.length, 0)
+		assert.equal(await Notification.countDocuments({ type: 'task_starts' }), 1, 'still in the app')
 	})
 })
 

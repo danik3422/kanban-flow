@@ -693,6 +693,7 @@ const uk = {
 			someone: 'Хтось',
 			item: 'Пункт: {item}',
 			unblockedBy: '«{task}» виконано',
+			starts: 'початок {date}',
 			due: 'термін {date}',
 			types: {
 				task_assigned: { title: 'Вам призначено задачу' },
@@ -707,6 +708,7 @@ const uk = {
 				task_item_assigned: { title: 'Пункт чекліста для вас' },
 				task_item_due_soon: { title: 'Термін вашого пункту скоро' },
 				task_unblocked: { title: 'Можна починати' },
+				task_starts: { title: 'Час починати' },
 			},
 		},
 	},

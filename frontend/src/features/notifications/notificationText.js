@@ -1,7 +1,9 @@
-const KNOWN_TYPES = new Set(['task_assigned', 'task_unassigned', 'task_commented', 'task_mentioned', 'task_moved', 'task_updated', 'task_due_soon', 'task_due_changed', 'list_card_added', 'task_item_assigned', 'task_item_due_soon', 'task_unblocked'])
+const KNOWN_TYPES = new Set(['task_assigned', 'task_unassigned', 'task_commented', 'task_mentioned', 'task_moved', 'task_updated', 'task_due_soon', 'task_due_changed', 'list_card_added', 'task_item_assigned', 'task_item_due_soon', 'task_unblocked', 'task_starts'])
 
 // Due dates are calendar days stored at midnight UTC.
-const dueLabel = (translate, value, locale) => translate('app.notifications.due', { date: new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(value)) })
+const dayText = (value, locale) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(value))
+const dueLabel = (translate, value, locale) => translate('app.notifications.due', { date: dayText(value, locale) })
+const startLabel = (translate, value, locale) => translate('app.notifications.starts', { date: dayText(value, locale) })
 
 /**
  * Notification text in the interface language: what happened (title), the task
@@ -22,7 +24,9 @@ export const describeNotification = (translate, notification, locale) => {
 				? [translate('app.notifications.item', { item: data.comment }), data.dueDate && dueLabel(translate, data.dueDate, locale)].filter(Boolean).join(' · ')
 				: notification.type === 'task_unblocked' && data.comment
 					? translate('app.notifications.unblockedBy', { task: data.comment })
-					: data.dueDate && (notification.type === 'task_due_soon' || notification.type === 'task_due_changed')
+					: notification.type === 'task_starts' && data.dueDate
+						? [data.boardName, startLabel(translate, data.dueDate, locale)].filter(Boolean).join(' · ')
+						: data.dueDate && (notification.type === 'task_due_soon' || notification.type === 'task_due_changed')
 						? [data.boardName, dueLabel(translate, data.dueDate, locale)].filter(Boolean).join(' · ')
 						: data.boardName || ''
 	return {

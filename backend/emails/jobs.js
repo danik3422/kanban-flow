@@ -166,15 +166,50 @@ export const runChecklistReminders = async ({ now = new Date() } = {}) => {
 	return reminded
 }
 
+/**
+ * Tells assignees once when a card's start date arrives (within a day). Finished cards
+ * and cards in a board's last list are left alone.
+ */
+export const runStartReminders = async ({ now = new Date() } = {}) => {
+	const tasks = await Task.find({
+		startDate: { $ne: null, ...dueWindow(now) },
+		startReminderSentAt: null,
+		completed: { $ne: true },
+		'assignees.0': { $exists: true },
+	}).select('title startDate assignees column').limit(500).lean()
+	const { boardOf } = await placesOf(tasks)
+	let reminded = 0
+	for (const task of tasks) {
+		// Claim first, so a second server never reminds twice.
+		const claimed = await Task.findOneAndUpdate({ _id: task._id, startReminderSentAt: null }, { $set: { startReminderSentAt: now } })
+		const board = claimed && boardOf(task)
+		if (!board) continue
+		await notifyTaskRecipients({
+			userIds: task.assignees,
+			task,
+			board,
+			actorId: null,
+			type: 'task_starts',
+			title: 'Starts soon',
+			message: `“${task.title}” starts soon.`,
+			// The day this is about; emails and the app read it as "when".
+			details: { dueDate: task.startDate },
+		})
+		reminded += 1
+	}
+	return reminded
+}
+
 let timer = null
 
-/** Every few minutes: due reminders for cards and checklist items, then digests. Not started in tests. */
+/** Every few minutes: due and start reminders for cards and checklist items, then digests. Not started in tests. */
 export const startEmailJobs = () => {
 	if (timer || !env.mailEnabled) return
 	const tick = async () => {
 		try {
 			await runDueReminders()
 			await runChecklistReminders()
+			await runStartReminders()
 			await runEmailDigests()
 		} catch (error) {
 			console.error('Email jobs failed:', error.message)

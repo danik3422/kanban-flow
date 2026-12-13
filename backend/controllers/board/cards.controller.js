@@ -338,7 +338,12 @@ export const updateTask = async (req, res) => {
 		if (nextChecklist) task.checklist = nextChecklist
 		if (nextBlockedBy) task.blockedBy = nextBlockedBy
 		if (priority !== undefined) task.priority = priority
-		if (startDate !== undefined) task.startDate = startDate || null
+		if (startDate !== undefined) {
+			const originalStartTime = task.startDate ? new Date(task.startDate).getTime() : null
+			task.startDate = startDate || null
+			// A new start date earns a new reminder.
+			if ((task.startDate ? new Date(task.startDate).getTime() : null) !== originalStartTime) task.startReminderSentAt = null
+		}
 		if (estimateMinutes !== undefined) task.estimateMinutes = estimateMinutes
 		if (repeat !== undefined) task.repeat = normalizeRepeat(repeat, task.dueDate ? new Date(task.dueDate).toISOString().slice(0, 10) : null, todayKeyIn(req.user.timezone))
 		if (cover !== undefined) {

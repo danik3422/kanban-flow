@@ -696,6 +696,7 @@ const en = {
 			someone: 'Someone',
 			item: 'Item: {item}',
 			unblockedBy: '“{task}” is done',
+			starts: 'starts {date}',
 			due: 'due {date}',
 			types: {
 				task_assigned: { title: 'Assigned to you' },
@@ -710,6 +711,7 @@ const en = {
 				task_item_assigned: { title: 'A checklist item for you' },
 				task_item_due_soon: { title: 'Your checklist item is due soon' },
 				task_unblocked: { title: 'Ready to start' },
+				task_starts: { title: 'Work starts' },
 			},
 		},
 	},

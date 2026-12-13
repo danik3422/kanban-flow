@@ -14,6 +14,7 @@ const TYPE_TONES = {
 	task_item_assigned: 'accent',
 	task_item_due_soon: 'amber',
 	task_unblocked: 'accent',
+	task_starts: 'accent',
 }
 
 const strong = (value) => `<strong>${esc(value)}</strong>`
@@ -64,7 +65,7 @@ const describeActivity = (notification, { lang = 'en', timezone = 'UTC', now } =
 	}
 	const chips = []
 	if (type === 'task_moved' && data.fromColumn && data.toColumn) chips.push({ text: t('activity.moved', values), tone: 'violet' })
-	if (data.dueDate && type !== 'task_due_soon' && type !== 'task_item_due_soon') {
+	if (data.dueDate && !['task_due_soon', 'task_item_due_soon', 'task_starts'].includes(type)) {
 		const isSoon = [t('common.today'), t('common.tomorrow')].includes(values.when)
 		chips.push({ text: t('activity.due', { date: values.date }), tone: isSoon ? 'red' : 'amber' })
 	}
