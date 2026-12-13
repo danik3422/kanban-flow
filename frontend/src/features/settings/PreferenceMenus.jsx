@@ -22,12 +22,19 @@ export const ThemeMenu = () => {
 	)
 }
 
-export const LanguageMenu = () => {
+/** `showCode` shows the current language as "EN", clearer than an icon alone. */
+export const LanguageMenu = ({ showCode = false }) => {
 	const { t, language, setLanguage } = useI18n()
+	const label = `${t('language.label')}: ${LANGUAGE_NAMES[language]}`
 	return (
 		<Menu
 			label={t('language.label')}
-			trigger={(props) => <IconButton {...props} icon={Languages} label={`${t('language.label')}: ${LANGUAGE_NAMES[language]}`} />}
+			trigger={(props) => showCode ? (
+				<button type='button' {...props} className='pref-lang' aria-label={label} title={label}>
+					<Languages size={15} className='pref-lang__icon' aria-hidden='true' />
+					<span aria-hidden='true'>{language.toUpperCase()}</span>
+				</button>
+			) : <IconButton {...props} icon={Languages} label={label} />}
 			items={SUPPORTED_LANGUAGES.map((code) => ({
 				label: LANGUAGE_NAMES[code],
 				icon: code === language ? Check : undefined,

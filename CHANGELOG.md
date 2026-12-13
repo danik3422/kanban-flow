@@ -49,6 +49,12 @@ A release people will notice also gets an entry in
   they always download, never open inside the app.
 
 ### Better
+- Drop-downs are the app's own list on every device, with full keyboard use, instead of the
+  browser's. The table and the planner use them too.
+- The logo stays clear on dark pages.
+- The public pages have a clearer header (guide, about, self-hosting and GitHub; language
+  shown as "EN" next to the theme) and a footer with links grouped by product, project and
+  contact. The demo board's "moved" note no longer turns white on dark pages.
 - Adding a link in a card description opens the app's own field under the toolbar instead of
   the browser prompt. It accepts "example.com" (https is added) and email addresses, and
   says why when an address is refused.

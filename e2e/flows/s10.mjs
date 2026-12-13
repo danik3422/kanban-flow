@@ -20,7 +20,7 @@ check('language switch translates the home page', (await page.textContent('.home
 check('html lang follows the language', (await page.getAttribute('html', 'lang')) === 'uk')
 
 // Theme: dark applies to <html> and survives a reload without a light first paint.
-await page.locator('.site-header__actions button[aria-haspopup]').nth(1).click()
+await page.locator('.site-prefs button[aria-haspopup]').nth(1).click()
 await page.getByRole('menuitemradio', { name: 'Темна' }).click()
 check('theme switch applies dark', (await page.getAttribute('html', 'data-theme')) === 'dark')
 const firstPaint = await (await fetch(APP + '/')).text()

@@ -15,50 +15,75 @@
 	.site-page { --site-gutter: var(--ui-space-8); }
 }
 
-/* Header */
+/* Header: logo · where to go · settings and the way in. */
 .site-header {
 	position: sticky;
 	top: 0;
 	z-index: 20;
 	padding-top: env(safe-area-inset-top);
-	border-bottom: 1px solid var(--ui-border);
-	background: color-mix(in srgb, var(--ui-bg) 86%, transparent);
-	backdrop-filter: blur(12px);
-	-webkit-backdrop-filter: blur(12px);
+	border-bottom: 1px solid transparent;
+	background: color-mix(in srgb, var(--ui-bg) 82%, transparent);
+	backdrop-filter: saturate(1.4) blur(14px);
+	-webkit-backdrop-filter: saturate(1.4) blur(14px);
+	transition: border-color var(--ui-duration) var(--ui-ease), box-shadow var(--ui-duration) var(--ui-ease);
 }
-.site-header__inner { display: flex; align-items: center; gap: var(--ui-space-3); max-width: var(--site-width); min-height: 64px; margin: 0 auto; padding: 0 var(--site-gutter); }
-.site-header__brand { display: inline-flex; align-items: center; min-height: 44px; margin-right: auto; color: inherit; text-decoration: none; border-radius: var(--ui-radius-md); }
+.site-header.is-scrolled { border-bottom-color: var(--ui-border); box-shadow: 0 6px 24px -18px rgb(0 0 0 / 0.45); }
+.site-header__inner { display: flex; align-items: center; gap: var(--ui-space-4); max-width: var(--site-width); min-height: 68px; margin: 0 auto; padding: 0 var(--site-gutter); }
+.site-header__brand { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: none; border-radius: var(--ui-radius-md); }
 .site-header__brand:focus-visible { outline: none; box-shadow: var(--ui-focus-ring); }
-.site-header__actions { display: flex; align-items: center; gap: var(--ui-space-1); }
-.site-header__actions > .ui-btn { margin-left: var(--ui-space-1); }
-.site-header__link { display: inline-flex; align-items: center; min-height: 40px; white-space: nowrap; padding: 0 var(--ui-space-3); border-radius: var(--ui-radius-md); color: var(--ui-text-2); font-size: var(--ui-text-sm); font-weight: 600; text-decoration: none; }
-.site-header__link:hover, .site-header__link.active { color: var(--ui-text); background: var(--ui-surface-2); }
-.site-header__github { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--ui-radius-md); color: var(--ui-text-2); }
+
+.site-nav { display: flex; align-items: center; gap: 2px; margin-right: auto; margin-left: var(--ui-space-4); }
+.site-nav__link { position: relative; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 var(--ui-space-3); border-radius: var(--ui-radius-md); color: var(--ui-text-2); font-size: var(--ui-text-sm); font-weight: 600; white-space: nowrap; text-decoration: none; transition: color var(--ui-duration-fast) var(--ui-ease), background var(--ui-duration-fast) var(--ui-ease); }
+.site-nav__link:hover { color: var(--ui-text); background: var(--ui-surface-2); }
+.site-nav__link.active { color: var(--ui-text); }
+/* The page you are on gets an accent bar under its name. */
+.site-nav__link.active::after { content: ''; position: absolute; right: var(--ui-space-3); bottom: 2px; left: var(--ui-space-3); height: 2px; border-radius: 2px; background: var(--ui-link); }
+.site-nav__link:focus-visible { outline: none; box-shadow: var(--ui-focus-ring); }
+
+.site-header__end { display: flex; align-items: center; gap: var(--ui-space-2); }
+/* Language and theme sit together, apart from the way in. */
+.site-prefs { display: flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-full); background: var(--ui-surface); }
+.site-prefs .ui-icon-btn { --btn-size: 34px; border-radius: var(--ui-radius-full); }
+.site-prefs .pref-lang { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px 0 9px; border: 0; border-radius: var(--ui-radius-full); background: transparent; color: var(--ui-text-2); font: inherit; font-size: var(--ui-text-xs); font-weight: 700; letter-spacing: 0.04em; cursor: pointer; }
+.site-prefs .pref-lang:hover, .site-prefs .pref-lang[aria-expanded='true'] { background: var(--ui-surface-2); color: var(--ui-text); }
+.site-prefs .pref-lang:focus-visible { outline: none; box-shadow: var(--ui-focus-ring); }
+.site-header__divider { width: 1px; height: 24px; margin: 0 var(--ui-space-1); background: var(--ui-border); }
 .site-header__open-short { display: none; }
+
+/* Narrower screens drop links in order of need; every page stays in the footer. */
+@media (max-width: 1040px) {
+	.site-nav__link--self { display: none; }
+}
+@media (max-width: 900px) {
+	.site-nav__link--github span { display: none; }
+	.site-nav__link--github { padding: 0 10px; }
+}
+@media (max-width: 760px) {
+	.site-nav__link--github, .site-header__divider { display: none; }
+	.site-nav { margin-left: var(--ui-space-1); }
+}
+@media (max-width: 720px) {
+	/* Phones get full 44px targets even where the browser does not report a touch screen. */
+	.site-header .ui-btn { --btn-h: 44px; }
+	.site-prefs .ui-icon-btn { --btn-size: 40px; }
+	.site-prefs .pref-lang { height: 40px; }
+	.site-header__brand { min-width: 44px; justify-content: center; }
+	.site-header__inner { gap: var(--ui-space-2); min-height: 64px; }
+}
 @media (max-width: 560px) {
 	.site-header__open-full { display: none; }
 	.site-header__open-short { display: inline; }
-}
-.site-header__github:hover { color: var(--ui-text); background: var(--ui-surface-2); }
-.site-header__link:focus-visible, .site-header__github:focus-visible { outline: none; box-shadow: var(--ui-focus-ring); }
-@media (max-width: 720px) {
-	/* Phones get full 44px targets even where the browser does not report a touch screen. */
-	.site-header .ui-icon-btn { --btn-size: 44px; }
-	.site-header .ui-btn { --btn-h: 44px; }
-	.site-header__brand { min-width: 44px; justify-content: center; }
-}
-@media (max-width: 520px) {
 	/* Small phones keep the mark and one way in; the hero repeats the sign-up call. */
 	.site-header .brand-lockup__word { display: none; }
 	.site-header__signup { display: none; }
-	/* GitHub stays one tap away in the footer and on the About page. */
-	.site-header__github { display: none; }
-	.site-header__actions { gap: 0; }
-	.site-header__link { padding: 0 var(--ui-space-2); }
+	.site-header__login { padding-inline: var(--ui-space-3); }
+	.site-nav__link { padding: 0 var(--ui-space-2); }
+	.site-nav__link.active::after { right: var(--ui-space-2); left: var(--ui-space-2); }
+	.site-prefs .pref-lang__icon { display: none; }
 }
 /* The narrowest phones: About moves to the footer only, so the guide and the way in fit. */
 @media (max-width: 400px) {
-	.site-header__link--about { display: none; }
+	.site-nav__link--about { display: none; }
 }
 
 /* Shared section pieces */
@@ -146,7 +171,7 @@ html[data-theme='dark'] .demo-board__canvas { background: radial-gradient(120% 9
 .demo-board__hint span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .demo-board__hint svg { flex: 0 0 auto; }
 .demo-board__hint .demo-board__count { flex: none; padding: 1px 8px; border-radius: var(--ui-radius-full); background: rgb(0 0 0 / 0.18); font-weight: 600; }
-.demo-board__hint.is-status { background: rgb(255 255 255 / 0.92); color: var(--ui-success-text); }
+.demo-board__hint.is-status { background: color-mix(in srgb, var(--ui-surface) 92%, transparent); color: var(--ui-success-text); box-shadow: 0 0 0 1px var(--ui-border); }
 .demo-board__hint.is-status .demo-board__count { background: var(--ui-success-soft); color: var(--ui-success-soft-text); }
 .demo-board__columns {
 	display: grid;
@@ -335,18 +360,29 @@ body.is-demo-dragging, body.is-demo-dragging * { cursor: grabbing !important; }
 @keyframes missing-page-float { 50% { transform: translateY(-6px) rotate(-1.5deg); } }
 
 /* Footer */
-.public-footer { border-top: 1px solid var(--ui-border); background: var(--ui-surface); }
-.public-footer__inner { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--ui-space-6); max-width: var(--site-width); margin: 0 auto; padding: var(--ui-space-8) var(--site-gutter) var(--ui-space-6); }
-.public-footer__identity { display: flex; flex-direction: column; gap: var(--ui-space-2); max-width: 340px; }
-.public-footer__identity p { margin: 0; color: var(--ui-text-muted); line-height: 1.5; }
-.public-footer__links { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
-.public-footer__links a { display: inline-flex; align-items: center; gap: var(--ui-space-2); min-height: 44px; padding: 0 var(--ui-space-4); border: 1px solid var(--ui-border); border-radius: var(--ui-radius-md); color: var(--ui-text-2); font-weight: 600; text-decoration: none; }
-.public-footer__links a:hover { border-color: var(--ui-border-strong); color: var(--ui-text); }
-.public-footer__links a:focus-visible { outline: none; box-shadow: var(--ui-focus-ring); }
+/* Footer: what KanbanHub is, then links grouped by what you are looking for. */
+.public-footer { border-top: 1px solid var(--ui-border); background: linear-gradient(to bottom, var(--ui-surface), var(--ui-bg)); }
+.public-footer__inner { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.6fr); gap: var(--ui-space-10, 40px); max-width: var(--site-width); margin: 0 auto; padding: var(--ui-space-12, 48px) var(--site-gutter) var(--ui-space-8); }
+.public-footer__identity { display: flex; flex-direction: column; align-items: flex-start; gap: var(--ui-space-3); max-width: 360px; }
+.public-footer__identity p { margin: 0; color: var(--ui-text-2); line-height: 1.55; }
+.public-footer__badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.public-footer__badges li { padding: 3px 10px; border-radius: var(--ui-radius-full); background: var(--ui-accent-soft); color: var(--ui-accent-soft-text); font-size: var(--ui-text-xs); font-weight: 600; }
+.public-footer__cta { margin-top: var(--ui-space-1); }
+.public-footer__columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ui-space-6); }
+.public-footer__column h2 { margin: 0 0 var(--ui-space-3); color: var(--ui-text); font-family: var(--ui-font-body); font-size: var(--ui-text-sm); font-weight: 700; letter-spacing: 0; }
+.public-footer__column ul { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.public-footer__column a { display: inline-block; margin-left: -8px; padding: 7px 8px; line-height: 1.45; border-radius: var(--ui-radius-sm); color: var(--ui-text-2); font-size: var(--ui-text-sm); text-decoration: none; transition: color var(--ui-duration-fast) var(--ui-ease), background var(--ui-duration-fast) var(--ui-ease); }
+.public-footer__column a:hover { color: var(--ui-text); background: var(--ui-surface-2); }
+.public-footer__column a:focus-visible { outline: none; box-shadow: var(--ui-focus-ring); }
+.public-footer__ext { display: inline-block; margin-left: 6px; color: var(--ui-text-muted); vertical-align: -2px; }
 .public-footer__bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--ui-space-2); width: min(calc(100% - 2 * var(--site-gutter)), calc(var(--site-width) - 2 * var(--site-gutter))); margin: 0 auto; padding: var(--ui-space-4) 0 calc(var(--ui-space-6) + env(safe-area-inset-bottom)); border-top: 1px solid var(--ui-border); color: var(--ui-text-muted); font-size: var(--ui-text-sm); }
+@media (max-width: 860px) {
+	.public-footer__inner { grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-8); padding-top: var(--ui-space-10, 40px); }
+}
 @media (max-width: 520px) {
-	.public-footer__links { flex-direction: column; width: 100%; }
-	.public-footer__links a { justify-content: center; }
+	.public-footer__columns { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--ui-space-6); }
+	.public-footer__column a { padding-block: 11px; }
+	.public-footer__bottom { flex-direction: column; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -439,6 +475,4 @@ body.is-demo-dragging, body.is-demo-dragging * { cursor: grabbing !important; }
 	.home-open__actions .ui-btn { flex: 1 1 0; }
 
 	.home-cta { margin-bottom: var(--ui-space-8); padding: var(--ui-space-8) var(--ui-space-4); }
-	.public-footer__links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
-	.public-footer__links a { justify-content: center; padding: 0 var(--ui-space-2); }
 }
