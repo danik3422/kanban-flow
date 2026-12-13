@@ -70,6 +70,8 @@
 	--ui-brand-panel-muted: #c5e4de;
 	--ui-brand-panel-chip: rgba(255, 255, 255, 0.16);
 	/* The tinted "moving card" in the logo, and on the brand panel. */
+	--ui-logo-tile: var(--ui-accent);
+	--ui-logo-glyph: #ffffff;
 	--ui-logo-moving: #99f6e4;
 	--ui-logo-moving-on-brand: #2dd4bf;
 	--ui-check-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
@@ -136,6 +138,10 @@ html[data-theme='dark'] {
 	--ui-brand-panel-text: #e8efec;
 	--ui-brand-panel-muted: #a9c7c1;
 	--ui-brand-panel-chip: rgba(255, 255, 255, 0.1);
+	/* Dark pages: the bright mint tile with dark cards, as in the dark favicon. A teal tile
+	   would sink into the page, and the moving card would vanish into the tile. */
+	--ui-logo-tile: #2dd4bf;
+	--ui-logo-glyph: #04201c;
 	--ui-logo-moving: #0f766e;
 	--ui-logo-moving-on-brand: #2dd4bf;
 	--ui-check-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
