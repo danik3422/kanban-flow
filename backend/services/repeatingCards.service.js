@@ -11,7 +11,7 @@ import { lockColumns } from './columnLock.service.js'
 import { finishedColumnIdsOf } from './finishedColumns.service.js'
 import { exceedsBoardCardLimit, MAX_TASKS_PER_COLUMN } from './limits.service.js'
 import { nextDueKey, todayKeyIn } from './recurrence.service.js'
-import { populatedTask, recordTaskActivity } from './taskEvents.service.js'
+import { boardCard, populatedTask, recordTaskActivity } from './taskEvents.service.js'
 
 // The life of a repeating card: completing it brings the next one of the series,
 // un-completing it right away takes that one back.
@@ -84,7 +84,7 @@ export const startNextInSeries = async (task, boardId, user) => {
 	task.repeatedTo = next._id
 	await recordTaskActivity({ taskId: next._id, boardId, userId: user._id, type: 'created', message: `repeated from “${task.title}”`, toColumn: column.title })
 	const created = await populatedTask(next._id)
-	emitBoardEvent(boardId.toString(), 'task:created', created)
+	emitBoardEvent(boardId.toString(), 'task:created', boardCard(created))
 	return created
 }
 

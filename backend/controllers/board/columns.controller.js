@@ -9,6 +9,7 @@ import Task from '../../models/task.model.js'
 import TaskActivity from '../../models/taskActivity.model.js'
 import TimeEntry from '../../models/timeEntry.model.js'
 import { canManageBoard, ensureBoardAccess } from '../../services/boardAccess.service.js'
+import { boardCard, descriptionText } from '../../services/taskEvents.service.js'
 import { runCardAutomations } from '../../services/automation.service.js'
 import { recordBoardActivity } from '../../services/boardActivity.service.js'
 import { forgetListInRules } from '../../services/boardCleanup.service.js'
@@ -46,10 +47,11 @@ export const getBoardContent = async (req, res) => {
 			runningByTask.set(key, [...(runningByTask.get(key) || []), { user: entry.user, startedAt: entry.startedAt }])
 		}
 		const tasksByColumn = new Map(columns.map((column) => [column._id.toString(), []]))
+		// Descriptions stay behind: a card fetches its own when it opens.
 		for (const task of tasks) {
 			task.commentCount = commentsByTask.get(task._id.toString()) || 0
 			task.runningTimers = runningByTask.get(task._id.toString()) || []
-			tasksByColumn.get(task.column.toString())?.push(task)
+			tasksByColumn.get(task.column.toString())?.push(boardCard(task))
 		}
 
 		return res.status(200).json(columns.map((column) => ({
@@ -59,6 +61,26 @@ export const getBoardContent = async (req, res) => {
 	} catch (error) {
 		console.error('Board content fetch failed:', error)
 		return res.status(500).json({ message: 'Could not load this board' })
+	}
+}
+
+/** The text of every card description on the board, by card id: for searching the board. */
+export const getBoardCardText = async (req, res) => {
+	try {
+		const { board, allowed } = await ensureBoardAccess(req.user._id, req.board)
+		if (!board) return res.status(404).json({ message: 'Board not found' })
+		if (!allowed) return res.status(403).json({ message: 'Access denied' })
+		const columnIds = await Column.find({ board: board._id }).distinct('_id')
+		const tasks = await Task.find({ column: { $in: columnIds }, description: { $nin: [null, ''] } }).select('description').lean()
+		const texts = {}
+		for (const task of tasks) {
+			const text = descriptionText(task.description)
+			if (text) texts[task._id.toString()] = text
+		}
+		return res.status(200).json(texts)
+	} catch (error) {
+		console.error('Board card text fetch failed:', error)
+		return res.status(500).json({ message: 'Could not search this board' })
 	}
 }
 

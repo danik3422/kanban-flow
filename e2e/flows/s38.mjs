@@ -52,7 +52,10 @@ check('the new card lands in the chosen list', await created.isVisible())
 const content = await call('GET', `/board/boards/${board._id}/content`)
 const lists = content.columns || content
 const copy = lists.find((item) => item._id === urgent._id).tasks[0]
-check('it has the description and labels', copy.description === '<p>Шаги воспроизведения</p>' && copy.labels.join() === 'баг')
+// The board carries cards without descriptions; the card brings its own when it opens.
+check('the board shows that it has a description', copy.hasDescription === true && copy.description === undefined)
+const full = await call('GET', `/board/tasks/${copy._id}`)
+check('it has the description and labels', full.description === '<p>Шаги воспроизведения</p>' && copy.labels.join() === 'баг')
 check('its checklist starts over', copy.checklist.map((item) => `${item.text}:${item.completed}`).join() === 'Воспроизвести:false,Исправить:false')
 
 // The composer offers the same picker.

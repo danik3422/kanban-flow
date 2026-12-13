@@ -8,6 +8,7 @@ import { CARD_COLORS, dueTone, formatClock, formatDuration, labelColorKey } from
 import { formatDueDate } from '../../../lib/dueDate'
 import './card.css'
 import { cssUrl } from '../../../lib/runtimeConfig'
+import { hasDescription } from '../model/cardDescription'
 
 /** A live clock for a running timer, ticking only while it is shown. */
 const LiveClock = ({ since, base = 0 }) => {
@@ -78,7 +79,7 @@ const CardTile = ({ task, boardLabels, done, meId, canEdit, isDragSource, isFilt
 			{' '}
 			{watching && <span className='ct-badge ct-icon-badge' title={t('card.badges.watching')}><Eye size={13} aria-label={t('card.badges.watching')} /></span>}
 			{' '}
-			{task.description && task.description.replace(/<[^>]*>/g, '').trim() && (
+			{hasDescription(task) && (
 				<span className='ct-badge ct-icon-badge' title={t('card.badges.description')}><AlignLeft size={13} aria-label={t('card.badges.description')} /></span>
 			)}
 			{' '}

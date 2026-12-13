@@ -2,7 +2,7 @@ import Column from '../models/column.model.js'
 import Task from '../models/task.model.js'
 import { emitBoardEvent } from '../lib/realtime.js'
 import { finishedColumnIdsOf } from './finishedColumns.service.js'
-import { notifyTaskAssignees, populatedTask } from './taskEvents.service.js'
+import { boardCard, notifyTaskAssignees, populatedTask } from './taskEvents.service.js'
 
 // Links between cards on one board: a card can wait for others ("blocked by"). Only that
 // direction is stored (task.blockedBy); "blocks" is the same link read from the other end.
@@ -54,7 +54,7 @@ export const releaseLinksTo = async (taskIds, boardId) => {
 	await Task.updateMany({ _id: { $in: dependents } }, { $pull: { blockedBy: { $in: ids } } })
 	for (const dependentId of dependents) {
 		const task = await populatedTask(dependentId)
-		if (task && !task.archivedAt) emitBoardEvent(boardId.toString(), 'task:updated', task)
+		if (task && !task.archivedAt) emitBoardEvent(boardId.toString(), 'task:updated', boardCard(task))
 	}
 }
 

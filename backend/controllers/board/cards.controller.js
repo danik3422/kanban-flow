@@ -19,9 +19,21 @@ import { lockColumns } from '../../services/columnLock.service.js'
 import { checkBlockers, isFinishedCard, notifyUnblocked, notifyUnblockedByMoves, releaseLinksTo } from '../../services/cardLinks.service.js'
 import { checklistAssigneeIds, copyChecklist, mergeChecklist, newlyAssignedItems, notifyItemAssignees } from '../../services/checklist.service.js'
 import { finishedColumnIdsOf } from '../../services/finishedColumns.service.js'
-import { describeTaskContent, emitTask, emitTaskOrder, notifyListWatchers, notifyTaskAssignees, populatedTask, recordTaskActivity } from '../../services/taskEvents.service.js'
+import { boardCard, describeTaskContent, emitTask, emitTaskOrder, notifyListWatchers, notifyTaskAssignees, populatedTask, recordTaskActivity } from '../../services/taskEvents.service.js'
 
 // Cards: create, change, move, delete, copy and watch.
+
+/** One card in full, with its description: what an open card shows. */
+export const getTask = async (req, res) => {
+	try {
+		const access = await getCardAccess(req.params.id, req.user._id)
+		if (!access) return res.status(404).json({ message: 'Task not found' })
+		return res.status(200).json(await populatedTask(access.task._id))
+	} catch (error) {
+		console.error('Task fetch failed:', error)
+		return res.status(500).json({ message: 'Could not load this card' })
+	}
+}
 
 export const getColumnTasks = async (req, res) => {
 	try {
@@ -232,7 +244,7 @@ export const createTask = async (req, res) => {
 			newTask.position = taskCount
 			await newTask.save({ session })
 		})
-		if (existingId) return res.status(200).json(await populatedTask(existingId))
+		if (existingId) return res.status(200).json(boardCard(await populatedTask(existingId)))
 		const savedTask = await Task.findById(newTask._id)
 			.populate('assignees', 'name email avatar')
 			.lean()
@@ -259,8 +271,9 @@ export const createTask = async (req, res) => {
 			actorId: req.user._id,
 		})
 		await notifyListWatchers({ column, task: savedTask, board, actorId: req.user._id })
-		emitBoardEvent(column.board.toString(), 'task:created', savedTask)
-		res.status(201).json(savedTask)
+		const card = boardCard(savedTask)
+		emitBoardEvent(column.board.toString(), 'task:created', card)
+		res.status(201).json(card)
 		await runCardAutomations({ boardId: column.board, taskId: savedTask._id, events: [{ type: 'created', column: column._id }], actor: req.user })
 		return undefined
 	} catch (error) {
@@ -548,8 +561,9 @@ export const updateTask = async (req, res) => {
 		if (finishedColumnIds && !wasFinished && isFinishedCard(updatedTask, finishedColumnIds)) {
 			await notifyUnblocked({ task: updatedTask, board, actorId: req.user._id })
 		}
-		emitBoardEvent(boardId, 'task:updated', updatedTask)
-		res.status(200).json(nextInSeries ? { ...updatedTask, nextInSeries } : updatedTask)
+		const card = boardCard(updatedTask)
+		emitBoardEvent(boardId, 'task:updated', card)
+		res.status(200).json(nextInSeries ? { ...card, nextInSeries: boardCard(nextInSeries) } : card)
 		// What the change set off on the board's automation rules.
 		const events = [
 			...(moved ? [{ type: 'moved', column: targetColumn._id }] : []),
@@ -677,7 +691,7 @@ export const copyTask = async (req, res) => {
 			await TaskActivity.create([{ task: copy._id, board: board._id, user: req.user._id, type: 'copied', message: task.title }], { session })
 		})
 		emitBoardEvent(board._id.toString(), 'board:content-changed', {})
-		res.status(201).json(await populatedTask(copy._id))
+		res.status(201).json(boardCard(await populatedTask(copy._id)))
 		await runCardAutomations({ boardId: board._id, taskId: copy._id, events: [{ type: 'created', column: targetColumn._id }], actor: req.user })
 		return undefined
 	} catch (error) {
@@ -739,8 +753,9 @@ export const updateChecklistItem = async (req, res) => {
 		if (assignee && assignee !== previousAssignee) {
 			await notifyItemAssignees({ assigned: [{ item, userId: assignee }], task: updated, board, actorId: req.user._id })
 		}
-		emitBoardEvent(board._id.toString(), 'task:updated', updated)
-		res.status(200).json(updated)
+		const card = boardCard(updated)
+		emitBoardEvent(board._id.toString(), 'task:updated', card)
+		res.status(200).json(card)
 		// Ticking the last item counts as finishing the checklist for the board's rules.
 		const allDone = (items) => items.length > 0 && items.every((entry) => entry.completed)
 		if (completed && !allDone(task.checklist) && allDone(updated.checklist)) {

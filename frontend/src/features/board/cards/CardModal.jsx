@@ -12,6 +12,7 @@ import RichTextEditor from './RichTextEditor'
 import CardComments from './CardComments'
 import { describeRepeat } from '../model/recurrence'
 import CardPopover from './CardPopover'
+import useCardDescription from './useCardDescription'
 import { AttachmentPicker, CopyCardPicker, CoverPicker, DatesPicker, LabelsPicker, MembersPicker, MoveCardPicker } from './CardPickers'
 import { AttachmentsSection, ChecklistSection, SectionHead, TimeSection } from './CardSections'
 import SaveTemplatePicker from '../templates/SaveTemplatePicker'
@@ -68,12 +69,17 @@ const TitleField = ({ value, canEdit, onSave }) => {
 	)
 }
 
-/** Description: rendered text; Edit (or a click) opens the editor with Save / Cancel. */
-const DescriptionSection = ({ value, canEdit, onSave }) => {
+/**
+ * Description: rendered text; Edit (or a click) opens the editor with Save / Cancel. While
+ * the card's text loads (or cannot, offline) it says so and cannot be edited.
+ */
+const DescriptionSection = ({ value, status = 'ready', canEdit: mayEdit, onSave }) => {
 	const { t } = useI18n()
 	const [editing, setEditing] = useState(false)
 	const [draft, setDraft] = useState(value || '')
 	const [saving, setSaving] = useState(false)
+	const canEdit = mayEdit && status === 'ready'
+	const shown = status === 'ready' || status === 'stale'
 	const empty = !value || !value.replace(/<[^>]*>/g, '').trim()
 	const open = () => {
 		if (!canEdit) return
@@ -105,6 +111,8 @@ const DescriptionSection = ({ value, canEdit, onSave }) => {
 						<Button variant='ghost' size='sm' onClick={() => setEditing(false)}>{t('card.cancel')}</Button>
 					</div>
 				</div>
+			) : !shown ? (
+				<p className='cm-description-status' aria-live='polite'>{t(`card.description${status === 'loading' ? 'Loading' : status === 'offline' ? 'Offline' : 'Error'}`)}</p>
 			) : empty ? (
 				<button type='button' className='cm-description-empty' onClick={open} disabled={!canEdit}>{t('card.descriptionPlaceholder')}</button>
 			) : (
@@ -164,6 +172,8 @@ const CardModal = ({
 	// The button a panel opens next to (kept as an element, read only when placing it).
 	const [anchor, setAnchor] = useState(null)
 	const moreButton = useRef(null)
+	// The board carries cards without their descriptions: the open card loads its own.
+	const description = useCardDescription(task)
 
 	const column = columns.find((item) => item._id === String(task.column))
 	const lastColumnId = [...columns].sort((a, b) => a.position - b.position).at(-1)?._id
@@ -356,7 +366,16 @@ const CardModal = ({
 				)}
 			</div>
 
-			<DescriptionSection value={task.description} canEdit={canEdit} onSave={(description) => onPatch({ description })} />
+			<DescriptionSection
+				value={description.value}
+				status={description.status}
+				canEdit={canEdit}
+				onSave={async (text) => {
+					const saved = await onPatch({ description: text })
+					if (saved) description.set(text)
+					return saved
+				}}
+			/>
 			{(task.checklist?.length > 0 || addChecklist) && (
 				<ChecklistSection items={task.checklist || []} people={people} canEdit={canEdit} autoAdd={addChecklist} onAutoAddDone={() => setAddChecklist(false)} onChange={(checklist) => onPatch({ checklist })} />
 			)}

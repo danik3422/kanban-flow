@@ -45,6 +45,7 @@ import { activeFilterCount, countCards, EMPTY_FILTER, isFilterActive, matchesCar
 import { cardIndex, isCardBlocked } from '../features/board/model/cardLinks'
 import { boardAdminsOf, boardPeopleOf, isWatching } from '../features/board/model/boardPeople'
 import { lastColumnIdOf, pinnedFirst, reorderColumns } from '../features/board/model/columnOrdering'
+import { cardsVersion } from '../features/board/model/cardDescription'
 import useSavedFilters from '../features/board/header/useSavedFilters'
 import OpenCardModal from '../features/board/cards/OpenCardModal'
 import useBoardLayout from '../features/board/hooks/useBoardLayout'
@@ -58,6 +59,7 @@ import useBoardLiveEvents from '../features/board/hooks/useBoardLiveEvents'
 import useMoveColumn from '../features/board/hooks/useMoveColumn'
 import useBoardFeatures from '../features/board/hooks/useBoardFeatures'
 import useWorkspaceIntents from '../features/board/hooks/useWorkspaceIntents'
+import useBoardCardText from '../features/board/hooks/useBoardCardText'
 import { allLabels } from '../features/board/model/cardDisplay'
 import BoardsOverview from '../features/boards/BoardsOverview'
 import AppSidebar from '../app/shell/AppSidebar'
@@ -218,7 +220,10 @@ const Workspace = () => {
 	const lastColumnId = lastColumnIdOf(columns)
 	const linkIndex = cardIndex(columns)
 	const isFiltering = isFilterActive(cardFilter)
-	const cardPasses = (task, column) => !isFiltering || matchesCardFilter(task, cardFilter, { done: column._id === lastColumnId, blocked: isCardBlocked(task, linkIndex) })
+	// Cards come without descriptions; searching by words fetches their text.
+	const isSearching = Boolean(cardFilter.text.trim())
+	const cardTexts = useBoardCardText(selectedBoardId, isSearching, isSearching ? cardsVersion(columns) : '')
+	const cardPasses = (task, column) => !isFiltering || matchesCardFilter(task, cardFilter, { done: column._id === lastColumnId, blocked: isCardBlocked(task, linkIndex), description: cardTexts?.[task._id] })
 	const cardCounts = countCards(columns, cardPasses)
 
 	// ── Cards ──────────────────────────────────────────────────────────────────

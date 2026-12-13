@@ -67,6 +67,10 @@ A release people will notice also gets an entry in
   and the calendar, and Today suggested it again.
 
 ### Better
+- Boards open faster: they load cards without their descriptions (a third less to download
+  for a board whose cards have a few lines each, more for longer ones). A card loads its
+  description when it opens and keeps it on the device, so a card opened before also opens
+  offline. Searching a board by a word still finds words in descriptions.
 - Escape closes the phone menu on every page, not only on boards.
 - Drop-downs are the app's own list on every device, with full keyboard use, instead of the
   browser's. The table and the planner use them too.

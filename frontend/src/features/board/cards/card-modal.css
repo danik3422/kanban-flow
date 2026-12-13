@@ -61,6 +61,7 @@
 .cm-description:hover { background: var(--ui-surface-2); }
 .cm-description-empty { width: calc(100% - 42px); border: 0; background: var(--ui-surface-2); color: var(--ui-text-muted); font: inherit; text-align: left; cursor: pointer; }
 .cm-description-empty:hover:not(:disabled) { background: var(--ui-surface-3); }
+.cm-description-status { width: calc(100% - 42px); min-height: 56px; margin: 0; padding: 10px 12px; border-radius: var(--ui-radius-md); background: var(--ui-surface-2); color: var(--ui-text-muted); }
 .cm-description-editor { display: flex; flex-direction: column; gap: var(--ui-space-2); }
 
 .cm-progress { display: flex; align-items: center; gap: var(--ui-space-2); }
@@ -198,7 +199,7 @@
 	/* The sheet keeps its height when switching between Details and Comments. */
 	.cm-modal.ui-modal { height: 92dvh; }
 	.cm-modal .ui-modal__body { flex: 1 1 auto; min-height: 0; }
-	.cm-description-empty { width: 100%; }
+	.cm-description-empty, .cm-description-status { width: 100%; }
 	.cm-time__fields { grid-template-columns: 1fr; }
 	.cm-time__top { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ui-space-3) var(--ui-space-4); }
 	.cm-time__top > .cm-timer { grid-column: 1 / -1; justify-content: center; }

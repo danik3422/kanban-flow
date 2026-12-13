@@ -55,6 +55,30 @@ export const notifyListWatchers = async ({ column, task, board, actorId, fromCol
 	})
 }
 
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", nbsp: ' ' }
+
+/** The words of a rich-text description, without markup: what the board's filter searches. */
+export const descriptionText = (html) => String(html || '')
+	.replace(/<(br|\/p|\/li|\/h\d|\/blockquote)[^>]*>/gi, ' ')
+	.replace(/<[^>]*>/g, '')
+	.replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (_, name) => ENTITIES[name])
+	.replace(/\s+/g, ' ')
+	.trim()
+
+const hasText = (html) => Boolean(descriptionText(html))
+
+/**
+ * A card as the board carries it, in board loads, live updates and card responses: without
+ * its description, which the card fetches when it opens (GET /board/tasks/:id), and without
+ * fields only the server uses. `hasDescription` keeps the badge on the card's face.
+ */
+export const boardCard = (task) => {
+	if (!task) return task
+	const plain = typeof task.toObject === 'function' ? task.toObject() : task
+	const { description, __v, clientId, dueReminderSentAt, startReminderSentAt, ...card } = plain
+	return { ...card, hasDescription: hasText(description) }
+}
+
 // A card as the board shows it: with its comment count and who is tracking time.
 export const populatedTask = async (taskId) => {
 	const task = await Task.findById(taskId).populate('assignees', 'name email avatar').lean()
@@ -67,7 +91,7 @@ export const populatedTask = async (taskId) => {
 }
 
 export const emitTask = async (boardId, taskId) => {
-	const task = await populatedTask(taskId)
+	const task = boardCard(await populatedTask(taskId))
 	if (task) emitBoardEvent(boardId.toString(), 'task:updated', task)
 	return task
 }

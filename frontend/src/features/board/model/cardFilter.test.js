@@ -77,6 +77,12 @@ describe('card filter: blocked cards, checklist people, saved filters', () => {
 		assert.deepEqual(normalizeFilter({ text: 'x' }), filter({ text: 'x' }))
 	})
 
+	it('searches the description text the board fetched for cards without one', () => {
+		const filter = { ...EMPTY_FILTER, text: 'invoice' }
+		assert.equal(matchesCardFilter({ title: 'Billing', hasDescription: true }, filter), false)
+		assert.equal(matchesCardFilter({ title: 'Billing', hasDescription: true }, filter, { description: 'Send the invoice' }), true)
+	})
+
 	it('counts all cards and the ones that pass', () => {
 		const columns = [{ _id: 'a', tasks: [{ title: 'x' }, { title: 'y' }] }, { _id: 'b' }, { _id: 'c', tasks: [{ title: 'x' }] }]
 		assert.deepEqual(countCards(columns, (task) => task.title === 'x'), { total: 3, matching: 2 })

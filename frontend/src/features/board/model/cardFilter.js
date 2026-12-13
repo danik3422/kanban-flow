@@ -46,12 +46,14 @@ const dueMatches = (task, due, { done, now }) => {
 
 /**
  * Does this card pass the filter? `done` marks cards in the last list (never overdue);
- * `blocked` says whether the card waits for an open card (see cardLinks.js).
+ * `blocked` says whether the card waits for an open card (see cardLinks.js);
+ * `description` is the text of its description when the board has it (cards on the board
+ * come without it), else whatever description the card carries.
  */
-export const matchesCardFilter = (task, filter, { done = false, blocked = false, now = new Date() } = {}) => {
+export const matchesCardFilter = (task, filter, { done = false, blocked = false, description, now = new Date() } = {}) => {
 	const text = filter.text.trim().toLocaleLowerCase()
 	if (text) {
-		const haystack = [task.title, task.description, ...(task.labels || [])].filter(Boolean).join(' ').toLocaleLowerCase()
+		const haystack = [task.title, description ?? task.description, ...(task.labels || [])].filter(Boolean).join(' ').toLocaleLowerCase()
 		if (!text.split(/\s+/).every((word) => haystack.includes(word))) return false
 	}
 	if (filter.members.length) {

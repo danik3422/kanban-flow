@@ -5,6 +5,7 @@ import {
 	createTask,
 	deleteTask,
 	getColumnTasks,
+	getTask,
 	getFeatures,
 	reorderTasks,
 	toggleWatchTask,
@@ -24,6 +25,7 @@ validateObjectIdParams(router, ['id', 'itemId'])
 router.get('/columns/:id/tasks', verifiedAuthMiddleware, columnMiddleware, getColumnTasks)
 router.post('/columns/:id/task', verifiedAuthMiddleware, columnMiddleware, validateBody(createTaskSchema), createTask)
 router.patch('/boards/:id/tasks/reorder', verifiedAuthMiddleware, boardMiddleware, validateBody(reorderTasksSchema), reorderTasks)
+router.get('/tasks/:id', verifiedAuthMiddleware, getTask)
 router.patch('/tasks/:id', verifiedAuthMiddleware, validateBody(updateTaskSchema), updateTask)
 router.patch('/tasks/:id/checklist/:itemId', verifiedAuthMiddleware, validateBody(checklistItemSchema), updateChecklistItem)
 router.delete('/tasks/:id', verifiedAuthMiddleware, deleteTask)

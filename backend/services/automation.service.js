@@ -14,7 +14,7 @@ import { boardCardLimitMessage, exceedsBoardCardLimit, MAX_TASKS_PER_COLUMN } fr
 import { lockColumns } from './columnLock.service.js'
 import { startNextInSeries, takeBackNextInSeries } from './repeatingCards.service.js'
 import { dayKeyIn, nextRunAfter } from './schedule.service.js'
-import { emitCommentCount, notifyTaskAssignees, populatedTask, recordTaskActivity } from './taskEvents.service.js'
+import { boardCard, emitCommentCount, notifyTaskAssignees, populatedTask, recordTaskActivity } from './taskEvents.service.js'
 
 // Board automation. A card rule answers something that happened to a card ("added to
 // Done") with actions on that card; a scheduled rule acts on the board at set times.
@@ -303,7 +303,7 @@ const runCardRules = async ({ boardId, taskId, events, actor }) => {
 		if (reload) emitBoardEvent(boardId.toString(), 'board:content-changed', { reason: 'automation' })
 		else {
 			const task = await populatedTask(taskId)
-			if (task) emitBoardEvent(boardId.toString(), 'task:updated', task)
+			if (task) emitBoardEvent(boardId.toString(), 'task:updated', boardCard(task))
 		}
 	}
 }
@@ -380,7 +380,7 @@ const runBoardRule = async (rule, now = new Date()) => {
 			})
 			await recordTaskActivity({ taskId: task._id, boardId: board._id, userId: author._id, type: 'automation', message: rule.name || '', fields: ['create_card'], toColumn: target.title })
 			const shown = await populatedTask(task._id)
-			emitBoardEvent(board._id.toString(), 'task:created', shown)
+			emitBoardEvent(board._id.toString(), 'task:created', boardCard(shown))
 			if (assignees.length) await notifyTaskAssignees({ userIds: assignees, task: shown, board, actorId: author._id })
 			created.push(task._id)
 			changed = true

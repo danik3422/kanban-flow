@@ -5,6 +5,7 @@ import {
 	createColumn,
 	deleteColumn,
 	getBoardColumns,
+	getBoardCardText,
 	getBoardContent,
 	moveColumnTasks,
 	reorderColumn,
@@ -31,6 +32,7 @@ const router = express.Router()
 validateObjectIdParams(router)
 
 router.get('/boards/:id/content', verifiedAuthMiddleware, boardMiddleware, getBoardContent)
+router.get('/boards/:id/card-text', verifiedAuthMiddleware, boardMiddleware, getBoardCardText)
 router.get('/boards/:id/columns', verifiedAuthMiddleware, boardMiddleware, getBoardColumns)
 router.post('/boards/:id/columns', verifiedAuthMiddleware, boardMiddleware, validateBody(createColumnSchema), createColumn)
 router.patch('/columns/:id', verifiedAuthMiddleware, columnMiddleware, validateBody(updateColumnSchema), updateColumn)

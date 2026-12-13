@@ -9,6 +9,10 @@ const DB_NAME = 'kanban-cache'
 const STORE = 'responses'
 const OWNER_KEY = 'kanban-cache-owner'
 const MAX_ENTRIES = 300
+// Opened cards (their descriptions) get their own, smaller share, so opening many cards
+// never pushes boards and pages out of the copy kept for offline use.
+const MAX_CARD_ENTRIES = 100
+const isCardEntry = (key) => key.startsWith('/board/tasks/')
 // One huge board should not push everything else out.
 const MAX_ENTRY_BYTES = 3 * 1024 * 1024
 
@@ -95,9 +99,14 @@ export const writeCache = (key, data) => {
 	memory.delete(key)
 	memory.set(key, entry)
 	withStore('readwrite', (store) => store.put(entry, `${owner}|${key}`))
-	if (memory.size > MAX_ENTRIES) {
-		const oldest = [...memory.values()].sort((a, b) => a.savedAt - b.savedAt).slice(0, memory.size - MAX_ENTRIES)
-		for (const stale of oldest) {
+	const evict = (entries, limit) => entries.sort((a, b) => a.savedAt - b.savedAt).slice(0, Math.max(0, entries.length - limit))
+	const cards = [...memory.values()].filter((item) => isCardEntry(item.key))
+	const stales = [
+		...evict(cards, MAX_CARD_ENTRIES),
+		...(memory.size > MAX_ENTRIES ? evict([...memory.values()], MAX_ENTRIES) : []),
+	]
+	if (stales.length) {
+		for (const stale of stales) {
 			memory.delete(stale.key)
 			withStore('readwrite', (store) => store.delete(`${owner}|${stale.key}`))
 		}

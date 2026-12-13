@@ -9,6 +9,8 @@ import { addTask, removeTask, replaceTask } from '../model/boardColumns'
 import { isSamePlace, moveCardInColumns } from '../model/cardOrdering'
 import { NO_DATE } from '../planner/plannerModel'
 import { saveCardTemplate } from '../templates/cardTemplatesApi'
+import { withoutDescription } from '../model/cardDescription'
+import { isLocalCard } from '../cards/useCardDescription'
 
 /**
  * What can be done to the board's cards and labels: add, change, move, copy, archive and
@@ -120,7 +122,9 @@ const useCardActions = ({ board, columns, setColumns, columnSortBy, setColumnSor
 
 	/** Save card fields: shown at once, rolled back if the server says no. `local` skips the server. */
 	const patchTask = async (task, fields, { local = false } = {}) => {
-		const optimistic = { ...fields }
+		// The board keeps whether a card has a description, not the text (the open card keeps
+		// that); a card the server does not know yet keeps its text on the board.
+		const optimistic = isLocalCard(task) ? { ...fields } : withoutDescription(fields)
 		if (fields.assignees) optimistic.assignees = fields.assignees.map((id) => people.find((person) => String(person._id) === String(id)) || { _id: id })
 		if ('completed' in fields) optimistic.completedAt = fields.completed ? new Date().toISOString() : null
 		setColumns((current) => replaceTask(current, { ...task, ...optimistic }))
