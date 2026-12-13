@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { clock, dayRange, dueRows, durationParts, FOCUS_LIMIT, partOfDay, planRows, progressOf, rowKey, suggestions, togglePlan } from './focusModel.js'
+import { clock, dayRange, dueRows, durationParts, FOCUS_LIMIT, goalShare, liveSeconds, movePick, nextDayKey, openPicks, partOfDay, planRows, progressOf, rowKey, suggestions, togglePlan, weekRange } from './focusModel.js'
 
 const TODAY = '2026-12-13'
 const card = (id, fields = {}) => ({ _id: id, kind: 'card', title: id, isDone: false, priority: 'none', dueDate: null, ...fields })
@@ -69,5 +69,52 @@ describe('today\'s focus', () => {
 		assert.deepEqual(durationParts(3900), { hours: 1, minutes: 5 })
 		assert.equal(clock(65), '1:05')
 		assert.equal(clock(3725), '1:02:05')
+	})
+})
+
+describe('focus extras', () => {
+	it('names tomorrow across a month end', () => {
+		assert.equal(nextDayKey(new Date(2026, 11, 31, 20)), '2027-01-01')
+	})
+
+	it('gives seven days with eight bounds', () => {
+		const { days, bounds } = weekRange(new Date(2026, 11, 13, 15))
+		assert.deepEqual(days.split(','), ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13'])
+		const moments = bounds.split(',').map((value) => new Date(value))
+		assert.equal(moments.length, 8)
+		assert.equal(moments[0].getDate(), 7)
+		assert.equal(moments[7].getDate(), 14)
+	})
+
+	it('moves a pick and ignores moves out of range', () => {
+		const plan = [{ task: 'a' }, { task: 'b' }, { task: 'c' }]
+		assert.deepEqual(movePick(plan, 0, 2).map((entry) => entry.task), ['b', 'c', 'a'])
+		assert.deepEqual(movePick(plan, 2, 0).map((entry) => entry.task), ['c', 'a', 'b'])
+		assert.equal(movePick(plan, 0, 3), plan)
+		assert.equal(movePick(plan, 1, 1), plan)
+	})
+
+	it('adds only today’s part of a running timer', () => {
+		const dayStart = new Date(2026, 11, 13).toISOString()
+		const now = new Date(2026, 11, 13, 0, 30).getTime()
+		assert.equal(liveSeconds(600, null, dayStart, now), 600)
+		assert.equal(liveSeconds(600, { startedAt: new Date(2026, 11, 12, 23, 0).toISOString() }, dayStart, now), 600 + 1800)
+		assert.equal(liveSeconds(0, { startedAt: new Date(2026, 11, 13, 0, 20).toISOString() }, dayStart, now), 600)
+	})
+
+	it('measures the goal and caps it at full', () => {
+		assert.equal(goalShare(3600, 0), 0)
+		assert.equal(goalShare(3600, 120), 0.5)
+		assert.equal(goalShare(9000, 120), 1)
+	})
+
+	it('carries only open picks that still exist', () => {
+		const rows = [
+			{ kind: 'card', _id: 'a', isDone: false },
+			{ kind: 'card', _id: 'b', isDone: true },
+			{ kind: 'item', taskId: 'a', itemId: 'i', isDone: false },
+		]
+		const plan = [{ task: 'a', item: null }, { task: 'b', item: null }, { task: 'a', item: 'i' }, { task: 'gone', item: null }]
+		assert.deepEqual(openPicks(plan, rows), [{ task: 'a', item: null }, { task: 'a', item: 'i' }])
 	})
 })

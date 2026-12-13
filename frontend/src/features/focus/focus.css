@@ -122,6 +122,51 @@
 .fx-done__item:hover { background: var(--ui-surface-2); color: var(--ui-text); }
 .fx-done__item:focus-visible { outline: none; box-shadow: var(--ui-focus-ring); }
 
+/* The time goal: a quiet chip under the greeting that opens the goal menu. */
+.fx-goal { display: inline-flex; align-self: flex-start; align-items: center; gap: 6px; margin-top: var(--ui-space-2); height: 30px; padding: 0 12px; border: 1px dashed var(--ui-border-strong); border-radius: var(--ui-radius-full); background: transparent; color: var(--ui-text-2); font: inherit; font-size: var(--ui-text-xs); font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; transition: background var(--ui-duration-fast) var(--ui-ease), border-color var(--ui-duration-fast) var(--ui-ease), color var(--ui-duration-fast) var(--ui-ease); }
+.fx-goal:hover { border-color: var(--ui-accent); color: var(--ui-link); }
+.fx-goal:focus-visible { outline: none; box-shadow: var(--ui-focus-ring); }
+.fx-goal.is-set { border-style: solid; border-color: color-mix(in srgb, var(--ui-info, #0ea5e9) 45%, var(--ui-border)); background: color-mix(in srgb, var(--ui-info, #0ea5e9) 8%, var(--ui-surface)); color: var(--ui-text); }
+.fx-goal.is-set svg { color: var(--ui-info, #0ea5e9); }
+.fx-goal.is-met { border-color: color-mix(in srgb, var(--ui-success, #16a34a) 45%, var(--ui-border)); background: var(--ui-success-soft); color: var(--ui-success-soft-text); }
+.fx-goal.is-met svg { color: inherit; }
+
+/* With a goal the ring has an inner circle for time. */
+.fx-ring__time.fx-ring__fill { stroke: var(--ui-info, #0ea5e9); }
+.fx-ring.is-goal-met .fx-ring__time.fx-ring__fill { stroke: var(--ui-success, #16a34a); }
+.fx-ring.has-goal .fx-ring__text strong { font-size: var(--ui-text-md); }
+.fx-ring.has-goal .fx-ring__text { font-size: var(--ui-text-xs); padding-top: 33px; }
+
+.fx-card__tag { margin-right: auto; padding: 2px 8px; border-radius: var(--ui-radius-full); background: var(--ui-accent-soft); color: var(--ui-accent-soft-text); font-size: var(--ui-text-xs); font-weight: 600; white-space: nowrap; }
+
+/* Reordering the plan: a handle at the row's start; the row being moved lifts. */
+.fx-row__handle { display: grid; flex: 0 0 auto; place-items: center; width: 22px; height: 36px; margin-right: -6px; border: 0; border-radius: var(--ui-radius-sm); background: none; color: var(--ui-text-muted); cursor: grab; opacity: 0.45; touch-action: none; transition: opacity var(--ui-duration-fast) var(--ui-ease), color var(--ui-duration-fast) var(--ui-ease); }
+.fx-row:hover .fx-row__handle, .fx-row__handle:focus-visible { opacity: 1; }
+.fx-row__handle:hover { color: var(--ui-text); }
+.fx-row__handle:focus-visible { outline: none; box-shadow: var(--ui-focus-ring); }
+.fx-list.is-sorting { cursor: grabbing; user-select: none; }
+.fx-list.is-sorting .fx-row__handle { cursor: grabbing; }
+.fx-row.is-dragging { position: relative; z-index: 1; background: var(--ui-surface); box-shadow: var(--ui-shadow-md, 0 6px 18px rgb(0 0 0 / 0.12)), 0 0 0 1px color-mix(in srgb, var(--ui-accent) 50%, transparent); }
+.fx-row.is-dragging .fx-row__handle { opacity: 1; color: var(--ui-link); }
+
+/* Evening: carry what is still open over to tomorrow. */
+.fx-carry { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ui-space-2) var(--ui-space-3); margin-top: var(--ui-space-3); padding: 10px 12px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-md); background: var(--ui-surface-2); }
+.fx-carry__text { color: var(--ui-text-2); font-size: var(--ui-text-sm); }
+.fx-carry.is-carried { justify-content: flex-start; border-color: color-mix(in srgb, var(--ui-accent) 35%, var(--ui-border)); background: var(--ui-accent-soft); color: var(--ui-accent-soft-text); font-size: var(--ui-text-sm); font-weight: 600; }
+.fx-carry.is-carried > span { flex: 1 1 auto; }
+
+/* The week: seven bars for time, the number of cards done above each. */
+.fx-week__days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.fx-week__day { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.fx-week__done { height: 16px; color: var(--ui-text-2); font-size: var(--ui-text-xs); font-weight: 700; font-variant-numeric: tabular-nums; }
+.fx-week__track { display: flex; align-items: flex-end; width: 100%; max-width: 28px; height: 72px; border-radius: 6px; background: var(--ui-surface-2); overflow: hidden; }
+.fx-week__bar { width: 100%; border-radius: 6px; background: color-mix(in srgb, var(--ui-info, #0ea5e9) 55%, var(--ui-surface)); transition: height 500ms var(--ui-ease-out); }
+.fx-week__day.is-today .fx-week__bar { background: var(--ui-info, #0ea5e9); }
+.fx-week__label { color: var(--ui-text-muted); font-size: var(--ui-text-xs); text-transform: capitalize; }
+.fx-week__day.is-today .fx-week__label { color: var(--ui-text); font-weight: 700; }
+.fx-week__note { display: flex; align-items: flex-start; gap: 6px; margin: var(--ui-space-3) 0 0; color: var(--ui-text-muted); font-size: var(--ui-text-xs); line-height: 1.45; }
+.fx-week__note svg { flex: 0 0 auto; margin-top: 2px; }
+
 @media (max-width: 960px) {
 	.fx-layout { grid-template-columns: minmax(0, 1fr); }
 	.fx-side { position: static; }
@@ -134,19 +179,22 @@
 	.fx-card { padding: var(--ui-space-3) var(--ui-space-2) var(--ui-space-2); }
 	.fx-card__head { padding: 0 var(--ui-space-2); }
 	/* Phones: tick and title on top, badges and the timer under the title. */
-	.fx-row--plan { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-areas: 'check main main' '. badges actions'; align-items: center; column-gap: 4px; padding: 4px 4px 8px 0; }
+	.fx-row--plan { display: grid; grid-template-columns: 22px 44px minmax(0, 1fr) auto; grid-template-areas: 'handle check main main' '. . badges actions'; align-items: center; column-gap: 4px; padding: 4px 4px 8px 0; }
+	.fx-row--plan .fx-row__handle { grid-area: handle; width: 22px; height: 44px; margin: 0; opacity: 0.7; }
+	.fx-row--plan:not(:has(.fx-row__handle)) { grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-areas: 'check main main' '. badges actions'; }
 	.fx-row--plan .fx-row__check { grid-area: check; }
 	.fx-row--plan .fx-row__main { grid-area: main; padding-block: 8px 2px; }
 	.fx-row--plan .fx-row__badges { grid-area: badges; flex-wrap: wrap; min-width: 0; padding-left: 4px; }
 	.fx-row--plan .fx-row__actions { grid-area: actions; }
 	.fx-row--plan .fx-row__title { white-space: normal; }
 	/* A done row has no badges or timer: one line, with its remove button beside the title. */
-	.fx-row--plan.is-done { grid-template-areas: 'check main actions'; padding-bottom: 4px; }
+	.fx-row--plan.is-done { grid-template-areas: 'handle check main actions'; padding-bottom: 4px; }
+	.fx-row--plan.is-done:not(:has(.fx-row__handle)) { grid-template-areas: 'check main actions'; }
 	.fx-row--plan.is-done .fx-row__badges { display: none; }
 	.fx-row__check { width: 44px; height: 44px; }
 	.fx-timer { height: 36px; }
 	.fx-row--suggestion .fx-row__badges { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-	.fx-ring__fill { transition: none; }
+	.fx-ring__fill, .fx-week__bar { transition: none; }
 }

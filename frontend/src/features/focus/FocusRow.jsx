@@ -1,4 +1,4 @@
-import { Check, ListChecks, Lock, Pause, Play, Plus, X } from 'lucide-react'
+import { Check, GripVertical, ListChecks, Lock, Pause, Play, Plus, X } from 'lucide-react'
 import { useI18n } from '../../i18n'
 import { getDueDateKey, getLocalDateKey } from '../../lib/dueDate'
 import { Badge, IconButton } from '../../ui'
@@ -8,9 +8,10 @@ import { clock } from './focusModel'
 
 /**
  * One thing on today's list. In the plan: tick it, run its card's timer, take it out.
- * As a suggestion: add it to the plan. Both open the card on its board.
+ * As a suggestion: add it to the plan. Both open the card on its board. A plan row
+ * can also be moved: drag its handle, or focus the handle and use the up and down arrows.
  */
-const FocusRow = ({ row, mode, actions, timer, onAdd, onRemove, addDisabled }) => {
+const FocusRow = ({ row, mode, actions, timer, onAdd, onRemove, addDisabled, reorder, dragging }) => {
 	const { t, language } = useI18n()
 	const done = Boolean(row.isDone)
 	const isItem = row.kind === 'item'
@@ -23,7 +24,25 @@ const FocusRow = ({ row, mode, actions, timer, onAdd, onRemove, addDisabled }) =
 	const canToggle = actions.canToggle(row)
 
 	return (
-		<li className={cx('fx-row', `fx-row--${mode}`, done && 'is-done', running && 'is-running')}>
+		<li className={cx('fx-row', `fx-row--${mode}`, done && 'is-done', running && 'is-running', dragging && 'is-dragging')}>
+			{reorder && (
+				<button
+					type='button'
+					className='fx-row__handle'
+					aria-label={t('focus.reorder', { task: row.title, position: reorder.index + 1, total: reorder.count })}
+					aria-keyshortcuts='ArrowUp ArrowDown'
+					onKeyDown={(event) => {
+						const step = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0
+						if (!step) return
+						event.preventDefault()
+						reorder.onMove(reorder.index, reorder.index + step)
+					}}
+					{...reorder.dragProps}
+					data-i18n-ignore
+				>
+					<GripVertical size={16} aria-hidden='true' />
+				</button>
+			)}
 			{mode === 'plan' && (
 				<button
 					type='button'

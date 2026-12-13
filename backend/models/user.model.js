@@ -1,5 +1,18 @@
 import mongoose from 'mongoose'
 
+const focusPlanSchema = new mongoose.Schema({
+	day: { type: String, default: '' },
+	items: {
+		type: [new mongoose.Schema({
+			task: { type: mongoose.Schema.Types.ObjectId, ref: 'Task', required: true },
+			item: { type: mongoose.Schema.Types.ObjectId, default: null },
+		}, { _id: false })],
+		default: [],
+	},
+	// Set when the plan came over from the evening before.
+	carried: { type: Boolean, default: false },
+}, { _id: false })
+
 const userSchema = new mongoose.Schema(
 	{
 		email: { type: String, required: true, unique: true },
@@ -69,19 +82,11 @@ const userSchema = new mongoose.Schema(
 		// Set when the person deleted their account; the record keeps nothing personal after that.
 		deletedAt: { type: Date, default: null },
 		// Today's focus: up to five cards or checklist items picked for one local day.
-		focusPlan: {
-			type: new mongoose.Schema({
-				day: { type: String, default: '' },
-				items: {
-					type: [new mongoose.Schema({
-						task: { type: mongoose.Schema.Types.ObjectId, ref: 'Task', required: true },
-						item: { type: mongoose.Schema.Types.ObjectId, default: null },
-					}, { _id: false })],
-					default: [],
-				},
-			}, { _id: false }),
-			default: () => ({ day: '', items: [] }),
-		},
+		focusPlan: { type: focusPlanSchema, default: () => ({ day: '', items: [] }) },
+		// What was carried over from an evening to the next day; becomes that day's plan.
+		focusNext: { type: focusPlanSchema, default: () => ({ day: '', items: [] }) },
+		// How much tracked time a day aims for; 0 means no goal.
+		focusGoalMinutes: { type: Number, default: 0, min: 0, max: 720 },
 	},
 	{ timestamps: true }
 )

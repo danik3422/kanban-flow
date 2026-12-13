@@ -76,3 +76,48 @@ export const clock = (seconds) => {
 	const rest = String(total % 60).padStart(2, '0')
 	return hours ? `${hours}:${String(minutes).padStart(2, '0')}:${rest}` : `${minutes}:${rest}`
 }
+
+/** The local day after the given one, as a key. */
+export const nextDayKey = (now = new Date()) => getLocalDateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1))
+
+/**
+ * The last `count` local days up to today, for the week view: their keys and the
+ * moments they start, plus the end of today (one more bound than days).
+ */
+export const weekRange = (now = new Date(), count = 7) => {
+	const days = []
+	const bounds = []
+	for (let offset = count - 1; offset >= 0; offset -= 1) {
+		const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset)
+		days.push(getLocalDateKey(start))
+		bounds.push(start.toISOString())
+	}
+	bounds.push(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).toISOString())
+	return { days: days.join(','), bounds: bounds.join(',') }
+}
+
+/** The plan with one pick moved from one place to another. */
+export const movePick = (plan, from, to) => {
+	if (from === to || from < 0 || to < 0 || from >= plan.length || to >= plan.length) return plan
+	const next = [...plan]
+	const [moved] = next.splice(from, 1)
+	next.splice(to, 0, moved)
+	return next
+}
+
+/** Seconds tracked today so far: the finished time plus the running timer's part of today. */
+export const liveSeconds = (finished, running, dayStart, now = Date.now()) => {
+	if (!running) return finished
+	const start = Math.max(new Date(running.startedAt).getTime(), new Date(dayStart).getTime())
+	return finished + Math.max(0, Math.floor((now - start) / 1000))
+}
+
+/** How far the day is towards its time goal, from 0 to 1; 0 when there is no goal. */
+export const goalShare = (seconds, goalMinutes) => (goalMinutes > 0 ? Math.min(1, seconds / (goalMinutes * 60)) : 0)
+
+/** The plan's open picks, to carry over to tomorrow. */
+export const openPicks = (plan, rows) => {
+	const done = new Set(rows.filter((row) => row.isDone).map(rowKey))
+	const known = new Set(rows.map(rowKey))
+	return plan.filter((entry) => known.has(entryKey(entry)) && !done.has(entryKey(entry)))
+}

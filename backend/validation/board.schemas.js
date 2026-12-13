@@ -192,3 +192,8 @@ export const focusPlanSchema = z.object({
 	day: dayKey,
 	items: z.array(z.object({ task: objectId, item: objectId.nullable().default(null) })).max(FOCUS_PLAN_LIMIT, 'Pick up to five things for today'),
 })
+
+// A daily goal for tracked time, in minutes; 0 turns it off.
+export const focusGoalSchema = z.object({
+	minutes: z.number().int().min(0).max(720),
+})

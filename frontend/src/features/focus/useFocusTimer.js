@@ -46,7 +46,7 @@ const useFocusTimer = ({ running, onChange }) => {
 		}
 	}
 
-	return { isRunning, elapsed, toggle, busy }
+	return { isRunning, elapsed, toggle, busy, now }
 }
 
 export default useFocusTimer

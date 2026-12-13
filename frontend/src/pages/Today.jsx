@@ -1,13 +1,16 @@
-import { CalendarCheck, Clock3, Hourglass, Link2, PartyPopper, Sparkles, Target } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { ArrowRight, CalendarCheck, Clock3, Hourglass, Link2, PartyPopper, Sparkles, Target, Timer, Undo2 } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import AppSidebar from '../app/shell/AppSidebar'
 import AppTopbar from '../app/shell/AppTopbar'
 import useWorkspaceNavigation from '../app/shell/useWorkspaceNavigation'
 import FocusRow from '../features/focus/FocusRow'
-import { durationParts, FOCUS_LIMIT, partOfDay, planRows, progressOf, rowKey, suggestions, togglePlan } from '../features/focus/focusModel'
+import FocusWeek from '../features/focus/FocusWeek'
+import { durationParts, FOCUS_LIMIT, goalShare, liveSeconds, movePick, nextDayKey, openPicks, partOfDay, planRows, progressOf, rowKey, suggestions, togglePlan } from '../features/focus/focusModel'
 import useFocusDay from '../features/focus/useFocusDay'
 import useFocusTimer from '../features/focus/useFocusTimer'
+import useFocusWeek from '../features/focus/useFocusWeek'
+import usePlanDrag from '../features/focus/usePlanDrag'
 import '../features/focus/focus.css'
 import '../features/my-tasks/my-tasks.css'
 import { myTaskRows } from '../features/my-tasks/myTaskRows'
@@ -17,21 +20,30 @@ import { errorText, intlLocale } from '../i18n/translate'
 import { axiosInstance } from '../lib/axios'
 import { fetchBoardsWithCache } from '../lib/boardsCache'
 import { useAuthStore } from '../store/useAuthStore'
-import { Alert, Button, EmptyState, Skeleton } from '../ui'
+import { Alert, Button, EmptyState, Menu, Skeleton } from '../ui'
 import { cx } from '../ui/utils'
 
 const firstName = (name = '') => name.trim().split(/\s+/)[0] || ''
 
-/** A ring that fills as the day's plan gets done. */
-const ProgressRing = ({ done, total, label }) => {
-	const share = total ? done / total : 0
-	const radius = 26
+/** One circle of the ring, filled to `share` (0 to 1). */
+const Arc = ({ radius, share, className }) => {
 	const length = 2 * Math.PI * radius
 	return (
-		<div className={cx('fx-ring', total > 0 && done === total && 'is-complete')} role='img' aria-label={label}>
+		<>
+			<circle className={cx('fx-ring__track', className)} cx='32' cy='32' r={radius} />
+			<circle className={cx('fx-ring__fill', className)} cx='32' cy='32' r={radius} strokeDasharray={length} strokeDashoffset={length * (1 - share)} />
+		</>
+	)
+}
+
+/** A ring that fills as the day's plan gets done; with a time goal, an inner ring for the time. */
+const ProgressRing = ({ done, total, label, timeShare }) => {
+	const share = total ? done / total : 0
+	return (
+		<div className={cx('fx-ring', total > 0 && done === total && 'is-complete', timeShare !== null && 'has-goal', timeShare >= 1 && 'is-goal-met')} role='img' aria-label={label}>
 			<svg viewBox='0 0 64 64' aria-hidden='true'>
-				<circle className='fx-ring__track' cx='32' cy='32' r={radius} />
-				<circle className='fx-ring__fill' cx='32' cy='32' r={radius} strokeDasharray={length} strokeDashoffset={length * (1 - share)} />
+				<Arc radius={28} share={share} />
+				{timeShare !== null && <Arc radius={20} share={timeShare} className='fx-ring__time' />}
 			</svg>
 			<span className='fx-ring__text' aria-hidden='true'><strong>{done}</strong>/{total}</span>
 		</div>
@@ -66,7 +78,9 @@ const Today = () => {
 	const [tasksLoaded, setTasksLoaded] = useState(false)
 	const [tasksError, setTasksError] = useState('')
 	const { isSidebarOpen, setIsSidebarOpen, isSidebarCollapsed, setIsSidebarCollapsed } = useWorkspaceNavigation()
-	const { range, focus, error: focusError, reload, savePlan } = useFocusDay()
+	const { range, focus, error: focusError, reload, savePlan, carry, setGoal } = useFocusDay()
+	const planListRef = useRef(null)
+	const [announcement, setAnnouncement] = useState('')
 
 	const loadTasks = () => axiosInstance.get('/board/my-tasks')
 		.then(({ data }) => { setTasks(Array.isArray(data) ? data : []); setTasksError('') })
@@ -83,7 +97,16 @@ const Today = () => {
 
 	const rows = useMemo(() => myTaskRows(tasks), [tasks])
 	const plan = useMemo(() => focus?.plan || [], [focus?.plan])
-	const picked = useMemo(() => planRows(plan, rows), [plan, rows])
+	const movePlan = (from, to) => {
+		const next = movePick(plan, from, to)
+		if (next === plan) return
+		const moved = planRows([next[to]], rows)[0]
+		if (moved) setAnnouncement(t('focus.moved', { task: moved.title, position: to + 1, total: next.length }))
+		savePlan(next)
+	}
+	const { drag, handleProps } = usePlanDrag({ listRef: planListRef, onMove: movePlan })
+	const shownPlan = drag ? movePick(plan, drag.from, drag.to) : plan
+	const picked = useMemo(() => planRows(shownPlan, rows), [shownPlan, rows])
 	const suggested = useMemo(() => suggestions(rows, plan, range.day), [rows, plan, range.day])
 	const progress = progressOf(picked)
 	const full = plan.length >= FOCUS_LIMIT
@@ -99,9 +122,26 @@ const Today = () => {
 		important: suggested.filter((row) => !row.dueDate),
 	}
 	const blockedRows = rows.filter((row) => row.kind === 'card' && !row.isDone && focus?.blockers?.[row._id])
-	const time = durationParts(focus?.summary?.seconds || 0)
-	const timeText = time.hours ? t('focus.hoursMinutes', time) : t('focus.minutes', { minutes: time.minutes })
+	const formatTime = (seconds) => {
+		const parts = durationParts(seconds)
+		return parts.hours ? t('focus.hoursMinutes', parts) : t('focus.minutes', { minutes: parts.minutes })
+	}
+	const seconds = liveSeconds(focus?.summary?.seconds || 0, focus?.summary?.running, range.from, timer.now)
+	const timeText = formatTime(seconds)
 	const doneToday = focus?.summary?.done || []
+	const goalMinutes = focus?.goalMinutes || 0
+	const goalText = t('focus.goal.hours', { count: goalMinutes / 60 })
+	const timeShare = goalMinutes ? goalShare(seconds, goalMinutes) : null
+	const ringLabel = [
+		t('focus.progress', { done: progress.done, total: picked.length }),
+		goalMinutes && t('focus.goal.ring', { done: timeText, goal: goalText }),
+	].filter(Boolean).join('. ')
+	const week = useFocusWeek({ day: range.day, version: `${focus?.summary?.seconds}:${doneToday.length}:${focus?.summary?.running?.startedAt || ''}` })
+
+	// Evening: what is still open on the plan can move to tomorrow in one go.
+	const tomorrow = nextDayKey()
+	const openOnPlan = openPicks(plan, rows)
+	const carriedCount = focus?.next?.day === tomorrow ? focus.next.items.length : 0
 
 	const toggle = (row) => savePlan(togglePlan(plan, row))
 	const openLinked = (item) => item.board?._id && navigate(`/workspaces/${item.board._id}`, { state: { notificationTaskId: item._id } })
@@ -140,8 +180,26 @@ const Today = () => {
 									? (progress.done === progress.total ? t('focus.leadDone') : t('focus.leadProgress', { count: progress.total - progress.done }))
 									: t('focus.leadEmpty')}
 							</p>
+							<Menu
+								label={t('focus.goal.menu')}
+								align='start'
+								items={[0, 60, 120, 180, 240, 300, 360, 480].map((minutes) => ({
+									label: minutes ? t('focus.goal.hours', { count: minutes / 60 }) : t('focus.goal.off'),
+									checked: goalMinutes === minutes,
+									mark: 'end',
+									onSelect: () => setGoal(minutes),
+								}))}
+								trigger={(props) => (
+									<button type='button' className={cx('fx-goal', goalMinutes && 'is-set', timeShare >= 1 && 'is-met')} {...props}>
+										<Timer size={14} aria-hidden='true' />
+										{goalMinutes
+											? (timeShare >= 1 ? t('focus.goal.reached', { goal: goalText }) : t('focus.goal.progress', { done: timeText, goal: goalText }))
+											: t('focus.goal.set')}
+									</button>
+								)}
+							/>
 						</div>
-						<ProgressRing done={progress.done} total={picked.length} label={t('focus.progress', { done: progress.done, total: picked.length })} />
+						<ProgressRing done={progress.done} total={picked.length} label={ringLabel} timeShare={timeShare} />
 					</header>
 
 					{(focusError || tasksError) && (
@@ -156,6 +214,7 @@ const Today = () => {
 							<section className='fx-card fx-plan' aria-labelledby='fx-plan-title'>
 								<div className='fx-card__head'>
 									<h2 id='fx-plan-title' className='fx-card__title'><Target size={18} aria-hidden='true' />{t('focus.planTitle')}</h2>
+									{focus?.carried && <span className='fx-card__tag'>{t('focus.carriedIn')}</span>}
 									<span className='fx-slots' aria-label={t('focus.slots', { count: plan.length, limit: FOCUS_LIMIT })}>
 										{Array.from({ length: FOCUS_LIMIT }, (_, index) => <span key={index} className={cx(index < plan.length && 'is-used', index < progress.done && 'is-done')} />)}
 									</span>
@@ -163,8 +222,19 @@ const Today = () => {
 								{loading ? (
 									<div className='fx-skeleton'><Skeleton height={52} /><Skeleton height={52} /></div>
 								) : picked.length ? (
-									<ul className='fx-list'>
-										{picked.map((row) => <FocusRow key={rowKey(row)} row={row} mode='plan' actions={actions} timer={timer} onRemove={toggle} />)}
+									<ul className={cx('fx-list', drag && 'is-sorting')} ref={planListRef}>
+										{picked.map((row, index) => (
+											<FocusRow
+												key={rowKey(row)}
+												row={row}
+												mode='plan'
+												actions={actions}
+												timer={timer}
+												onRemove={toggle}
+												dragging={drag && index === drag.to}
+												reorder={picked.length > 1 ? { index, count: picked.length, onMove: movePlan, dragProps: handleProps(index) } : null}
+											/>
+										))}
 									</ul>
 								) : (
 									<div className='fx-empty'>
@@ -176,6 +246,19 @@ const Today = () => {
 								{picked.length > 0 && progress.done === progress.total && (
 									<p className='fx-celebrate'><PartyPopper size={16} aria-hidden='true' />{t('focus.allDone')}</p>
 								)}
+								{!loading && evening && (carriedCount > 0 ? (
+									<div className='fx-carry is-carried' role='status'>
+										<ArrowRight size={16} aria-hidden='true' />
+										<span>{t('focus.carried', { count: carriedCount })}</span>
+										<Button size='sm' variant='ghost' icon={Undo2} onClick={() => carry(tomorrow, [])}>{t('focus.carryUndo')}</Button>
+									</div>
+								) : openOnPlan.length > 0 && (
+									<div className='fx-carry'>
+										<span className='fx-carry__text'>{t('focus.carryHint')}</span>
+										<Button size='sm' variant='secondary' icon={ArrowRight} onClick={() => carry(tomorrow, openOnPlan)}>{t('focus.carry', { count: openOnPlan.length })}</Button>
+									</div>
+								))}
+								<p className='ui-visually-hidden' aria-live='polite'>{announcement}</p>
 							</section>
 
 							<section className='fx-card' aria-labelledby='fx-suggest-title'>
@@ -206,6 +289,7 @@ const Today = () => {
 									</ul>
 								) : <p className='fx-panel__empty'>{evening ? t('focus.eveningEmpty') : t('focus.summaryEmpty')}</p>}
 							</section>
+							{week?.length > 0 && <FocusWeek days={week} todayKey={range.day} todaySeconds={seconds} />}
 							<LinkCard
 								icon={Hourglass}
 								tone='accent'
