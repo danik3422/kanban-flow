@@ -26,6 +26,16 @@ const useWorkspaceNavigation = () => {
 		}
 	}, [isSidebarCollapsed])
 
+	// Escape closes the phone drawer.
+	useEffect(() => {
+		if (!isSidebarOpen) return undefined
+		const handleKeyDown = (event) => {
+			if (event.key === 'Escape') setIsSidebarOpen(false)
+		}
+		document.addEventListener('keydown', handleKeyDown)
+		return () => document.removeEventListener('keydown', handleKeyDown)
+	}, [isSidebarOpen])
+
 	return {
 		isSidebarOpen,
 		setIsSidebarOpen,

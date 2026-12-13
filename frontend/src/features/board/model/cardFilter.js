@@ -68,6 +68,19 @@ export const matchesCardFilter = (task, filter, { done = false, blocked = false,
 	return true
 }
 
+/** How many cards the board has, and how many of them pass (`passes(task, column)`). */
+export const countCards = (columns, passes) => {
+	let total = 0
+	let matching = 0
+	for (const column of columns) {
+		for (const task of column.tasks || []) {
+			total += 1
+			if (passes(task, column)) matching += 1
+		}
+	}
+	return { total, matching }
+}
+
 /** Every label used on the board, most used first. */
 export const boardLabels = (columns) => {
 	const counts = new Map()

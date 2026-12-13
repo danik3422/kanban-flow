@@ -22,3 +22,9 @@ export const sortTasks = (tasks, sortType) => {
 	}
 	return sortedTasks
 }
+
+/** Each list's sort mode by list id ('custom' when none is set). */
+export const sortModesOf = (columns) => Object.fromEntries(columns.map((column) => [column._id, column.sortBy || 'custom']))
+
+/** Lists as loaded from the server, each with its cards in the list's own order. */
+export const sortLoadedColumns = (columns) => columns.map((column) => ({ ...column, tasks: sortTasks(column.tasks, column.sortBy || 'custom') }))

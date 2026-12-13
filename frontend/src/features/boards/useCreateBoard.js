@@ -76,7 +76,7 @@ const useCreateBoard = ({ setBoards, setSelectedBoard, setColumns, onOpened, onI
 			}
 			setBoards((current) => [data, ...current])
 			setSelectedBoard(data)
-			onOpened()
+			onOpened?.()
 			navigate(`/workspaces/${data._id}`)
 			setName('')
 			setVisibility('private')

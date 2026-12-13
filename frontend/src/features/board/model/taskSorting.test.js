@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { sortTasks } from './taskSorting.js'
+import { sortLoadedColumns, sortModesOf, sortTasks } from './taskSorting.js'
 
 const tasks = [
 	{ _id: 'a', title: 'Zebra', createdAt: '2026-01-02T00:00:00.000Z', position: 0 },
@@ -44,4 +44,22 @@ it('sorts by due date with undated cards last, and by priority', () => {
 	]
 	assert.deepEqual(sortTasks(tasks, 'due-date').map((task) => task._id), ['c', 'b', 'a'])
 	assert.deepEqual(sortTasks(tasks, 'priority').map((task) => task._id), ['b', 'a', 'c'])
+})
+
+describe('loaded lists', () => {
+	const columns = [
+		{ _id: 'a', sortBy: 'name-alpha', tasks: [{ _id: '1', title: 'Beta', position: 0 }, { _id: '2', title: 'Alpha', position: 1 }] },
+		{ _id: 'b', sortBy: null, tasks: [{ _id: '3', title: 'Second', position: 1 }, { _id: '4', title: 'First', position: 0 }] },
+	]
+
+	it('names each list’s sort mode, custom when unset', () => {
+		assert.deepEqual(sortModesOf(columns), { a: 'name-alpha', b: 'custom' })
+	})
+
+	it('puts each list’s cards in its own order without changing the input', () => {
+		const sorted = sortLoadedColumns(columns)
+		assert.deepEqual(sorted[0].tasks.map((task) => task.title), ['Alpha', 'Beta'])
+		assert.deepEqual(sorted[1].tasks.map((task) => task.title), ['First', 'Second'])
+		assert.deepEqual(columns[0].tasks.map((task) => task.title), ['Beta', 'Alpha'])
+	})
 })

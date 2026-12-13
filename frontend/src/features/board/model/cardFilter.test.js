@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { activeFilterCount, boardLabels, EMPTY_FILTER, matchesCardFilter, NO_MEMBER, normalizeFilter, sameFilter, toggleIn, toggleMine } from './cardFilter.js'
+import { activeFilterCount, boardLabels, countCards, EMPTY_FILTER, matchesCardFilter, NO_MEMBER, normalizeFilter, sameFilter, toggleIn, toggleMine } from './cardFilter.js'
 
 const now = new Date(2026, 9, 18, 12)
 const card = (fields) => ({ title: 'Card', labels: [], assignees: [], priority: 'none', dueDate: null, ...fields })
@@ -75,5 +75,11 @@ describe('card filter: blocked cards, checklist people, saved filters', () => {
 		assert.deepEqual(toggleMine(filter({ labels: ['a'] }), 'me'), filter({ labels: ['a'], members: ['me'] }))
 		assert.deepEqual(toggleMine(filter({ members: ['me', 'ana'] }), 'me').members, ['ana'])
 		assert.deepEqual(normalizeFilter({ text: 'x' }), filter({ text: 'x' }))
+	})
+
+	it('counts all cards and the ones that pass', () => {
+		const columns = [{ _id: 'a', tasks: [{ title: 'x' }, { title: 'y' }] }, { _id: 'b' }, { _id: 'c', tasks: [{ title: 'x' }] }]
+		assert.deepEqual(countCards(columns, (task) => task.title === 'x'), { total: 3, matching: 2 })
+		assert.deepEqual(countCards([], () => true), { total: 0, matching: 0 })
 	})
 })

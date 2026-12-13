@@ -11,7 +11,7 @@ const failToast = (error, key) => toast.error(errorText(error, key))
 /**
  * Who is on the open board and how others get in: members and their roles, invites by
  * email, the invite link, the public view link and people to suggest. Owns that state;
- * the board page fills members and invites when a board opens and clears them on a switch.
+ * useBoardDetails fills members and invites when a board opens; a switch clears them here.
  */
 const useBoardSharing = ({ board, authUserId, canManage, isShareOpen, setBoards, setSelectedBoard }) => {
 	const { t: tr } = useI18n()
@@ -21,6 +21,15 @@ const useBoardSharing = ({ board, authUserId, canManage, isShareOpen, setBoards,
 	const [publicLink, setPublicLink] = useState('')
 	const [suggestions, setSuggestions] = useState([])
 	const boardId = board?._id
+	// Another board: nothing of the previous one's people or links stays, not even for a frame.
+	const [forBoard, setForBoard] = useState(boardId)
+	if (forBoard !== boardId) {
+		setForBoard(boardId)
+		setMembers([])
+		setInvites([])
+		setInviteLink(null)
+		setPublicLink('')
+	}
 
 	const copyText = async (text, message) => {
 		try {

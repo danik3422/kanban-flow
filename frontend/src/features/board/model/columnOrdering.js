@@ -31,3 +31,9 @@ export const getColumnDropIndex = (columns, draggedId, centers, draggedCenterX) 
 	const before = remaining.find((column) => !column.pinned && draggedCenterX < centers[column._id])
 	return before ? remaining.indexOf(before) : remaining.length
 }
+
+/** Pinned lists first, each group in its own order. */
+export const pinnedFirst = (columns) => columns.filter((column) => column.pinned).concat(columns.filter((column) => !column.pinned))
+
+/** The board's last list by position: its cards count as done. */
+export const lastColumnIdOf = (columns) => columns.reduce((last, column) => (!last || column.position > last.position ? column : last), null)?._id

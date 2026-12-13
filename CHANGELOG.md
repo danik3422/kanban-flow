@@ -67,6 +67,7 @@ A release people will notice also gets an entry in
   and the calendar, and Today suggested it again.
 
 ### Better
+- Escape closes the phone menu on every page, not only on boards.
 - Drop-downs are the app's own list on every device, with full keyboard use, instead of the
   browser's. The table and the planner use them too.
 - The logo stays clear on dark pages.
