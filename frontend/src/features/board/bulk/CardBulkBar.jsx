@@ -1,22 +1,115 @@
-import { Archive, CheckCheck, X } from 'lucide-react'
+import { Archive, CalendarDays, Check, CheckCheck, ChevronDown, Columns3, Users, X } from 'lucide-react'
 import { useState } from 'react'
 import { useI18n } from '../../../i18n'
-import { Button, IconButton } from '../../../ui'
+import { addDaysToKey, getLocalDateKey } from '../../../lib/dueDate'
+import { Avatar, Button, DateInput, IconButton } from '../../../ui'
 import { cx } from '../../../ui/utils'
-import { peopleOnCards } from '../model/bulkCards'
+import CardPopover from '../cards/CardPopover'
+import { assigneeIds } from '../model/bulkCards'
+import '../cards/card-modal.css'
 import './card-bulk.css'
 
+/** A list to move the cards to: one tap moves them. */
+const MoveChoices = ({ columns, tasks, onPick }) => {
+	const { t } = useI18n()
+	const allIn = (columnId) => tasks.every((task) => String(task.column) === columnId)
+	return (
+		<ul className='cp-list'>
+			{columns.map((column) => (
+				<li key={column._id}>
+					<button type='button' className='cp-person cbb-choice' disabled={allIn(column._id)} onClick={() => onPick(column._id)}>
+						<span className='cp-person__text' data-i18n-ignore><span>{column.title}</span></span>
+						<span className='cp-hint'>{t('table.count', { count: column.tasks.length })}</span>
+					</button>
+				</li>
+			))}
+		</ul>
+	)
+}
+
 /**
- * What can be done to the selected cards at once: complete, move to a list, set a due
- * date, add or take off a person, archive. Shared by the board (floating where the dock
- * is) and the table (a band above the rows).
+ * People on the selected cards: a tick when someone is on all of them, a dash when on
+ * some. A tap adds the person to every card, or takes them off every card when they are
+ * already on all.
+ */
+const PeopleChoices = ({ people, tasks, onAdd, onRemove }) => {
+	const { t } = useI18n()
+	const countFor = (id) => tasks.filter((task) => assigneeIds(task).includes(String(id))).length
+	return (
+		<div className='cp-stack'>
+			<p className='cp-hint'>{t('bulk.peopleHint')}</p>
+			<ul className='cp-list'>
+				{people.map((person) => {
+					const count = countFor(person._id)
+					const all = count === tasks.length
+					return (
+						<li key={person._id}>
+							<button
+								type='button'
+								className={cx('cp-person', all && 'is-on')}
+								aria-pressed={all ? true : count ? 'mixed' : false}
+								onClick={() => (all ? onRemove(String(person._id)) : onAdd(String(person._id)))}
+							>
+								<Avatar name={person.name || person.email} src={person.avatar} size={30} />
+								<span className='cp-person__text' data-i18n-ignore>
+									<span>{person.name || person.email}</span>
+									<span className='cp-hint'>{all ? t('bulk.onAll') : count ? t('bulk.onSome', { count, total: tasks.length }) : person.email}</span>
+								</span>
+								{all ? <Check size={16} className='cp-person__check' aria-hidden='true' /> : count > 0 && <span className='cbb-mixed' aria-hidden='true' />}
+							</button>
+						</li>
+					)
+				})}
+			</ul>
+		</div>
+	)
+}
+
+/** One due date for all the cards: a quick choice, a day of your own, or none. */
+const DueChoices = ({ tasks, onSave }) => {
+	const { t } = useI18n()
+	const today = getLocalDateKey()
+	const [due, setDue] = useState('')
+	const quick = [['today', today], ['tomorrow', addDaysToKey(today, 1)], ['nextWeek', addDaysToKey(today, 7)]]
+	const anyDated = tasks.some((task) => task.dueDate)
+	return (
+		<form className='cp-form' onSubmit={(event) => { event.preventDefault(); if (due) onSave(due) }}>
+			<div className='cp-quick'>
+				{quick.map(([key, value]) => (
+					<button key={key} type='button' className='ui-chip' onClick={() => onSave(value)}>{t(`card.${key}`)}</button>
+				))}
+			</div>
+			<DateInput value={due} onChange={setDue} aria-label={t('table.setDue')} />
+			<div className='cp-form__actions'>
+				<Button type='submit' disabled={!due}>{t('card.save')}</Button>
+				{anyDated && <Button variant='ghost' onClick={() => onSave(null)}>{t('bulk.removeDue')}</Button>}
+			</div>
+		</form>
+	)
+}
+
+/**
+ * What can be done to the selected cards at once: complete, move to a list, add or take
+ * off people, set a due date, archive. Choices open in the same panels as on a card (a
+ * popover on wide screens, a sheet on phones), not in the browser's own pickers.
+ * Shared by the board (floating where the dock is) and the table (a band above the rows).
  *
  * tasks: the selected cards; bulk: hooks/useBulkCardActions.js. On the board, selecting
  * with nothing picked yet shows how to pick cards and how to stop.
  */
 const CardBulkBar = ({ tasks, columns, people, bulk, onClear, floating = false, compact = false }) => {
 	const { t } = useI18n()
-	const [due, setDue] = useState('')
+	const [panel, setPanel] = useState(null) // { kind: 'move' | 'people' | 'due', anchor }
+	const close = () => setPanel(null)
+	const open = (kind) => (event) => {
+		const anchor = event.currentTarget
+		setPanel((current) => (current?.kind === kind ? null : { kind, anchor }))
+	}
+	const run = (action) => {
+		close()
+		action()
+	}
+
 	if (!tasks.length) {
 		return floating ? (
 			<div className={cx('cbb cbb--floating cbb--hint', compact && 'cbb--compact')} role='region' aria-label={t('bulk.selectCards')}>
@@ -25,13 +118,13 @@ const CardBulkBar = ({ tasks, columns, people, bulk, onClear, floating = false, 
 			</div>
 		) : null
 	}
-	const onCards = peopleOnCards(tasks, people)
-	const name = (person) => person.name || person.email
-	const pick = (action) => (event) => {
-		const value = event.target.value
-		event.target.value = ''
-		if (value) action(value)
-	}
+
+	const choice = (kind, icon, label) => (
+		<Button size='sm' variant='secondary' icon={icon} iconRight={ChevronDown} className={`cbb__pick cbb__pick--${kind}`} aria-haspopup='dialog' aria-expanded={panel?.kind === kind} onClick={open(kind)}>
+			{label}
+		</Button>
+	)
+	const titles = { move: t('table.moveTo'), people: t('bulk.people'), due: t('table.setDue') }
 
 	return (
 		<div className={cx('cbb', floating && 'cbb--floating', compact && 'cbb--compact')} role='region' aria-label={t('table.bulk', { count: tasks.length })}>
@@ -39,26 +132,17 @@ const CardBulkBar = ({ tasks, columns, people, bulk, onClear, floating = false, 
 			<Button size='sm' variant='secondary' icon={CheckCheck} className='cbb__done' onClick={() => bulk.complete(tasks)}>
 				{compact ? t('table.markDoneShort') : t('table.markDone')}
 			</Button>
-			<select className='cbb__select' defaultValue='' onChange={pick((columnId) => bulk.move(tasks, columnId))} aria-label={t('table.moveTo')}>
-				<option value=''>{t('table.moveTo')}</option>
-				{columns.map((column) => <option key={column._id} value={column._id}>{column.title}</option>)}
-			</select>
-			<select className='cbb__select' defaultValue='' onChange={pick((userId) => bulk.assign(tasks, userId))} aria-label={t('bulk.assign')}>
-				<option value=''>{t('bulk.assign')}</option>
-				{people.map((person) => <option key={person._id} value={person._id}>{name(person)}</option>)}
-			</select>
-			{onCards.length > 0 && (
-				<select className='cbb__select' defaultValue='' onChange={pick((userId) => bulk.unassign(tasks, userId))} aria-label={t('bulk.unassign')}>
-					<option value=''>{t('bulk.unassign')}</option>
-					{onCards.map((person) => <option key={person._id} value={person._id}>{name(person)}</option>)}
-				</select>
-			)}
-			<span className='cbb__due'>
-				<input type='date' className='cbb__date' value={due} onChange={(event) => setDue(event.target.value)} aria-label={t('table.setDue')} />
-				<Button size='sm' variant='secondary' disabled={!due} onClick={() => { bulk.setDue(tasks, due); setDue('') }}>{t('table.setDue')}</Button>
-			</span>
-			<Button size='sm' variant='secondary' icon={Archive} className='cbb__archive' onClick={() => bulk.archive(tasks)}>{t('table.archive')}</Button>
+			{choice('move', Columns3, t('bulk.move'))}
+			{choice('people', Users, t('bulk.people'))}
+			{choice('due', CalendarDays, t('bulk.due'))}
+			<Button size='sm' variant='secondary' icon={Archive} className='cbb__archive' onClick={() => run(() => bulk.archive(tasks))}>{t('table.archive')}</Button>
 			<IconButton icon={X} size='sm' className='cbb__clear' label={t('table.clearSelection')} onClick={onClear} />
+
+			<CardPopover open={Boolean(panel)} anchor={panel?.anchor} onClose={close} title={panel ? titles[panel.kind] : ''}>
+				{panel?.kind === 'move' && <MoveChoices columns={columns} tasks={tasks} onPick={(columnId) => run(() => bulk.move(tasks, columnId))} />}
+				{panel?.kind === 'people' && <PeopleChoices people={people} tasks={tasks} onAdd={(userId) => bulk.assign(tasks, userId)} onRemove={(userId) => bulk.unassign(tasks, userId)} />}
+				{panel?.kind === 'due' && <DueChoices tasks={tasks} onSave={(date) => run(() => bulk.setDue(tasks, date))} />}
+			</CardPopover>
 		</div>
 	)
 }

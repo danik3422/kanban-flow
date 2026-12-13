@@ -259,3 +259,7 @@
 .cm-link__title { overflow-wrap: anywhere; font-weight: 500; }
 .cm-link.is-done .cm-link__title { color: var(--ui-text-muted); text-decoration: line-through; }
 .cm-link__card .cm-hint { font-size: var(--ui-text-xs); }
+
+/* Choices on a phone sheet scroll up and down only. */
+.cp-sheet .ui-modal__body { overflow-x: hidden; }
+.cp-sheet .cp-quick .ui-chip { min-height: 40px; }

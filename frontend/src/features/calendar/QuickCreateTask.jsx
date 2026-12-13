@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../../i18n'
 import { errorText } from '../../i18n/translate'
 import { axiosInstance } from '../../lib/axios'
-import { Button, Checkbox, Field, Input, Modal, Select } from '../../ui'
+import { Button, Checkbox, DateInput, Field, Input, Modal, Select } from '../../ui'
 
 const LAST_BOARD_KEY = 'kh:last-task-board'
 const PRIORITIES = ['none', 'low', 'medium', 'high', 'urgent']
@@ -130,7 +130,7 @@ const QuickCreateTask = ({ open, onClose, date, boards, userId, assignMeByDefaul
 				</div>
 				<div className='cal-create__row'>
 					<Field label={t('calendar.create.due')}>
-						<Input id='cal-task-due' type='date' value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
+						<DateInput id='cal-task-due' value={dueDate} onChange={setDueDate} />
 					</Field>
 					<Field label={t('calendar.create.priority')}>
 						<Select id='cal-task-priority' value={priority} onChange={(event) => setPriority(event.target.value)} options={PRIORITIES.map((value) => ({ value, label: t(`myTasks.priority.${value}`) }))} />

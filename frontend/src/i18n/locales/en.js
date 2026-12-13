@@ -2,6 +2,8 @@
 // Plurals use Intl.PluralRules categories: { one, few, many, other }.
 const en = {
 	common: {
+		pickDay: 'Pick a day',
+		clearDay: 'Clear the day',
 		optional: 'Optional',
 		close: 'Close',
 		cancel: 'Cancel',
@@ -2338,12 +2340,17 @@ const en = {
 		},
 	},
 	bulk: {
+		move: 'Move',
+		people: 'People',
+		due: 'Due date',
+		peopleHint: 'Tap someone to add them to every selected card, or to take them off when they are on all of them.',
+		onAll: 'On every selected card',
+		onSome: 'On {count} of {total}',
+		removeDue: 'Remove due dates',
 		selectCards: 'Select cards',
 		selectHint: 'X or Ctrl/⌘ + click',
 		selectingHint: 'Click cards to select them, then choose what to do',
 		stopSelecting: 'Stop selecting',
-		assign: 'Add a person…',
-		unassign: 'Take a person off…',
 		partial: 'Done for {done} of {total} cards',
 		completed: {
 			one: '{count} card completed',

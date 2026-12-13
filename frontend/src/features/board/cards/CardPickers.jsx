@@ -2,7 +2,7 @@ import { Check, ImagePlus, Link2, Loader2, Pencil, Repeat, Search } from 'lucide
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useI18n } from '../../../i18n'
-import { Avatar, Button, Checkbox, Field, Input, Select } from '../../../ui'
+import { Avatar, Button, Checkbox, DateInput, Field, Input, Select } from '../../../ui'
 import { cx } from '../../../ui/utils'
 import { addDaysToKey, getDueDateKey, getLocalDateKey } from '../../../lib/dueDate'
 import { CARD_COLORS, CARD_COLOR_KEYS } from '../model/cardDisplay'
@@ -139,11 +139,11 @@ export const DatesPicker = ({ startDate, dueDate, repeat, onSave, onRemove }) =>
 			</div>
 			<div className='cp-date-row'>
 				<Checkbox checked={useStart} onChange={(event) => setUseStart(event.target.checked)} label={t('card.startDate')} />
-				<input type='date' className='ui-control' value={start} disabled={!useStart} max={due || undefined} onChange={(event) => setStart(event.target.value)} aria-label={t('card.startDate')} />
+				<DateInput value={start} disabled={!useStart} max={due || undefined} onChange={setStart} aria-label={t('card.startDate')} />
 			</div>
 			<div className='cp-date-row'>
 				<Checkbox checked={useDue} onChange={(event) => setUseDue(event.target.checked)} label={t('card.dueDate')} />
-				<input type='date' className='ui-control' value={due} disabled={!useDue} min={start || undefined} onChange={(event) => setDue(event.target.value)} aria-label={t('card.dueDate')} />
+				<DateInput value={due} disabled={!useDue} min={start || undefined} onChange={setDue} aria-label={t('card.dueDate')} />
 			</div>
 			<div className='cp-repeat'>
 				<label className='cp-repeat__label' htmlFor='card-repeat'><Repeat size={15} aria-hidden='true' />{t('repeat.title')}</label>
@@ -172,7 +172,7 @@ export const DatesPicker = ({ startDate, dueDate, repeat, onSave, onRemove }) =>
 				{rule && (
 					<div className='cp-date-row'>
 						<Checkbox checked={Boolean(until)} onChange={(event) => setUntil(event.target.checked ? addDaysToKey(due, 30) : '')} label={t('repeat.untilLabel')} />
-						<input type='date' className='ui-control' value={until} disabled={!until} min={due} onChange={(event) => setUntil(event.target.value)} aria-label={t('repeat.untilLabel')} />
+						<DateInput value={until} disabled={!until} min={due} onChange={(value) => value && setUntil(value)} aria-label={t('repeat.untilLabel')} />
 					</div>
 				)}
 				{rule && (
@@ -468,7 +468,7 @@ export const ChecklistItemPicker = ({ people, assignee, dueDate, onChange }) => 
 				))}
 			</div>
 			<div className='cp-date-row'>
-				<input type='date' className='ui-control' value={due} onChange={(event) => onChange({ dueDate: event.target.value || null })} aria-label={t('card.item.dueDate')} />
+				<DateInput value={due} onChange={(value) => value && onChange({ dueDate: value })} aria-label={t('card.item.dueDate')} />
 				{due && <Button variant='ghost' size='sm' onClick={() => onChange({ dueDate: null })}>{t('card.item.clearDate')}</Button>}
 			</div>
 		</div>

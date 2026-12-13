@@ -73,7 +73,8 @@ const useBulkCardActions = ({ columns, setColumns, people, reloadColumns, onArch
 
 	const complete = (tasks) => patchEach(tasks, (task) => (task.completed ? null : { completed: true }), (count) => t('bulk.completed', { count }))
 
-	const setDue = (tasks, dueDate) => patchEach(tasks, () => ({ dueDate }), (count) => t('bulk.updated', { count }))
+	// No date also ends a repeating card's series, as it does on one card.
+	const setDue = (tasks, dueDate) => patchEach(tasks, (task) => ({ dueDate, ...(!dueDate && task.repeat ? { repeat: null } : {}) }), (count) => t('bulk.updated', { count }))
 
 	const assign = (tasks, userId) => patchEach(
 		tasks,

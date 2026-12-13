@@ -5,6 +5,7 @@ import './ui.css'
 
 export { Button, IconButton } from './Button'
 export { cx, initialsOf } from './utils'
+export { DateInput } from './DateInput'
 export { Checkbox, Chip, Field, Input, PasswordInput, RadioCards, SegmentedControl, Select, Switch, Textarea } from './Form'
 export { ConfirmDialog, Menu, Modal } from './Overlay'
 export { Alert, Avatar, AvatarGroup, Badge, Card, EmptyState, LabelBadge, PageHeader, Skeleton, Spinner } from './Display'

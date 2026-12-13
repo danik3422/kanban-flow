@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { useI18n } from '../../../i18n'
 import { errorText, intlLocale } from '../../../i18n/translate'
 import { axiosInstance } from '../../../lib/axios'
-import { Avatar, Button, IconButton, Input } from '../../../ui'
+import { Avatar, Button, DateInput, IconButton, Input } from '../../../ui'
 import { cx } from '../../../ui/utils'
 import { dueTone, formatClock, formatDuration, parseDuration } from '../model/cardDisplay'
 import { formatDueDate, getDueDateKey, getLocalDateKey } from '../../../lib/dueDate'
@@ -374,7 +374,7 @@ export const TimeSection = ({ task, meId, canManage, onTaskChange, taskTitleOf }
 				<h4 className='cm-subtitle'>{t('card.addTime')}</h4>
 				<div className='cm-time__fields'>
 					<Input value={form.time} onChange={(event) => { setForm({ ...form, time: event.target.value }); setFormError('') }} placeholder={t('card.estimatePlaceholder')} aria-label={t('card.timeSpent')} aria-invalid={formError ? 'true' : undefined} />
-					<input type='date' className='ui-control' value={form.date} max={getLocalDateKey()} onChange={(event) => setForm({ ...form, date: event.target.value })} aria-label={t('card.timeOn')} />
+					<DateInput value={form.date} max={getLocalDateKey()} onChange={(value) => value && setForm({ ...form, date: value })} aria-label={t('card.timeOn')} />
 				</div>
 				<Input value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} placeholder={t('card.note')} aria-label={t('card.note')} maxLength={200} />
 				{formError && <p className='cm-error' role='alert'>{formError}</p>}

@@ -1,5 +1,7 @@
 const uk = {
 	common: {
+		pickDay: 'Оберіть день',
+		clearDay: 'Прибрати день',
 		optional: 'Необовʼязково',
 		close: 'Закрити',
 		cancel: 'Скасувати',
@@ -2353,12 +2355,17 @@ const uk = {
 		},
 	},
 	bulk: {
+		move: 'Перенести',
+		people: 'Люди',
+		due: 'Термін',
+		peopleHint: 'Натисніть на людину, щоб додати її до всіх вибраних карток або зняти, якщо вона вже на всіх.',
+		onAll: 'На всіх вибраних картках',
+		onSome: 'На {count} з {total}',
+		removeDue: 'Прибрати терміни',
 		selectCards: 'Вибрати картки',
 		selectHint: 'X або Ctrl/⌘ + клік',
 		selectingHint: 'Натискайте на картки, щоб вибрати їх, потім оберіть дію',
 		stopSelecting: 'Завершити вибір',
-		assign: 'Додати людину…',
-		unassign: 'Зняти людину…',
 		partial: 'Виконано для {done} з {total} карток',
 		completed: {
 			one: '{count} картку виконано',
