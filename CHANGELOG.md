@@ -49,6 +49,9 @@ A release people will notice also gets an entry in
   they always download, never open inside the app.
 
 ### Better
+- Adding a link in a card description opens the app's own field under the toolbar instead of
+  the browser prompt. It accepts "example.com" (https is added) and email addresses, and
+  says why when an address is refused.
 - Date fields look and work the same on iPhone, Mac and everywhere else: the chosen day in
   words, or "Pick a day", and the system's own picker on a tap. Choice sheets on phones no
   longer scroll sideways.
