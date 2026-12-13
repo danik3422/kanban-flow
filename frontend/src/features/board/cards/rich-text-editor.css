@@ -67,3 +67,24 @@
 	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 	font-size: var(--ui-text-sm);
 }
+
+/* The link field opens under the toolbar instead of a browser prompt.
+   One row on wide screens; on phones the field takes the row and the buttons sit under it. */
+.rich-text-link {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 6px 8px;
+	padding: 8px;
+	border-bottom: 1px solid var(--ui-border);
+	background: var(--ui-surface-2);
+}
+.rich-text-link .ui-control { height: 34px; font-size: var(--ui-text-md); }
+.rich-text-link__actions { display: flex; gap: 6px; justify-content: flex-end; }
+.rich-text-link__error { grid-column: 1 / -1; grid-row: 2; margin: 0; color: var(--ui-danger); font-size: var(--ui-text-sm); }
+@media (max-width: 560px) {
+	.rich-text-link { grid-template-columns: minmax(0, 1fr); }
+	/* 16px keeps iOS Safari from zooming into the field. */
+	.rich-text-link .ui-control { height: 40px; font-size: 16px; }
+	.rich-text-link__error { grid-row: auto; }
+}
